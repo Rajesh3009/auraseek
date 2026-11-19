@@ -12,6 +12,10 @@ _Avoid_: Source, feed, seed URL
 A single crawled web resource identified by its canonical URL, containing extracted text, title, and metadata.
 _Avoid_: Document, webpage, file, item
 
+**Image Metadata**:
+Extracted descriptive attributes of an embedded graphic or photo, including image URL, alt text, title attribute, surrounding caption, and source page context.
+_Avoid_: Picture info, photo data, asset tag
+
 **Crawler**:
 The component that orchestrates URL discovery, queue scheduling, and boundary enforcement for Target Sites.
 _Avoid_: Spider, scraper, harvester
@@ -33,15 +37,15 @@ A headless browser automation client (via Chrome DevTools Protocol) that execute
 _Avoid_: Headless scraper, browser crawler
 
 **Extractor**:
-The pipeline component that parses raw HTML, strips boilerplate (scripts, navigation, footer, ads), and extracts the primary content, title, and metadata.
+The pipeline component that parses raw HTML, strips boilerplate (scripts, navigation, footer, ads), and extracts the primary content, title, metadata, and image entities.
 _Avoid_: Parser, cleaner, sanitizer
 
 **Index**:
-The persistence-backed full-text searchable store mapping terms to indexed Pages with scoring metadata.
+The persistence-backed full-text searchable store mapping terms to indexed Pages and Images with scoring metadata.
 _Avoid_: Catalog, database, archive
 
 **Posting**:
-A record in the index linking an indexed term to a specific Page along with term frequency and position data.
+A record in the index linking an indexed term to a specific Page or Image along with term frequency and position data.
 _Avoid_: Entry, record, occurrence
 
 **Snippet**:

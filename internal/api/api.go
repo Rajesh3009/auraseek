@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"net/http"
 	"strconv"
+	"strings"
 
 	"search_engine_go/internal/crawler"
 	"search_engine_go/internal/indexer"
@@ -33,10 +34,19 @@ func (s *Server) RegisterRoutes(mux *http.ServeMux) {
 
 func (s *Server) handleSearch(w http.ResponseWriter, r *http.Request) {
 	q := r.URL.Query().Get("q")
+	searchType := strings.ToLower(r.URL.Query().Get("type"))
 	page, _ := strconv.Atoi(r.URL.Query().Get("page"))
 	limit, _ := strconv.Atoi(r.URL.Query().Get("limit"))
 
-	resp, err := s.indexer.Search(r.Context(), q, page, limit)
+	var resp *indexer.SearchResponse
+	var err error
+
+	if searchType == "image" || searchType == "images" {
+		resp, err = s.indexer.SearchImages(r.Context(), q, page, limit)
+	} else {
+		resp, err = s.indexer.Search(r.Context(), q, page, limit)
+	}
+
 	if err != nil {
 		writeJSON(w, http.StatusInternalServerError, map[string]string{"error": err.Error()})
 		return
@@ -69,13 +79,15 @@ func (s *Server) handleCrawlStatus(w http.ResponseWriter, r *http.Request) {
 	}
 
 	totalPages, _ := s.indexer.TotalPages(r.Context())
+	totalImages, _ := s.indexer.TotalImages(r.Context())
 	activeCount := s.crawler.ActiveJobsCount()
 
 	writeJSON(w, http.StatusOK, map[string]any{
 		"jobs": jobs,
 		"stats": map[string]any{
-			"indexed_pages": totalPages,
-			"active_jobs":   activeCount,
+			"indexed_pages":  totalPages,
+			"indexed_images": totalImages,
+			"active_jobs":    activeCount,
 		},
 	})
 }
@@ -86,10 +98,12 @@ func (s *Server) handleStats(w http.ResponseWriter, r *http.Request) {
 		writeJSON(w, http.StatusInternalServerError, map[string]string{"error": err.Error()})
 		return
 	}
+	totalImages, _ := s.indexer.TotalImages(r.Context())
 
 	writeJSON(w, http.StatusOK, map[string]any{
-		"indexed_pages": totalPages,
-		"active_jobs":   s.crawler.ActiveJobsCount(),
+		"indexed_pages":  totalPages,
+		"indexed_images": totalImages,
+		"active_jobs":    s.crawler.ActiveJobsCount(),
 	})
 }
 

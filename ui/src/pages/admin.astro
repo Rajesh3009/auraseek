@@ -121,15 +121,20 @@ import Layout from '../layouts/Layout.astro';
           <h2 class="text-base font-semibold text-zinc-900 dark:text-zinc-100 mb-5 flex items-center gap-2">
             <span>📊</span> Engine Statistics
           </h2>
-          <div class="grid grid-cols-2 gap-4">
-            <div class="p-4 rounded-xl border border-zinc-200 dark:border-zinc-800 bg-zinc-50 dark:bg-zinc-900/60 text-center">
-              <div id="stat-total-pages" class="text-2xl sm:text-3xl font-extrabold text-blue-600 dark:text-blue-400">-</div>
-              <div class="text-[11px] font-medium text-zinc-500 dark:text-zinc-400 mt-1 uppercase tracking-wider">Indexed Pages</div>
+          <div class="grid grid-cols-3 gap-2 sm:gap-3">
+            <div class="p-3 rounded-xl border border-zinc-200 dark:border-zinc-800 bg-zinc-50 dark:bg-zinc-900/60 text-center">
+              <div id="stat-total-pages" class="text-xl sm:text-2xl font-extrabold text-blue-600 dark:text-blue-400">-</div>
+              <div class="text-[10px] font-medium text-zinc-500 dark:text-zinc-400 mt-1 uppercase tracking-wider">Pages</div>
             </div>
 
-            <div class="p-4 rounded-xl border border-zinc-200 dark:border-zinc-800 bg-zinc-50 dark:bg-zinc-900/60 text-center">
-              <div id="stat-active-jobs" class="text-2xl sm:text-3xl font-extrabold text-emerald-600 dark:text-emerald-400">-</div>
-              <div class="text-[11px] font-medium text-zinc-500 dark:text-zinc-400 mt-1 uppercase tracking-wider">Active Crawls</div>
+            <div class="p-3 rounded-xl border border-zinc-200 dark:border-zinc-800 bg-zinc-50 dark:bg-zinc-900/60 text-center">
+              <div id="stat-total-images" class="text-xl sm:text-2xl font-extrabold text-purple-600 dark:text-purple-400">-</div>
+              <div class="text-[10px] font-medium text-zinc-500 dark:text-zinc-400 mt-1 uppercase tracking-wider">Images</div>
+            </div>
+
+            <div class="p-3 rounded-xl border border-zinc-200 dark:border-zinc-800 bg-zinc-50 dark:bg-zinc-900/60 text-center">
+              <div id="stat-active-jobs" class="text-xl sm:text-2xl font-extrabold text-emerald-600 dark:text-emerald-400">-</div>
+              <div class="text-[10px] font-medium text-zinc-500 dark:text-zinc-400 mt-1 uppercase tracking-wider">Active</div>
             </div>
           </div>
         </div>
@@ -193,6 +198,7 @@ import Layout from '../layouts/Layout.astro';
   const refreshBtn = document.getElementById('refresh-btn') as HTMLButtonElement;
   const tableBody = document.getElementById('jobs-table-body') as HTMLTableSectionElement;
   const statTotalPages = document.getElementById('stat-total-pages') as HTMLDivElement;
+  const statTotalImages = document.getElementById('stat-total-images') as HTMLDivElement;
   const statActiveJobs = document.getElementById('stat-active-jobs') as HTMLDivElement;
 
   function showFeedback(msg: string, isError: boolean = false) {
@@ -209,6 +215,7 @@ import Layout from '../layouts/Layout.astro';
       const data = await res.json();
 
       statTotalPages.textContent = data.stats?.indexed_pages?.toString() || '0';
+      statTotalImages.textContent = data.stats?.indexed_images?.toString() || '0';
       statActiveJobs.textContent = data.stats?.active_jobs?.toString() || '0';
 
       const jobs = data.jobs || [];

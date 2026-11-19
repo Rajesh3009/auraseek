@@ -2,17 +2,28 @@ package extractor
 
 import (
 	"net/url"
+	"strconv"
 	"strings"
 
 	"golang.org/x/net/html"
 )
 
+type ExtractedImage struct {
+	ImageURL string `json:"image_url"`
+	Alt      string `json:"alt"`
+	Title    string `json:"title"`
+	Caption  string `json:"caption"`
+	Width    int    `json:"width"`
+	Height   int    `json:"height"`
+}
+
 type PageContent struct {
-	URL         string
-	Title       string
-	Description string
-	Body        string
-	Links       []string
+	URL          string
+	Title        string
+	Description  string
+	Body         string
+	Links        []string
+	Images       []ExtractedImage
 	LooksLikeSPA bool
 }
 
@@ -27,7 +38,7 @@ var skippedTags = map[string]bool{
 	"header":   true,
 }
 
-// Extract parses raw HTML, extracts title, meta description, clean text, and internal links.
+// Extract parses raw HTML, extracts title, meta description, clean text, internal links, and images.
 func Extract(rawHTML string, base *url.URL) (*PageContent, error) {
 	doc, err := html.Parse(strings.NewReader(rawHTML))
 	if err != nil {
@@ -41,6 +52,7 @@ func Extract(rawHTML string, base *url.URL) (*PageContent, error) {
 	var titleBuilder strings.Builder
 	var bodyBuilder strings.Builder
 	linkSet := make(map[string]bool)
+	imageSet := make(map[string]bool)
 
 	inTitle := false
 
@@ -83,6 +95,55 @@ func Extract(rawHTML string, base *url.URL) (*PageContent, error) {
 							linkSet[link] = true
 							content.Links = append(content.Links, link)
 						}
+					}
+				}
+			}
+
+			// Extract images
+			if tag == "img" {
+				var src, alt, title, widthStr, heightStr string
+				for _, attr := range n.Attr {
+					switch strings.ToLower(attr.Key) {
+					case "src", "data-src":
+						if src == "" {
+							src = strings.TrimSpace(attr.Val)
+						}
+					case "alt":
+						alt = strings.TrimSpace(attr.Val)
+					case "title":
+						title = strings.TrimSpace(attr.Val)
+					case "width":
+						widthStr = strings.TrimSpace(attr.Val)
+					case "height":
+						heightStr = strings.TrimSpace(attr.Val)
+					}
+				}
+
+				if src != "" && !strings.HasPrefix(src, "data:") {
+					imgURL := resolveImageURL(src, base)
+					width := parseDimension(widthStr)
+					height := parseDimension(heightStr)
+
+					// Filter out tiny icons and tracking pixels (< 32px)
+					isTiny := (width > 0 && width < 32 && height > 0 && height < 32)
+					lowerSrc := strings.ToLower(src)
+					isTracker := strings.Contains(lowerSrc, "1x1") ||
+						strings.Contains(lowerSrc, "pixel") ||
+						strings.Contains(lowerSrc, "tracker") ||
+						strings.Contains(lowerSrc, "badge")
+
+					if imgURL != "" && !imageSet[imgURL] && !isTiny && !isTracker {
+						imageSet[imgURL] = true
+						caption := findParentCaption(n)
+
+						content.Images = append(content.Images, ExtractedImage{
+							ImageURL: imgURL,
+							Alt:      alt,
+							Title:    title,
+							Caption:  caption,
+							Width:    width,
+							Height:   height,
+						})
 					}
 				}
 			}
@@ -131,6 +192,67 @@ func Extract(rawHTML string, base *url.URL) (*PageContent, error) {
 	}
 
 	return content, nil
+}
+
+// resolveImageURL turns relative image paths into absolute URLs.
+func resolveImageURL(src string, base *url.URL) string {
+	src = strings.TrimSpace(src)
+	if src == "" || strings.HasPrefix(src, "data:") || strings.HasPrefix(src, "javascript:") {
+		return ""
+	}
+
+	parsed, err := base.Parse(src)
+	if err != nil {
+		return ""
+	}
+
+	parsed.Fragment = ""
+	if parsed.Scheme != "http" && parsed.Scheme != "https" {
+		return ""
+	}
+
+	return parsed.String()
+}
+
+func parseDimension(s string) int {
+	s = strings.TrimSuffix(strings.ToLower(s), "px")
+	val, err := strconv.Atoi(s)
+	if err != nil {
+		return 0
+	}
+	return val
+}
+
+// findParentCaption looks for <figcaption> inside a parent <figure> or adjacent caption text.
+func findParentCaption(n *html.Node) string {
+	curr := n.Parent
+	for i := 0; i < 3 && curr != nil; i++ {
+		if strings.ToLower(curr.Data) == "figure" {
+			for c := curr.FirstChild; c != nil; c = c.NextSibling {
+				if c.Type == html.ElementNode && strings.ToLower(c.Data) == "figcaption" {
+					return extractNodeText(c)
+				}
+			}
+		}
+		curr = curr.Parent
+	}
+	return ""
+}
+
+func extractNodeText(n *html.Node) string {
+	var sb strings.Builder
+	var walk func(*html.Node)
+	walk = func(node *html.Node) {
+		if node.Type == html.TextNode {
+			sb.WriteString(node.Data)
+			sb.WriteString(" ")
+		}
+		for c := node.FirstChild; c != nil; c = c.NextSibling {
+			walk(c)
+		}
+	}
+	walk(n)
+	return strings.TrimSpace(sb.String())
 }
 
 // resolveLink normalizes relative URLs to absolute URLs and ensures they match the base host.

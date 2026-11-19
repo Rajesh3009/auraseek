@@ -21,6 +21,19 @@ type IndexedPage struct {
 	CrawledAt   time.Time `json:"crawled_at"`
 }
 
+type IndexedImage struct {
+	ImageURL  string    `json:"image_url"`
+	PageURL   string    `json:"page_url"`
+	PageTitle string    `json:"page_title"`
+	Domain    string    `json:"domain"`
+	Alt       string    `json:"alt"`
+	Title     string    `json:"title"`
+	Caption   string    `json:"caption"`
+	Width     int       `json:"width"`
+	Height    int       `json:"height"`
+	CrawledAt time.Time `json:"crawled_at"`
+}
+
 type SearchResultItem struct {
 	URL       string    `json:"url"`
 	Title     string    `json:"title"`
@@ -30,13 +43,29 @@ type SearchResultItem struct {
 	CrawledAt time.Time `json:"crawled_at"`
 }
 
+type ImageSearchResultItem struct {
+	ImageURL  string    `json:"image_url"`
+	PageURL   string    `json:"page_url"`
+	PageTitle string    `json:"page_title"`
+	Domain    string    `json:"domain"`
+	Alt       string    `json:"alt"`
+	Title     string    `json:"title"`
+	Caption   string    `json:"caption"`
+	Width     int       `json:"width"`
+	Height    int       `json:"height"`
+	Score     float64   `json:"score"`
+	CrawledAt time.Time `json:"crawled_at"`
+}
+
 type SearchResponse struct {
 	Query   string             `json:"query"`
+	Type    string             `json:"type"`
 	Total   int                `json:"total"`
 	Page    int                `json:"page"`
 	Limit   int                `json:"limit"`
 	TookMs  int64              `json:"took_ms"`
-	Results []SearchResultItem `json:"results"`
+	Results []SearchResultItem `json:"results,omitempty"`
+	Images  []ImageSearchResultItem `json:"images,omitempty"`
 }
 
 type Indexer struct {
@@ -78,11 +107,45 @@ func (idx *Indexer) IndexPage(page IndexedPage) error {
 	}
 
 	doc := bluge.NewDocument(page.URL).
+		AddField(bluge.NewKeywordField("doc_type", "page").StoreValue()).
 		AddField(bluge.NewKeywordField("url", page.URL).StoreValue()).
 		AddField(bluge.NewTextField("title", page.Title).StoreValue().HighlightMatches()).
 		AddField(bluge.NewTextField("body", page.Body).StoreValue().HighlightMatches()).
 		AddField(bluge.NewTextField("description", page.Description).StoreValue()).
 		AddField(bluge.NewKeywordField("domain", domain).StoreValue()).
+		AddField(bluge.NewDateTimeField("crawled_at", crawledAt).StoreValue())
+
+	return idx.writer.Update(doc.ID(), doc)
+}
+
+func (idx *Indexer) IndexImage(img IndexedImage) error {
+	idx.mu.Lock()
+	defer idx.mu.Unlock()
+
+	parsed, _ := url.Parse(img.PageURL)
+	domain := img.Domain
+	if domain == "" && parsed != nil {
+		domain = parsed.Hostname()
+	}
+
+	crawledAt := img.CrawledAt
+	if crawledAt.IsZero() {
+		crawledAt = time.Now()
+	}
+
+	docID := fmt.Sprintf("img:%s:%s", img.ImageURL, img.PageURL)
+
+	doc := bluge.NewDocument(docID).
+		AddField(bluge.NewKeywordField("doc_type", "image").StoreValue()).
+		AddField(bluge.NewKeywordField("image_url", img.ImageURL).StoreValue()).
+		AddField(bluge.NewKeywordField("page_url", img.PageURL).StoreValue()).
+		AddField(bluge.NewTextField("page_title", img.PageTitle).StoreValue()).
+		AddField(bluge.NewKeywordField("domain", domain).StoreValue()).
+		AddField(bluge.NewTextField("alt", img.Alt).StoreValue()).
+		AddField(bluge.NewTextField("title", img.Title).StoreValue()).
+		AddField(bluge.NewTextField("caption", img.Caption).StoreValue()).
+		AddField(bluge.NewNumericField("width", float64(img.Width)).StoreValue()).
+		AddField(bluge.NewNumericField("height", float64(img.Height)).StoreValue()).
 		AddField(bluge.NewDateTimeField("crawled_at", crawledAt).StoreValue())
 
 	return idx.writer.Update(doc.ID(), doc)
@@ -110,23 +173,24 @@ func (idx *Indexer) Search(ctx context.Context, queryString string, page, limit 
 	}
 	defer reader.Close()
 
-	var q bluge.Query
 	trimmed := strings.TrimSpace(queryString)
-	if trimmed == "" || trimmed == "*" {
-		q = bluge.NewMatchAllQuery()
-	} else {
-		// Boolean disjunction with boost on title
+	boolQ := bluge.NewBooleanQuery()
+	boolQ.AddMust(bluge.NewTermQuery("page").SetField("doc_type"))
+
+	if trimmed != "" && trimmed != "*" {
 		titleQuery := bluge.NewMatchQuery(trimmed).SetField("title").SetBoost(2.5)
 		bodyQuery := bluge.NewMatchQuery(trimmed).SetField("body")
 		descQuery := bluge.NewMatchQuery(trimmed).SetField("description").SetBoost(1.5)
 
-		q = bluge.NewBooleanQuery().
+		matchQ := bluge.NewBooleanQuery().
 			AddShould(titleQuery).
 			AddShould(descQuery).
 			AddShould(bodyQuery)
+
+		boolQ.AddMust(matchQ)
 	}
 
-	req := bluge.NewTopNSearch(offset+limit, q).WithStandardAggregations()
+	req := bluge.NewTopNSearch(offset+limit, boolQ).WithStandardAggregations()
 	dmi, err := reader.Search(ctx, req)
 	if err != nil {
 		return nil, fmt.Errorf("search error: %w", err)
@@ -166,7 +230,6 @@ func (idx *Indexer) Search(ctx context.Context, queryString string, page, limit 
 				return nil, err
 			}
 
-			// Generate snippet
 			item.Snippet = generateSnippet(bodyText, descText, trimmed)
 			results = append(results, item)
 		}
@@ -181,11 +244,126 @@ func (idx *Indexer) Search(ctx context.Context, queryString string, page, limit 
 
 	return &SearchResponse{
 		Query:   queryString,
+		Type:    "web",
 		Total:   total,
 		Page:    page,
 		Limit:   limit,
 		TookMs:  time.Since(start).Milliseconds(),
 		Results: results,
+	}, nil
+}
+
+func (idx *Indexer) SearchImages(ctx context.Context, queryString string, page, limit int) (*SearchResponse, error) {
+	start := time.Now()
+
+	if limit <= 0 {
+		limit = 20
+	}
+	if limit > 100 {
+		limit = 100
+	}
+	if page <= 0 {
+		page = 1
+	}
+	offset := (page - 1) * limit
+
+	idx.mu.RLock()
+	reader, err := idx.writer.Reader()
+	idx.mu.RUnlock()
+	if err != nil {
+		return nil, fmt.Errorf("get reader: %w", err)
+	}
+	defer reader.Close()
+
+	trimmed := strings.TrimSpace(queryString)
+	boolQ := bluge.NewBooleanQuery()
+	boolQ.AddMust(bluge.NewTermQuery("image").SetField("doc_type"))
+
+	if trimmed != "" && trimmed != "*" {
+		altQ := bluge.NewMatchQuery(trimmed).SetField("alt").SetBoost(3.0)
+		titleQ := bluge.NewMatchQuery(trimmed).SetField("title").SetBoost(2.0)
+		captionQ := bluge.NewMatchQuery(trimmed).SetField("caption").SetBoost(1.5)
+		pageTitleQ := bluge.NewMatchQuery(trimmed).SetField("page_title").SetBoost(1.0)
+
+		matchQ := bluge.NewBooleanQuery().
+			AddShould(altQ).
+			AddShould(titleQ).
+			AddShould(captionQ).
+			AddShould(pageTitleQ)
+
+		boolQ.AddMust(matchQ)
+	}
+
+	req := bluge.NewTopNSearch(offset+limit, boolQ).WithStandardAggregations()
+	dmi, err := reader.Search(ctx, req)
+	if err != nil {
+		return nil, fmt.Errorf("image search error: %w", err)
+	}
+
+	var images []ImageSearchResultItem
+	count := 0
+
+	match, err := dmi.Next()
+	for err == nil && match != nil {
+		if count >= offset && len(images) < limit {
+			item := ImageSearchResultItem{
+				Score: match.Score,
+			}
+
+			err = match.VisitStoredFields(func(field string, value []byte) bool {
+				switch field {
+				case "image_url":
+					item.ImageURL = string(value)
+				case "page_url":
+					item.PageURL = string(value)
+				case "page_title":
+					item.PageTitle = string(value)
+				case "domain":
+					item.Domain = string(value)
+				case "alt":
+					item.Alt = string(value)
+				case "title":
+					item.Title = string(value)
+				case "caption":
+					item.Caption = string(value)
+				case "width":
+					if w, err := bluge.DecodeNumericFloat64(value); err == nil {
+						item.Width = int(w)
+					}
+				case "height":
+					if h, err := bluge.DecodeNumericFloat64(value); err == nil {
+						item.Height = int(h)
+					}
+				case "crawled_at":
+					if t, err := bluge.DecodeDateTime(value); err == nil {
+						item.CrawledAt = t
+					}
+				}
+				return true
+			})
+			if err != nil {
+				return nil, err
+			}
+
+			images = append(images, item)
+		}
+		count++
+		match, err = dmi.Next()
+	}
+
+	total := int(dmi.Aggregations().Count())
+	if total == 0 && count > 0 {
+		total = count
+	}
+
+	return &SearchResponse{
+		Query:  queryString,
+		Type:   "image",
+		Total:  total,
+		Page:   page,
+		Limit:  limit,
+		TookMs: time.Since(start).Milliseconds(),
+		Images: images,
 	}, nil
 }
 
@@ -198,11 +376,29 @@ func (idx *Indexer) TotalPages(ctx context.Context) (int, error) {
 	}
 	defer reader.Close()
 
-	count, err := reader.Count()
+	req := bluge.NewTopNSearch(1, bluge.NewTermQuery("page").SetField("doc_type")).WithStandardAggregations()
+	dmi, err := reader.Search(ctx, req)
 	if err != nil {
 		return 0, err
 	}
-	return int(count), nil
+	return int(dmi.Aggregations().Count()), nil
+}
+
+func (idx *Indexer) TotalImages(ctx context.Context) (int, error) {
+	idx.mu.RLock()
+	reader, err := idx.writer.Reader()
+	idx.mu.RUnlock()
+	if err != nil {
+		return 0, err
+	}
+	defer reader.Close()
+
+	req := bluge.NewTopNSearch(1, bluge.NewTermQuery("image").SetField("doc_type")).WithStandardAggregations()
+	dmi, err := reader.Search(ctx, req)
+	if err != nil {
+		return 0, err
+	}
+	return int(dmi.Aggregations().Count()), nil
 }
 
 func generateSnippet(body, description, query string) string {
@@ -222,7 +418,6 @@ func generateSnippet(body, description, query string) string {
 		return text
 	}
 
-	// Find position of first matching term
 	lowerText := strings.ToLower(text)
 	firstPos := -1
 	for _, term := range terms {
@@ -239,7 +434,6 @@ func generateSnippet(body, description, query string) string {
 		return text
 	}
 
-	// Window surrounding match
 	start := firstPos - 60
 	prefix := "... "
 	if start <= 0 {
@@ -256,7 +450,6 @@ func generateSnippet(body, description, query string) string {
 
 	snippet := text[start:end]
 
-	// Highlight terms in snippet
 	for _, term := range terms {
 		re := regexp.MustCompile("(?i)\\b(" + regexp.QuoteMeta(term) + ")\\b")
 		snippet = re.ReplaceAllString(snippet, "<b>$1</b>")

@@ -198,7 +198,7 @@ func (c *Crawler) runJob(ctx context.Context, jobID string) {
 			continue
 		}
 
-		// Index into Bluge
+		// Index Page into Bluge
 		err = c.indexer.IndexPage(indexer.IndexedPage{
 			URL:         content.URL,
 			Title:       content.Title,
@@ -210,6 +210,22 @@ func (c *Crawler) runJob(ctx context.Context, jobID string) {
 		if err != nil {
 			log.Printf("[crawler] indexing failed for %s: %v", content.URL, err)
 			continue
+		}
+
+		// Index extracted images into Bluge
+		for _, img := range content.Images {
+			_ = c.indexer.IndexImage(indexer.IndexedImage{
+				ImageURL:  img.ImageURL,
+				PageURL:   content.URL,
+				PageTitle: content.Title,
+				Domain:    parsedURL.Hostname(),
+				Alt:       img.Alt,
+				Title:     img.Title,
+				Caption:   img.Caption,
+				Width:     img.Width,
+				Height:    img.Height,
+				CrawledAt: time.Now(),
+			})
 		}
 
 		job.PagesVisited++
