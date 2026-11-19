@@ -1,0 +1,16 @@
+# Binaries and local data
+bin/
+data/
+*.exe
+
+# Node & UI build
+ui/node_modules/
+ui/dist/
+ui/.astro/
+ui/.pnpm-store/
+
+# OS and editor files
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/

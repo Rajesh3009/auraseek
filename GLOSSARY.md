@@ -1,0 +1,49 @@
+# Site Search Engine
+
+A search engine system that crawls configured websites, indexes their content, and provides a search interface shipped as a single binary.
+
+## Language
+
+**Target Site**:
+A configured website domain and entry URL designated for discovery, crawling, and indexing.
+_Avoid_: Source, feed, seed URL
+
+**Page**:
+A single crawled web resource identified by its canonical URL, containing extracted text, title, and metadata.
+_Avoid_: Document, webpage, file, item
+
+**Crawler**:
+The component that orchestrates URL discovery, queue scheduling, and boundary enforcement for Target Sites.
+_Avoid_: Spider, scraper, harvester
+
+**Crawl Job**:
+An active or scheduled crawling task associated with a Target Site, tracking visited pages, pending queue, and execution status.
+_Avoid_: Crawl process, scrape session, task
+
+**Fetcher**:
+The component responsible for retrieving raw HTML of a URL, either via direct HTTP or via a headless browser engine.
+_Avoid_: Downloader, client, reader
+
+**Static Fetcher**:
+A lightweight HTTP client that retrieves raw HTML documents directly over standard HTTP/HTTPS.
+_Avoid_: Simple fetcher, curl client
+
+**Dynamic Fetcher**:
+A headless browser automation client (via Chrome DevTools Protocol) that executes client-side JavaScript to render SPA pages before content extraction.
+_Avoid_: Headless scraper, browser crawler
+
+**Extractor**:
+The pipeline component that parses raw HTML, strips boilerplate (scripts, navigation, footer, ads), and extracts the primary content, title, and metadata.
+_Avoid_: Parser, cleaner, sanitizer
+
+**Index**:
+The persistence-backed full-text searchable store mapping terms to indexed Pages with scoring metadata.
+_Avoid_: Catalog, database, archive
+
+**Posting**:
+A record in the index linking an indexed term to a specific Page along with term frequency and position data.
+_Avoid_: Entry, record, occurrence
+
+**Snippet**:
+A brief contextual excerpt of a Page's body surrounding matched search terms, with highlighted keywords.
+_Avoid_: Summary, preview, excerpt

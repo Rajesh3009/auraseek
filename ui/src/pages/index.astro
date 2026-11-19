@@ -1,0 +1,426 @@
+---
+import Layout from '../layouts/Layout.astro';
+---
+
+<Layout title="Search">
+  <div class="search-hero">
+    <div class="container hero-content">
+      <h1 class="hero-title">Search Indexed Sites</h1>
+      <p class="hero-subtitle">Fast, local BM25 full-text indexing powered by Go &amp; Bluge</p>
+
+      <form id="search-form" class="search-box">
+        <div class="input-wrapper">
+          <svg class="search-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <circle cx="11" cy="11" r="8"></circle>
+            <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+          </svg>
+          <input
+            type="text"
+            id="query-input"
+            name="q"
+            placeholder="Enter keywords, phrases, or queries..."
+            autocomplete="off"
+            autofocus
+          />
+          <button type="button" id="clear-btn" class="clear-btn" title="Clear">✕</button>
+        </div>
+        <button type="submit" class="btn btn-primary search-submit">Search</button>
+      </form>
+    </div>
+  </div>
+
+  <div class="container results-section">
+    <div id="stats-bar" class="stats-bar" style="display: none;">
+      <span id="stats-text">Found 0 results in 0ms</span>
+    </div>
+
+    <div id="loading" class="loading-indicator" style="display: none;">
+      <div class="spinner"></div>
+      <p>Searching the index...</p>
+    </div>
+
+    <div id="results-list" class="results-list"></div>
+
+    <div id="pagination" class="pagination" style="display: none;">
+      <button id="prev-btn" class="btn btn-secondary">← Previous</button>
+      <span id="page-info" class="page-info">Page 1 of 1</span>
+      <button id="next-btn" class="btn btn-secondary">Next →</button>
+    </div>
+
+    <div id="empty-state" class="empty-state">
+      <div class="empty-icon">🌐</div>
+      <h3>Search your indexed websites</h3>
+      <p>Type keywords above to search across all crawled web pages. Use the <a href="/admin">Crawler Admin</a> to index new sites.</p>
+    </div>
+  </div>
+</Layout>
+
+<style>
+  .search-hero {
+    background: radial-gradient(circle at top, #1c2128 0%, #0d1117 100%);
+    border-bottom: 1px solid var(--border-color);
+    padding: 3rem 0 2.5rem;
+  }
+
+  .hero-content {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    text-align: center;
+  }
+
+  .hero-title {
+    font-size: 2.25rem;
+    font-weight: 800;
+    margin-bottom: 0.5rem;
+    background: linear-gradient(135deg, #f0f6fc 0%, #58a6ff 100%);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+  }
+
+  .hero-subtitle {
+    color: var(--text-secondary);
+    font-size: 1.05rem;
+    margin-bottom: 2rem;
+  }
+
+  .search-box {
+    display: flex;
+    width: 100%;
+    max-width: 680px;
+    gap: 0.75rem;
+  }
+
+  .input-wrapper {
+    position: relative;
+    flex: 1;
+    display: flex;
+    align-items: center;
+  }
+
+  .search-icon {
+    position: absolute;
+    left: 1rem;
+    width: 18px;
+    height: 18px;
+    color: var(--text-secondary);
+    pointer-events: none;
+  }
+
+  .input-wrapper input {
+    width: 100%;
+    padding: 0.85rem 2.5rem 0.85rem 2.75rem;
+    font-size: 1.05rem;
+    border-radius: 8px;
+    background-color: #161b22;
+    border: 1px solid var(--border-color);
+    color: var(--text-primary);
+  }
+
+  .clear-btn {
+    position: absolute;
+    right: 0.75rem;
+    background: none;
+    border: none;
+    color: var(--text-secondary);
+    font-size: 1rem;
+    cursor: pointer;
+    display: none;
+    padding: 0.25rem;
+  }
+
+  .clear-btn:hover {
+    color: var(--text-primary);
+  }
+
+  .search-submit {
+    padding: 0.85rem 1.75rem;
+    font-size: 1rem;
+    border-radius: 8px;
+  }
+
+  .results-section {
+    padding: 2rem 1.5rem;
+    min-height: 400px;
+  }
+
+  .stats-bar {
+    font-size: 0.85rem;
+    color: var(--text-secondary);
+    margin-bottom: 1.5rem;
+    padding-bottom: 0.75rem;
+    border-bottom: 1px solid var(--border-color);
+  }
+
+  .loading-indicator {
+    text-align: center;
+    padding: 3rem 0;
+    color: var(--text-secondary);
+  }
+
+  .spinner {
+    width: 36px;
+    height: 36px;
+    border: 3px solid var(--border-color);
+    border-top-color: var(--accent);
+    border-radius: 50%;
+    margin: 0 auto 1rem;
+    animation: spin 0.8s linear infinite;
+  }
+
+  @keyframes spin {
+    to { transform: rotate(360deg); }
+  }
+
+  .results-list {
+    display: flex;
+    flex-direction: column;
+    gap: 1.5rem;
+  }
+
+  :global(.result-card) {
+    background-color: var(--card-bg);
+    border: 1px solid var(--border-color);
+    border-radius: 8px;
+    padding: 1.25rem 1.5rem;
+    transition: border-color 0.15s ease, box-shadow 0.15s ease;
+  }
+
+  :global(.result-card:hover) {
+    border-color: #58a6ff55;
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.25);
+  }
+
+  :global(.result-domain-bar) {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    font-size: 0.8rem;
+    color: var(--text-secondary);
+    margin-bottom: 0.35rem;
+    word-break: break-all;
+  }
+
+  :global(.result-badge) {
+    background-color: #21262d;
+    padding: 0.1rem 0.4rem;
+    border-radius: 4px;
+    font-size: 0.75rem;
+    color: var(--accent);
+    font-weight: 500;
+  }
+
+  :global(.result-title) {
+    font-size: 1.2rem;
+    font-weight: 600;
+    margin-bottom: 0.5rem;
+    line-height: 1.35;
+  }
+
+  :global(.result-title a) {
+    color: var(--accent);
+  }
+
+  :global(.result-snippet) {
+    color: #c9d1d9;
+    font-size: 0.92rem;
+    line-height: 1.6;
+    margin-bottom: 0.5rem;
+  }
+
+  :global(.result-snippet b) {
+    color: #f0883e;
+    font-weight: 700;
+    background-color: rgba(240, 136, 62, 0.15);
+    padding: 0.1rem 0.2rem;
+    border-radius: 3px;
+  }
+
+  :global(.result-footer) {
+    display: flex;
+    gap: 1rem;
+    font-size: 0.75rem;
+    color: var(--text-secondary);
+  }
+
+  .pagination {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 1.5rem;
+    margin-top: 2.5rem;
+    padding-top: 1.5rem;
+    border-top: 1px solid var(--border-color);
+  }
+
+  .page-info {
+    font-size: 0.9rem;
+    color: var(--text-secondary);
+  }
+
+  .empty-state {
+    text-align: center;
+    padding: 4rem 1rem;
+    color: var(--text-secondary);
+  }
+
+  .empty-icon {
+    font-size: 3rem;
+    margin-bottom: 1rem;
+  }
+
+  .empty-state h3 {
+    color: var(--text-primary);
+    margin-bottom: 0.5rem;
+  }
+</style>
+
+<script>
+  let currentQuery = '';
+  let currentPage = 1;
+  const limit = 10;
+
+  const form = document.getElementById('search-form') as HTMLFormElement;
+  const input = document.getElementById('query-input') as HTMLInputElement;
+  const clearBtn = document.getElementById('clear-btn') as HTMLButtonElement;
+  const resultsList = document.getElementById('results-list') as HTMLDivElement;
+  const statsBar = document.getElementById('stats-bar') as HTMLDivElement;
+  const statsText = document.getElementById('stats-text') as HTMLSpanElement;
+  const loading = document.getElementById('loading') as HTMLDivElement;
+  const emptyState = document.getElementById('empty-state') as HTMLDivElement;
+  const pagination = document.getElementById('pagination') as HTMLDivElement;
+  const prevBtn = document.getElementById('prev-btn') as HTMLButtonElement;
+  const nextBtn = document.getElementById('next-btn') as HTMLButtonElement;
+  const pageInfo = document.getElementById('page-info') as HTMLSpanElement;
+
+  function updateClearBtn() {
+    clearBtn.style.display = input.value.trim() ? 'block' : 'none';
+  }
+
+  input.addEventListener('input', updateClearBtn);
+  clearBtn.addEventListener('click', () => {
+    input.value = '';
+    updateClearBtn();
+    input.focus();
+  });
+
+  async function performSearch(query: string, page: number = 1) {
+    if (!query.trim()) {
+      resultsList.innerHTML = '';
+      statsBar.style.display = 'none';
+      pagination.style.display = 'none';
+      emptyState.style.display = 'block';
+      return;
+    }
+
+    currentQuery = query;
+    currentPage = page;
+
+    // Update URL without full reload
+    const url = new URL(window.location.href);
+    url.searchParams.set('q', query);
+    if (page > 1) {
+      url.searchParams.set('page', page.toString());
+    } else {
+      url.searchParams.delete('page');
+    }
+    window.history.pushState({}, '', url.toString());
+
+    loading.style.display = 'block';
+    emptyState.style.display = 'none';
+    resultsList.innerHTML = '';
+    statsBar.style.display = 'none';
+    pagination.style.display = 'none';
+
+    try {
+      const res = await fetch(`/api/search?q=${encodeURIComponent(query)}&page=${page}&limit=${limit}`);
+      const data = await res.json();
+
+      loading.style.display = 'none';
+
+      if (!res.ok) {
+        resultsList.innerHTML = `<div class="result-card"><p style="color: var(--danger);">Error: ${data.error || 'Failed to search'}</p></div>`;
+        return;
+      }
+
+      statsText.textContent = `Found ${data.total} results in ${data.took_ms}ms (Page ${data.page} of ${Math.max(1, Math.ceil(data.total / limit))})`;
+      statsBar.style.display = 'block';
+
+      if (!data.results || data.results.length === 0) {
+        resultsList.innerHTML = `
+          <div class="result-card" style="text-align: center; padding: 2.5rem 1rem;">
+            <h3>No results found for "${query}"</h3>
+            <p style="color: var(--text-secondary); margin-top: 0.5rem;">
+              Make sure words are spelled correctly or try different keywords.
+            </p>
+          </div>
+        `;
+        return;
+      }
+
+      resultsList.innerHTML = data.results.map((item: any) => {
+        let domain = '';
+        try {
+          domain = new URL(item.url).hostname;
+        } catch (_) {
+          domain = item.url;
+        }
+
+        const dateStr = item.crawled_at ? new Date(item.crawled_at).toLocaleDateString() : '';
+
+        return `
+          <article class="result-card">
+            <div class="result-domain-bar">
+              <span class="result-badge">${domain}</span>
+              <span>${item.url}</span>
+            </div>
+            <h2 class="result-title">
+              <a href="${item.url}" target="_blank" rel="noopener noreferrer">${item.title || item.url}</a>
+            </h2>
+            <p class="result-snippet">${item.snippet || 'No snippet preview available.'}</p>
+            <div class="result-footer">
+              <span>Score: ${item.score ? item.score.toFixed(2) : '1.0'}</span>
+              ${dateStr ? `<span>Indexed: ${dateStr}</span>` : ''}
+            </div>
+          </article>
+        `;
+      }).join('');
+
+      const totalPages = Math.ceil(data.total / limit);
+      if (totalPages > 1) {
+        pagination.style.display = 'flex';
+        pageInfo.textContent = `Page ${data.page} of ${totalPages}`;
+        prevBtn.disabled = data.page <= 1;
+        nextBtn.disabled = data.page >= totalPages;
+      }
+    } catch (err: any) {
+      loading.style.display = 'none';
+      resultsList.innerHTML = `<div class="result-card"><p style="color: var(--danger);">Network error: ${err.message}</p></div>`;
+    }
+  }
+
+  form.addEventListener('submit', (e) => {
+    e.preventDefault();
+    performSearch(input.value.trim(), 1);
+  });
+
+  prevBtn.addEventListener('click', () => {
+    if (currentPage > 1) performSearch(currentQuery, currentPage - 1);
+  });
+
+  nextBtn.addEventListener('click', () => {
+    performSearch(currentQuery, currentPage + 1);
+  });
+
+  // Initial query from URL param if present
+  window.addEventListener('DOMContentLoaded', () => {
+    const params = new URLSearchParams(window.location.search);
+    const q = params.get('q');
+    const p = parseInt(params.get('page') || '1', 10);
+    if (q) {
+      input.value = q;
+      updateClearBtn();
+      performSearch(q, isNaN(p) ? 1 : p);
+    }
+  });
+</script>

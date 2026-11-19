@@ -1,0 +1,437 @@
+---
+import Layout from '../layouts/Layout.astro';
+---
+
+<Layout title="Crawler Admin">
+  <div class="admin-header">
+    <div class="container">
+      <h1>Crawler Management</h1>
+      <p>Configure Target Sites, trigger hybrid crawls, and monitor ingestion progress.</p>
+    </div>
+  </div>
+
+  <div class="container admin-content">
+    <div class="grid-layout">
+      <!-- Crawl Form -->
+      <section class="card form-section">
+        <h2>Add Target Site to Crawl</h2>
+        <form id="crawl-form">
+          <div class="form-group">
+            <label for="site-url">Target Site Entry URL</label>
+            <input
+              type="text"
+              id="site-url"
+              placeholder="https://example.com"
+              required
+            />
+            <span class="help-text">Crawler stays strictly within this domain/subdomain.</span>
+          </div>
+
+          <div class="form-row">
+            <div class="form-group">
+              <label for="max-depth">Max Depth</label>
+              <input type="number" id="max-depth" value="2" min="1" max="10" />
+              <span class="help-text">Link hops from entry</span>
+            </div>
+
+            <div class="form-group">
+              <label for="max-pages">Max Pages</label>
+              <input type="number" id="max-pages" value="50" min="1" max="1000" />
+              <span class="help-text">Page limit cap</span>
+            </div>
+          </div>
+
+          <div class="form-row">
+            <div class="form-group">
+              <label for="rate-limit">Rate Limit Delay (ms)</label>
+              <input type="number" id="rate-limit" value="500" min="100" max="5000" step="100" />
+              <span class="help-text">Politeness delay per request</span>
+            </div>
+
+            <div class="form-group checkbox-group">
+              <label class="checkbox-label" for="render-js">
+                <input type="checkbox" id="render-js" />
+                <span>
+                  <strong>Render JavaScript (Hybrid)</strong>
+                  <small>Use headless Chrome for client-side SPAs</small>
+                </span>
+              </label>
+            </div>
+          </div>
+
+          <div id="form-feedback" class="feedback" style="display: none;"></div>
+
+          <button type="submit" id="submit-btn" class="btn btn-primary btn-block">
+            Start Crawl Job
+          </button>
+        </form>
+      </section>
+
+      <!-- System Stats -->
+      <section class="card stats-section">
+        <h2>Engine Statistics</h2>
+        <div class="stats-grid">
+          <div class="stat-card">
+            <div class="stat-value" id="stat-total-pages">-</div>
+            <div class="stat-label">Total Indexed Pages</div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-value" id="stat-active-jobs">-</div>
+            <div class="stat-label">Active Crawl Jobs</div>
+          </div>
+        </div>
+
+        <div style="margin-top: 1.5rem;">
+          <button id="refresh-btn" class="btn btn-secondary btn-block">
+            ↻ Refresh Status
+          </button>
+        </div>
+      </section>
+    </div>
+
+    <!-- Crawl Jobs Table -->
+    <section class="card jobs-section">
+      <div class="jobs-header">
+        <h2>Recent Crawl Jobs</h2>
+        <span id="auto-refresh-badge" class="badge">Auto-refreshing (3s)</span>
+      </div>
+
+      <div class="table-wrapper">
+        <table class="jobs-table">
+          <thead>
+            <tr>
+              <th>Target Site</th>
+              <th>Status</th>
+              <th>Pages Visited</th>
+              <th>Queue Size</th>
+              <th>Mode</th>
+              <th>Started</th>
+            </tr>
+          </thead>
+          <tbody id="jobs-table-body">
+            <tr>
+              <td colspan="6" style="text-align: center; color: var(--text-secondary); padding: 2rem;">
+                Loading crawl jobs...
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+  </div>
+</Layout>
+
+<style>
+  .admin-header {
+    background-color: var(--card-bg);
+    border-bottom: 1px solid var(--border-color);
+    padding: 2.5rem 0;
+  }
+
+  .admin-header h1 {
+    font-size: 1.85rem;
+    font-weight: 700;
+    margin-bottom: 0.35rem;
+  }
+
+  .admin-header p {
+    color: var(--text-secondary);
+    font-size: 0.95rem;
+  }
+
+  .admin-content {
+    padding: 2rem 1.5rem;
+  }
+
+  .grid-layout {
+    display: grid;
+    grid-template-columns: 1fr 340px;
+    gap: 1.5rem;
+    margin-bottom: 1.5rem;
+  }
+
+  @media (max-width: 800px) {
+    .grid-layout {
+      grid-template-columns: 1fr;
+    }
+  }
+
+  .form-section h2, .stats-section h2, .jobs-section h2 {
+    font-size: 1.15rem;
+    margin-bottom: 1.25rem;
+  }
+
+  .form-group {
+    display: flex;
+    flex-direction: column;
+    margin-bottom: 1.2rem;
+  }
+
+  .form-group label {
+    font-size: 0.85rem;
+    font-weight: 600;
+    color: var(--text-primary);
+    margin-bottom: 0.4rem;
+  }
+
+  .form-row {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 1rem;
+  }
+
+  .help-text {
+    font-size: 0.75rem;
+    color: var(--text-secondary);
+    margin-top: 0.25rem;
+  }
+
+  .checkbox-group {
+    justify-content: center;
+  }
+
+  .checkbox-label {
+    display: flex;
+    align-items: flex-start;
+    gap: 0.75rem;
+    cursor: pointer;
+  }
+
+  .checkbox-label input[type="checkbox"] {
+    width: 18px;
+    height: 18px;
+    margin-top: 2px;
+    accent-color: var(--accent);
+  }
+
+  .checkbox-label strong {
+    display: block;
+    font-size: 0.85rem;
+  }
+
+  .checkbox-label small {
+    display: block;
+    color: var(--text-secondary);
+    font-size: 0.75rem;
+  }
+
+  .btn-block {
+    width: 100%;
+  }
+
+  .feedback {
+    padding: 0.75rem;
+    border-radius: 6px;
+    font-size: 0.85rem;
+    margin-bottom: 1rem;
+  }
+
+  .feedback.success {
+    background-color: rgba(63, 185, 80, 0.15);
+    border: 1px solid var(--success);
+    color: var(--success);
+  }
+
+  .feedback.error {
+    background-color: rgba(248, 81, 73, 0.15);
+    border: 1px solid var(--danger);
+    color: var(--danger);
+  }
+
+  .stats-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 1rem;
+  }
+
+  .stat-card {
+    background-color: #0d1117;
+    border: 1px solid var(--border-color);
+    border-radius: 6px;
+    padding: 1rem;
+    text-align: center;
+  }
+
+  .stat-value {
+    font-size: 1.8rem;
+    font-weight: 700;
+    color: var(--accent);
+  }
+
+  .stat-label {
+    font-size: 0.75rem;
+    color: var(--text-secondary);
+    margin-top: 0.25rem;
+  }
+
+  .jobs-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 1rem;
+  }
+
+  .badge {
+    font-size: 0.75rem;
+    padding: 0.2rem 0.5rem;
+    border-radius: 9999px;
+    background-color: #21262d;
+    color: var(--text-secondary);
+  }
+
+  .table-wrapper {
+    overflow-x: auto;
+  }
+
+  .jobs-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 0.85rem;
+  }
+
+  .jobs-table th {
+    text-align: left;
+    padding: 0.6rem 0.75rem;
+    border-bottom: 1px solid var(--border-color);
+    color: var(--text-secondary);
+    font-weight: 600;
+  }
+
+  :global(.jobs-table td) {
+    padding: 0.75rem;
+    border-bottom: 1px solid #21262d;
+    vertical-align: middle;
+  }
+
+  :global(.status-badge) {
+    display: inline-block;
+    padding: 0.15rem 0.5rem;
+    border-radius: 9999px;
+    font-size: 0.72rem;
+    font-weight: 600;
+    text-transform: uppercase;
+  }
+
+  :global(.status-running) {
+    background-color: rgba(88, 166, 255, 0.15);
+    color: var(--accent);
+  }
+
+  :global(.status-completed) {
+    background-color: rgba(63, 185, 80, 0.15);
+    color: var(--success);
+  }
+
+  :global(.status-failed) {
+    background-color: rgba(248, 81, 73, 0.15);
+    color: var(--danger);
+  }
+</style>
+
+<script>
+  const form = document.getElementById('crawl-form') as HTMLFormElement;
+  const siteUrlInput = document.getElementById('site-url') as HTMLInputElement;
+  const maxDepthInput = document.getElementById('max-depth') as HTMLInputElement;
+  const maxPagesInput = document.getElementById('max-pages') as HTMLInputElement;
+  const rateLimitInput = document.getElementById('rate-limit') as HTMLInputElement;
+  const renderJsInput = document.getElementById('render-js') as HTMLInputElement;
+  const submitBtn = document.getElementById('submit-btn') as HTMLButtonElement;
+  const feedback = document.getElementById('form-feedback') as HTMLDivElement;
+  const refreshBtn = document.getElementById('refresh-btn') as HTMLButtonElement;
+  const tableBody = document.getElementById('jobs-table-body') as HTMLTableSectionElement;
+  const statTotalPages = document.getElementById('stat-total-pages') as HTMLDivElement;
+  const statActiveJobs = document.getElementById('stat-active-jobs') as HTMLDivElement;
+
+  function showFeedback(msg: string, isError: boolean = false) {
+    feedback.textContent = msg;
+    feedback.className = `feedback ${isError ? 'error' : 'success'}`;
+    feedback.style.display = 'block';
+  }
+
+  async function loadStatus() {
+    try {
+      const res = await fetch('/api/crawl/status');
+      if (!res.ok) return;
+      const data = await res.json();
+
+      statTotalPages.textContent = data.stats?.indexed_pages?.toString() || '0';
+      statActiveJobs.textContent = data.stats?.active_jobs?.toString() || '0';
+
+      const jobs = data.jobs || [];
+      if (jobs.length === 0) {
+        tableBody.innerHTML = `
+          <tr>
+            <td colspan="6" style="text-align: center; color: var(--text-secondary); padding: 2rem;">
+              No crawl jobs recorded yet. Submit a URL above to start!
+            </td>
+          </tr>
+        `;
+        return;
+      }
+
+      tableBody.innerHTML = jobs.map((job: any) => {
+        let statusClass = 'status-running';
+        if (job.status === 'completed') statusClass = 'status-completed';
+        else if (job.status === 'failed') statusClass = 'status-failed';
+
+        const started = job.created_at ? new Date(job.created_at).toLocaleTimeString() : '-';
+
+        return `
+          <tr>
+            <td><strong>${job.target_url}</strong></td>
+            <td><span class="status-badge ${statusClass}">${job.status}</span></td>
+            <td>${job.pages_visited} / ${job.max_pages}</td>
+            <td>${job.queue_size}</td>
+            <td>${job.render_js ? 'Dynamic (Chrome)' : 'Static (HTTP)'}</td>
+            <td>${started}</td>
+          </tr>
+        `;
+      }).join('');
+    } catch (err) {
+      console.error('Failed to load status:', err);
+    }
+  }
+
+  form.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    feedback.style.display = 'none';
+    submitBtn.disabled = true;
+    submitBtn.textContent = 'Queueing crawl...';
+
+    const payload = {
+      target_url: siteUrlInput.value.trim(),
+      max_depth: parseInt(maxDepthInput.value, 10) || 2,
+      max_pages: parseInt(maxPagesInput.value, 10) || 50,
+      rate_limit_ms: parseInt(rateLimitInput.value, 10) || 500,
+      render_js: renderJsInput.checked
+    };
+
+    try {
+      const res = await fetch('/api/crawl', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload)
+      });
+      const data = await res.json();
+
+      if (!res.ok) {
+        showFeedback(data.error || 'Failed to start crawl job', true);
+      } else {
+        showFeedback(`Crawl job queued for ${payload.target_url}!`);
+        siteUrlInput.value = '';
+        loadStatus();
+      }
+    } catch (err: any) {
+      showFeedback(`Network error: ${err.message}`, true);
+    } finally {
+      submitBtn.disabled = false;
+      submitBtn.textContent = 'Start Crawl Job';
+    }
+  });
+
+  refreshBtn.addEventListener('click', () => loadStatus());
+
+  loadStatus();
+  // Poll every 3 seconds for active crawl updates
+  setInterval(loadStatus, 3000);
+</script>

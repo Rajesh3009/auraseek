@@ -1,0 +1,100 @@
+package api
+
+import (
+	"encoding/json"
+	"net/http"
+	"strconv"
+
+	"search_engine_go/internal/crawler"
+	"search_engine_go/internal/indexer"
+	"search_engine_go/internal/storage"
+)
+
+type Server struct {
+	indexer *indexer.Indexer
+	crawler *crawler.Crawler
+	store   *storage.Store
+}
+
+func NewServer(idx *indexer.Indexer, crw *crawler.Crawler, st *storage.Store) *Server {
+	return &Server{
+		indexer: idx,
+		crawler: crw,
+		store:   st,
+	}
+}
+
+func (s *Server) RegisterRoutes(mux *http.ServeMux) {
+	mux.HandleFunc("GET /api/search", s.handleSearch)
+	mux.HandleFunc("POST /api/crawl", s.handleStartCrawl)
+	mux.HandleFunc("GET /api/crawl/status", s.handleCrawlStatus)
+	mux.HandleFunc("GET /api/stats", s.handleStats)
+}
+
+func (s *Server) handleSearch(w http.ResponseWriter, r *http.Request) {
+	q := r.URL.Query().Get("q")
+	page, _ := strconv.Atoi(r.URL.Query().Get("page"))
+	limit, _ := strconv.Atoi(r.URL.Query().Get("limit"))
+
+	resp, err := s.indexer.Search(r.Context(), q, page, limit)
+	if err != nil {
+		writeJSON(w, http.StatusInternalServerError, map[string]string{"error": err.Error()})
+		return
+	}
+
+	writeJSON(w, http.StatusOK, resp)
+}
+
+func (s *Server) handleStartCrawl(w http.ResponseWriter, r *http.Request) {
+	var req crawler.CrawlRequest
+	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
+		writeJSON(w, http.StatusBadRequest, map[string]string{"error": "invalid request body"})
+		return
+	}
+
+	job, err := s.crawler.StartJob(req)
+	if err != nil {
+		writeJSON(w, http.StatusBadRequest, map[string]string{"error": err.Error()})
+		return
+	}
+
+	writeJSON(w, http.StatusAccepted, job)
+}
+
+func (s *Server) handleCrawlStatus(w http.ResponseWriter, r *http.Request) {
+	jobs, err := s.store.ListJobs()
+	if err != nil {
+		writeJSON(w, http.StatusInternalServerError, map[string]string{"error": err.Error()})
+		return
+	}
+
+	totalPages, _ := s.indexer.TotalPages(r.Context())
+	activeCount := s.crawler.ActiveJobsCount()
+
+	writeJSON(w, http.StatusOK, map[string]any{
+		"jobs": jobs,
+		"stats": map[string]any{
+			"indexed_pages": totalPages,
+			"active_jobs":   activeCount,
+		},
+	})
+}
+
+func (s *Server) handleStats(w http.ResponseWriter, r *http.Request) {
+	totalPages, err := s.indexer.TotalPages(r.Context())
+	if err != nil {
+		writeJSON(w, http.StatusInternalServerError, map[string]string{"error": err.Error()})
+		return
+	}
+
+	writeJSON(w, http.StatusOK, map[string]any{
+		"indexed_pages": totalPages,
+		"active_jobs":   s.crawler.ActiveJobsCount(),
+	})
+}
+
+func writeJSON(w http.ResponseWriter, status int, data any) {
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(status)
+	_ = json.NewEncoder(w).Encode(data)
+}
