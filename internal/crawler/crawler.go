@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"log"
 	"net/url"
+	"strings"
 	"sync"
 	"time"
 
@@ -46,6 +47,12 @@ func New(
 }
 
 func (c *Crawler) StartJob(req CrawlRequest) (*storage.CrawlJob, error) {
+	targetURL := strings.TrimSpace(req.TargetURL)
+	if !strings.HasPrefix(strings.ToLower(targetURL), "http://") && !strings.HasPrefix(strings.ToLower(targetURL), "https://") {
+		targetURL = "https://" + targetURL
+	}
+	req.TargetURL = targetURL
+
 	parsed, err := url.Parse(req.TargetURL)
 	if err != nil || (parsed.Scheme != "http" && parsed.Scheme != "https") || parsed.Host == "" {
 		return nil, fmt.Errorf("invalid target url (must start with http:// or https://): %s", req.TargetURL)

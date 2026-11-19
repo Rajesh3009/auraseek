@@ -253,14 +253,32 @@ import Layout from '../layouts/Layout.astro';
     }
   }
 
+  function normalizeUrl(raw: string): string {
+    const trimmed = raw.trim();
+    if (!trimmed) return '';
+    if (!/^https?:\/\//i.test(trimmed)) {
+      return 'https://' + trimmed;
+    }
+    return trimmed;
+  }
+
+  siteUrlInput.addEventListener('blur', () => {
+    if (siteUrlInput.value.trim()) {
+      siteUrlInput.value = normalizeUrl(siteUrlInput.value);
+    }
+  });
+
   form.addEventListener('submit', async (e) => {
     e.preventDefault();
     feedback.className = 'hidden';
     submitBtn.disabled = true;
     submitBtn.textContent = 'Queueing crawl...';
 
+    const normalizedUrl = normalizeUrl(siteUrlInput.value);
+    siteUrlInput.value = normalizedUrl;
+
     const payload = {
-      target_url: siteUrlInput.value.trim(),
+      target_url: normalizedUrl,
       max_depth: parseInt(maxDepthInput.value, 10) || 2,
       max_pages: parseInt(maxPagesInput.value, 10) || 50,
       rate_limit_ms: parseInt(rateLimitInput.value, 10) || 500,
