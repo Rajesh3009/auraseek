@@ -1,4 +1,6 @@
 ---
+import '../styles/global.css';
+
 interface Props {
   title: string;
 }
@@ -7,200 +9,91 @@ const { title } = Astro.props;
 ---
 
 <!doctype html>
-<html lang="en">
+<html lang="en" class="dark">
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>{title} - GoSearch</title>
     <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🔍</text></svg>" />
-    <style is:global>
-      :root {
-        --bg-color: #0d1117;
-        --card-bg: #161b22;
-        --border-color: #30363d;
-        --text-primary: #f0f6fc;
-        --text-secondary: #8b949e;
-        --accent: #58a6ff;
-        --accent-hover: #79b8ff;
-        --success: #3fb950;
-        --warning: #d29922;
-        --danger: #f85149;
-        --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
-      }
+    <script is:inline>
+      // Initialize theme: dark by default, respect localStorage preference
+      const theme = (() => {
+        if (typeof localStorage !== 'undefined' && localStorage.getItem('theme')) {
+          return localStorage.getItem('theme');
+        }
+        return 'dark'; // Dark by default
+      })();
 
-      * {
-        box-sizing: border-box;
-        margin: 0;
-        padding: 0;
+      if (theme === 'dark') {
+        document.documentElement.classList.add('dark');
+      } else {
+        document.documentElement.classList.remove('dark');
       }
-
-      body {
-        font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
-        background-color: var(--bg-color);
-        color: var(--text-primary);
-        min-height: 100vh;
-        display: flex;
-        flex-direction: column;
-      }
-
-      a {
-        color: var(--accent);
-        text-decoration: none;
-      }
-
-      a:hover {
-        text-decoration: underline;
-      }
-
-      .container {
-        max-width: 960px;
-        margin: 0 auto;
-        padding: 0 1.5rem;
-        width: 100%;
-      }
-
-      header {
-        border-bottom: 1px solid var(--border-color);
-        background-color: rgba(22, 27, 34, 0.8);
-        backdrop-filter: blur(8px);
-        position: sticky;
-        top: 0;
-        z-index: 50;
-      }
-
-      .nav-bar {
-        display: flex;
-        align-items: center;
-        justify-content: space-between;
-        height: 64px;
-      }
-
-      .brand {
-        display: flex;
-        align-items: center;
-        gap: 0.75rem;
-        font-size: 1.25rem;
-        font-weight: 700;
-        color: var(--text-primary);
-      }
-
-      .brand:hover {
-        text-decoration: none;
-      }
-
-      .brand-badge {
-        font-size: 0.7rem;
-        background: #238636;
-        color: white;
-        padding: 0.15rem 0.5rem;
-        border-radius: 9999px;
-        font-weight: 600;
-        text-transform: uppercase;
-      }
-
-      .nav-links {
-        display: flex;
-        gap: 1.25rem;
-      }
-
-      .nav-link {
-        color: var(--text-secondary);
-        font-size: 0.95rem;
-        font-weight: 500;
-        transition: color 0.15s ease;
-      }
-
-      .nav-link:hover, .nav-link.active {
-        color: var(--text-primary);
-        text-decoration: none;
-      }
-
-      footer {
-        margin-top: auto;
-        border-top: 1px solid var(--border-color);
-        padding: 2rem 0;
-        text-align: center;
-        font-size: 0.85rem;
-        color: var(--text-secondary);
-      }
-
-      .btn {
-        display: inline-flex;
-        align-items: center;
-        justify-content: center;
-        padding: 0.5rem 1rem;
-        border-radius: 6px;
-        font-size: 0.9rem;
-        font-weight: 600;
-        cursor: pointer;
-        border: 1px solid transparent;
-        transition: all 0.15s ease;
-      }
-
-      .btn-primary {
-        background-color: #238636;
-        color: white;
-      }
-
-      .btn-primary:hover {
-        background-color: #2ea043;
-      }
-
-      .btn-secondary {
-        background-color: #21262d;
-        color: var(--text-primary);
-        border-color: var(--border-color);
-      }
-
-      .btn-secondary:hover {
-        background-color: #30363d;
-      }
-
-      input[type="text"], input[type="number"], select {
-        background-color: #0d1117;
-        border: 1px solid var(--border-color);
-        color: var(--text-primary);
-        border-radius: 6px;
-        padding: 0.6rem 0.8rem;
-        font-size: 0.95rem;
-        outline: none;
-      }
-
-      input[type="text"]:focus, input[type="number"]:focus, select:focus {
-        border-color: var(--accent);
-        box-shadow: 0 0 0 3px rgba(88, 166, 255, 0.2);
-      }
-
-      .card {
-        background-color: var(--card-bg);
-        border: 1px solid var(--border-color);
-        border-radius: 8px;
-        padding: 1.5rem;
-      }
-    </style>
+    </script>
   </head>
-  <body>
-    <header>
-      <div class="container nav-bar">
-        <a href="/" class="brand">
-          <span>🔍 GoSearch</span>
-          <span class="brand-badge">Bluge Engine</span>
+  <body class="min-h-screen flex flex-col bg-zinc-50 text-zinc-900 dark:bg-zinc-950 dark:text-zinc-100 antialiased selection:bg-blue-500 selection:text-white transition-colors duration-200">
+    <header class="sticky top-0 z-50 border-b border-zinc-200 dark:border-zinc-800 bg-white/80 dark:bg-zinc-900/80 backdrop-blur-md">
+      <div class="max-w-5xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between">
+        <a href="/" class="flex items-center gap-3 font-bold text-lg text-zinc-900 dark:text-zinc-100 hover:opacity-90 transition-opacity">
+          <span class="flex items-center justify-center size-8 rounded-lg bg-blue-600 text-white text-base shadow-sm">
+            🔍
+          </span>
+          <span class="tracking-tight">GoSearch</span>
+          <span class="text-[10px] font-semibold uppercase tracking-wider px-2 py-0.5 rounded-full bg-emerald-500/10 text-emerald-600 dark:bg-emerald-500/20 dark:text-emerald-400 border border-emerald-500/20">
+            Bluge BM25
+          </span>
         </a>
-        <nav class="nav-links">
-          <a href="/" class="nav-link">Search</a>
-          <a href="/admin" class="nav-link">Crawler Admin</a>
-        </nav>
+
+        <div class="flex items-center gap-6">
+          <nav class="flex items-center gap-4 text-sm font-medium">
+            <a href="/" class="text-zinc-600 hover:text-zinc-900 dark:text-zinc-400 dark:hover:text-zinc-100 transition-colors">
+              Search
+            </a>
+            <a href="/admin" class="text-zinc-600 hover:text-zinc-900 dark:text-zinc-400 dark:hover:text-zinc-100 transition-colors">
+              Crawler Admin
+            </a>
+          </nav>
+
+          <!-- Dark/Light Theme Toggle -->
+          <button
+            id="theme-toggle"
+            type="button"
+            class="p-2 rounded-lg text-zinc-500 hover:text-zinc-900 dark:text-zinc-400 dark:hover:text-zinc-100 hover:bg-zinc-100 dark:hover:bg-zinc-800 border border-zinc-200 dark:border-zinc-800 transition-colors cursor-pointer"
+            title="Toggle theme"
+            aria-label="Toggle theme"
+          >
+            <!-- Sun Icon (shown in dark mode) -->
+            <svg class="hidden dark:block size-4.5" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M12 3v2.25m6.364.386-1.591 1.591M21 12h-2.25m-.386 6.364-1.591-1.591M12 18.75V21m-4.773-4.227-1.591 1.591M5.25 12H3m4.227-4.773L5.636 5.636M15.75 12a3.75 3.75 0 1 1-7.5 0 3.75 3.75 0 0 1 7.5 0Z" />
+            </svg>
+            <!-- Moon Icon (shown in light mode) -->
+            <svg class="block dark:hidden size-4.5" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M21.752 15.002A9.72 9.72 0 0 1 18 15.75c-5.385 0-9.75-4.365-9.75-9.75 0-1.33.266-2.597.748-3.752A9.753 9.753 0 0 0 3 11.25C3 16.635 7.365 21 12.75 21a9.753 9.753 0 0 0 9.002-5.998Z" />
+            </svg>
+          </button>
+        </div>
       </div>
     </header>
 
-    <main>
+    <main class="flex-1">
       <slot />
     </main>
 
-    <footer>
-      <div class="container">
-        <p>GoSearch Engine — Pure Go BM25 Engine &amp; Embedded Astro MPA</p>
+    <footer class="mt-auto border-t border-zinc-200 dark:border-zinc-800/80 bg-white dark:bg-zinc-950 py-6 text-center text-xs text-zinc-500 dark:text-zinc-500">
+      <div class="max-w-5xl mx-auto px-4 flex flex-col sm:flex-row items-center justify-between gap-2">
+        <p>GoSearch Engine — Pure Go BM25 Engine with Embedded Astro MPA</p>
+        <p class="font-mono text-[11px] text-zinc-400 dark:text-zinc-600">Tailwind CSS v4 &bull; Chromedp &bull; Bluge</p>
       </div>
     </footer>
+
+    <script is:inline>
+      const toggle = document.getElementById('theme-toggle');
+      if (toggle) {
+        toggle.addEventListener('click', () => {
+          const isDark = document.documentElement.classList.toggle('dark');
+          localStorage.setItem('theme', isDark ? 'dark' : 'light');
+        });
+      }
+    </script>
   </body>
 </html>

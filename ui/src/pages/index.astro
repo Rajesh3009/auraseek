@@ -3,277 +3,95 @@ import Layout from '../layouts/Layout.astro';
 ---
 
 <Layout title="Search">
-  <div class="search-hero">
-    <div class="container hero-content">
-      <h1 class="hero-title">Search Indexed Sites</h1>
-      <p class="hero-subtitle">Fast, local BM25 full-text indexing powered by Go &amp; Bluge</p>
+  <!-- Search Hero -->
+  <div class="border-b border-zinc-200 dark:border-zinc-800 bg-gradient-to-b from-zinc-100/80 via-zinc-50 to-white dark:from-zinc-900/70 dark:via-zinc-950 dark:to-zinc-950 py-12 sm:py-16">
+    <div class="max-w-4xl mx-auto px-4 sm:px-6 flex flex-col items-center text-center">
+      <h1 class="text-3xl sm:text-4xl font-extrabold tracking-tight text-zinc-900 dark:text-white mb-2">
+        Search Indexed Websites
+      </h1>
+      <p class="text-sm sm:text-base text-zinc-600 dark:text-zinc-400 mb-8 max-w-lg">
+        Fast, zero-latency BM25 lexical search with snippet highlighting powered by Go &amp; Bluge
+      </p>
 
-      <form id="search-form" class="search-box">
-        <div class="input-wrapper">
-          <svg class="search-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-            <circle cx="11" cy="11" r="8"></circle>
-            <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
-          </svg>
+      <form id="search-form" class="w-full max-w-2xl flex gap-2 sm:gap-3">
+        <div class="relative flex-1">
+          <div class="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-zinc-400 dark:text-zinc-500">
+            <svg class="size-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <circle cx="11" cy="11" r="8"></circle>
+              <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+            </svg>
+          </div>
           <input
             type="text"
             id="query-input"
             name="q"
-            placeholder="Enter keywords, phrases, or queries..."
+            placeholder="Search keywords, phrases, or queries..."
             autocomplete="off"
             autofocus
+            class="w-full pl-10 pr-10 py-3 text-sm sm:text-base bg-white dark:bg-zinc-900 text-zinc-900 dark:text-zinc-100 placeholder-zinc-400 dark:placeholder-zinc-500 border border-zinc-300 dark:border-zinc-800 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent shadow-sm dark:shadow-none transition-all"
           />
-          <button type="button" id="clear-btn" class="clear-btn" title="Clear">✕</button>
+          <button
+            type="button"
+            id="clear-btn"
+            class="hidden absolute inset-y-0 right-0 pr-3.5 flex items-center text-zinc-400 hover:text-zinc-700 dark:hover:text-zinc-200 cursor-pointer"
+            title="Clear input"
+          >
+            ✕
+          </button>
         </div>
-        <button type="submit" class="btn btn-primary search-submit">Search</button>
+        <button
+          type="submit"
+          class="px-5 sm:px-6 py-3 bg-blue-600 hover:bg-blue-700 active:bg-blue-800 text-white font-medium text-sm sm:text-base rounded-xl shadow-sm hover:shadow transition-all cursor-pointer flex items-center justify-center shrink-0"
+        >
+          Search
+        </button>
       </form>
     </div>
   </div>
 
-  <div class="container results-section">
-    <div id="stats-bar" class="stats-bar" style="display: none;">
+  <!-- Results Section -->
+  <div class="max-w-4xl mx-auto px-4 sm:px-6 py-8 min-h-[420px]">
+    <!-- Stats Bar -->
+    <div id="stats-bar" class="hidden mb-6 pb-3 border-b border-zinc-200 dark:border-zinc-800/80 text-xs text-zinc-500 dark:text-zinc-400">
       <span id="stats-text">Found 0 results in 0ms</span>
     </div>
 
-    <div id="loading" class="loading-indicator" style="display: none;">
-      <div class="spinner"></div>
-      <p>Searching the index...</p>
+    <!-- Loading State -->
+    <div id="loading" class="hidden py-16 text-center text-zinc-500 dark:text-zinc-400">
+      <div class="size-8 border-3 border-zinc-300 dark:border-zinc-700 border-t-blue-500 rounded-full animate-spin mx-auto mb-3"></div>
+      <p class="text-sm">Searching the index...</p>
     </div>
 
-    <div id="results-list" class="results-list"></div>
+    <!-- Results List -->
+    <div id="results-list" class="flex flex-col gap-4"></div>
 
-    <div id="pagination" class="pagination" style="display: none;">
-      <button id="prev-btn" class="btn btn-secondary">← Previous</button>
-      <span id="page-info" class="page-info">Page 1 of 1</span>
-      <button id="next-btn" class="btn btn-secondary">Next →</button>
+    <!-- Pagination -->
+    <div id="pagination" class="hidden items-center justify-center gap-4 mt-10 pt-6 border-t border-zinc-200 dark:border-zinc-800">
+      <button
+        id="prev-btn"
+        class="px-4 py-2 text-sm font-medium rounded-lg border border-zinc-300 dark:border-zinc-700 bg-white dark:bg-zinc-800/80 text-zinc-700 dark:text-zinc-300 hover:bg-zinc-100 dark:hover:bg-zinc-700 disabled:opacity-40 disabled:cursor-not-allowed transition-colors cursor-pointer"
+      >
+        ← Previous
+      </button>
+      <span id="page-info" class="text-xs text-zinc-500 dark:text-zinc-400">Page 1 of 1</span>
+      <button
+        id="next-btn"
+        class="px-4 py-2 text-sm font-medium rounded-lg border border-zinc-300 dark:border-zinc-700 bg-white dark:bg-zinc-800/80 text-zinc-700 dark:text-zinc-300 hover:bg-zinc-100 dark:hover:bg-zinc-700 disabled:opacity-40 disabled:cursor-not-allowed transition-colors cursor-pointer"
+      >
+        Next →
+      </button>
     </div>
 
-    <div id="empty-state" class="empty-state">
-      <div class="empty-icon">🌐</div>
-      <h3>Search your indexed websites</h3>
-      <p>Type keywords above to search across all crawled web pages. Use the <a href="/admin">Crawler Admin</a> to index new sites.</p>
+    <!-- Empty State -->
+    <div id="empty-state" class="py-20 text-center text-zinc-500 dark:text-zinc-400">
+      <div class="text-4xl mb-3">🌐</div>
+      <h3 class="text-base font-semibold text-zinc-900 dark:text-zinc-100 mb-1">Search Your Indexed Websites</h3>
+      <p class="text-sm max-w-sm mx-auto text-zinc-500 dark:text-zinc-400">
+        Type keywords above to search across crawled pages. Need to index new domains? Visit the <a href="/admin" class="text-blue-500 hover:underline">Crawler Admin</a>.
+      </p>
     </div>
   </div>
 </Layout>
-
-<style>
-  .search-hero {
-    background: radial-gradient(circle at top, #1c2128 0%, #0d1117 100%);
-    border-bottom: 1px solid var(--border-color);
-    padding: 3rem 0 2.5rem;
-  }
-
-  .hero-content {
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    text-align: center;
-  }
-
-  .hero-title {
-    font-size: 2.25rem;
-    font-weight: 800;
-    margin-bottom: 0.5rem;
-    background: linear-gradient(135deg, #f0f6fc 0%, #58a6ff 100%);
-    -webkit-background-clip: text;
-    -webkit-text-fill-color: transparent;
-  }
-
-  .hero-subtitle {
-    color: var(--text-secondary);
-    font-size: 1.05rem;
-    margin-bottom: 2rem;
-  }
-
-  .search-box {
-    display: flex;
-    width: 100%;
-    max-width: 680px;
-    gap: 0.75rem;
-  }
-
-  .input-wrapper {
-    position: relative;
-    flex: 1;
-    display: flex;
-    align-items: center;
-  }
-
-  .search-icon {
-    position: absolute;
-    left: 1rem;
-    width: 18px;
-    height: 18px;
-    color: var(--text-secondary);
-    pointer-events: none;
-  }
-
-  .input-wrapper input {
-    width: 100%;
-    padding: 0.85rem 2.5rem 0.85rem 2.75rem;
-    font-size: 1.05rem;
-    border-radius: 8px;
-    background-color: #161b22;
-    border: 1px solid var(--border-color);
-    color: var(--text-primary);
-  }
-
-  .clear-btn {
-    position: absolute;
-    right: 0.75rem;
-    background: none;
-    border: none;
-    color: var(--text-secondary);
-    font-size: 1rem;
-    cursor: pointer;
-    display: none;
-    padding: 0.25rem;
-  }
-
-  .clear-btn:hover {
-    color: var(--text-primary);
-  }
-
-  .search-submit {
-    padding: 0.85rem 1.75rem;
-    font-size: 1rem;
-    border-radius: 8px;
-  }
-
-  .results-section {
-    padding: 2rem 1.5rem;
-    min-height: 400px;
-  }
-
-  .stats-bar {
-    font-size: 0.85rem;
-    color: var(--text-secondary);
-    margin-bottom: 1.5rem;
-    padding-bottom: 0.75rem;
-    border-bottom: 1px solid var(--border-color);
-  }
-
-  .loading-indicator {
-    text-align: center;
-    padding: 3rem 0;
-    color: var(--text-secondary);
-  }
-
-  .spinner {
-    width: 36px;
-    height: 36px;
-    border: 3px solid var(--border-color);
-    border-top-color: var(--accent);
-    border-radius: 50%;
-    margin: 0 auto 1rem;
-    animation: spin 0.8s linear infinite;
-  }
-
-  @keyframes spin {
-    to { transform: rotate(360deg); }
-  }
-
-  .results-list {
-    display: flex;
-    flex-direction: column;
-    gap: 1.5rem;
-  }
-
-  :global(.result-card) {
-    background-color: var(--card-bg);
-    border: 1px solid var(--border-color);
-    border-radius: 8px;
-    padding: 1.25rem 1.5rem;
-    transition: border-color 0.15s ease, box-shadow 0.15s ease;
-  }
-
-  :global(.result-card:hover) {
-    border-color: #58a6ff55;
-    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.25);
-  }
-
-  :global(.result-domain-bar) {
-    display: flex;
-    align-items: center;
-    gap: 0.5rem;
-    font-size: 0.8rem;
-    color: var(--text-secondary);
-    margin-bottom: 0.35rem;
-    word-break: break-all;
-  }
-
-  :global(.result-badge) {
-    background-color: #21262d;
-    padding: 0.1rem 0.4rem;
-    border-radius: 4px;
-    font-size: 0.75rem;
-    color: var(--accent);
-    font-weight: 500;
-  }
-
-  :global(.result-title) {
-    font-size: 1.2rem;
-    font-weight: 600;
-    margin-bottom: 0.5rem;
-    line-height: 1.35;
-  }
-
-  :global(.result-title a) {
-    color: var(--accent);
-  }
-
-  :global(.result-snippet) {
-    color: #c9d1d9;
-    font-size: 0.92rem;
-    line-height: 1.6;
-    margin-bottom: 0.5rem;
-  }
-
-  :global(.result-snippet b) {
-    color: #f0883e;
-    font-weight: 700;
-    background-color: rgba(240, 136, 62, 0.15);
-    padding: 0.1rem 0.2rem;
-    border-radius: 3px;
-  }
-
-  :global(.result-footer) {
-    display: flex;
-    gap: 1rem;
-    font-size: 0.75rem;
-    color: var(--text-secondary);
-  }
-
-  .pagination {
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    gap: 1.5rem;
-    margin-top: 2.5rem;
-    padding-top: 1.5rem;
-    border-top: 1px solid var(--border-color);
-  }
-
-  .page-info {
-    font-size: 0.9rem;
-    color: var(--text-secondary);
-  }
-
-  .empty-state {
-    text-align: center;
-    padding: 4rem 1rem;
-    color: var(--text-secondary);
-  }
-
-  .empty-icon {
-    font-size: 3rem;
-    margin-bottom: 1rem;
-  }
-
-  .empty-state h3 {
-    color: var(--text-primary);
-    margin-bottom: 0.5rem;
-  }
-</style>
 
 <script>
   let currentQuery = '';
@@ -294,7 +112,11 @@ import Layout from '../layouts/Layout.astro';
   const pageInfo = document.getElementById('page-info') as HTMLSpanElement;
 
   function updateClearBtn() {
-    clearBtn.style.display = input.value.trim() ? 'block' : 'none';
+    if (input.value.trim()) {
+      clearBtn.classList.remove('hidden');
+    } else {
+      clearBtn.classList.add('hidden');
+    }
   }
 
   input.addEventListener('input', updateClearBtn);
@@ -307,16 +129,16 @@ import Layout from '../layouts/Layout.astro';
   async function performSearch(query: string, page: number = 1) {
     if (!query.trim()) {
       resultsList.innerHTML = '';
-      statsBar.style.display = 'none';
-      pagination.style.display = 'none';
-      emptyState.style.display = 'block';
+      statsBar.classList.add('hidden');
+      pagination.classList.add('hidden');
+      emptyState.classList.remove('hidden');
       return;
     }
 
     currentQuery = query;
     currentPage = page;
 
-    // Update URL without full reload
+    // Update browser URL
     const url = new URL(window.location.href);
     url.searchParams.set('q', query);
     if (page > 1) {
@@ -326,33 +148,35 @@ import Layout from '../layouts/Layout.astro';
     }
     window.history.pushState({}, '', url.toString());
 
-    loading.style.display = 'block';
-    emptyState.style.display = 'none';
+    loading.classList.remove('hidden');
+    emptyState.classList.add('hidden');
     resultsList.innerHTML = '';
-    statsBar.style.display = 'none';
-    pagination.style.display = 'none';
+    statsBar.classList.add('hidden');
+    pagination.classList.add('hidden');
 
     try {
       const res = await fetch(`/api/search?q=${encodeURIComponent(query)}&page=${page}&limit=${limit}`);
       const data = await res.json();
 
-      loading.style.display = 'none';
+      loading.classList.add('hidden');
 
       if (!res.ok) {
-        resultsList.innerHTML = `<div class="result-card"><p style="color: var(--danger);">Error: ${data.error || 'Failed to search'}</p></div>`;
+        resultsList.innerHTML = `
+          <div class="p-4 rounded-xl border border-rose-200 dark:border-rose-900/50 bg-rose-50 dark:bg-rose-950/20 text-rose-600 dark:text-rose-400 text-sm">
+            Error: ${data.error || 'Failed to execute search'}
+          </div>
+        `;
         return;
       }
 
       statsText.textContent = `Found ${data.total} results in ${data.took_ms}ms (Page ${data.page} of ${Math.max(1, Math.ceil(data.total / limit))})`;
-      statsBar.style.display = 'block';
+      statsBar.classList.remove('hidden');
 
       if (!data.results || data.results.length === 0) {
         resultsList.innerHTML = `
-          <div class="result-card" style="text-align: center; padding: 2.5rem 1rem;">
-            <h3>No results found for "${query}"</h3>
-            <p style="color: var(--text-secondary); margin-top: 0.5rem;">
-              Make sure words are spelled correctly or try different keywords.
-            </p>
+          <div class="text-center py-12 px-4 rounded-xl border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900/40">
+            <h3 class="text-base font-medium text-zinc-900 dark:text-zinc-100">No results found for "${query}"</h3>
+            <p class="text-xs text-zinc-500 dark:text-zinc-400 mt-1">Check spelling or try more general search terms.</p>
           </div>
         `;
         return;
@@ -368,18 +192,22 @@ import Layout from '../layouts/Layout.astro';
 
         const dateStr = item.crawled_at ? new Date(item.crawled_at).toLocaleDateString() : '';
 
+        // Style highlighted <b> tag with Tailwind styling
+        let snippet = item.snippet || 'No snippet preview available.';
+        snippet = snippet.replaceAll('<b>', '<b class="font-bold text-amber-600 dark:text-amber-400 bg-amber-500/10 dark:bg-amber-500/15 px-1 py-0.5 rounded">');
+
         return `
-          <article class="result-card">
-            <div class="result-domain-bar">
-              <span class="result-badge">${domain}</span>
-              <span>${item.url}</span>
+          <article class="p-5 rounded-xl border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900/60 hover:border-blue-500/50 dark:hover:border-blue-500/40 hover:shadow-md dark:hover:shadow-none transition-all">
+            <div class="flex items-center gap-2 text-xs text-zinc-500 dark:text-zinc-400 mb-1.5 break-all">
+              <span class="px-2 py-0.5 rounded text-[11px] font-medium bg-zinc-100 dark:bg-zinc-800 text-blue-600 dark:text-blue-400 border border-zinc-200 dark:border-zinc-700/60">${domain}</span>
+              <span class="truncate">${item.url}</span>
             </div>
-            <h2 class="result-title">
+            <h2 class="text-base sm:text-lg font-semibold text-zinc-900 dark:text-zinc-100 hover:text-blue-600 dark:hover:text-blue-400 transition-colors mb-2">
               <a href="${item.url}" target="_blank" rel="noopener noreferrer">${item.title || item.url}</a>
             </h2>
-            <p class="result-snippet">${item.snippet || 'No snippet preview available.'}</p>
-            <div class="result-footer">
-              <span>Score: ${item.score ? item.score.toFixed(2) : '1.0'}</span>
+            <p class="text-xs sm:text-sm leading-relaxed text-zinc-600 dark:text-zinc-300 mb-3">${snippet}</p>
+            <div class="flex items-center gap-4 text-[11px] text-zinc-400 dark:text-zinc-500">
+              <span>BM25 Score: ${item.score ? item.score.toFixed(2) : '1.0'}</span>
               ${dateStr ? `<span>Indexed: ${dateStr}</span>` : ''}
             </div>
           </article>
@@ -388,14 +216,19 @@ import Layout from '../layouts/Layout.astro';
 
       const totalPages = Math.ceil(data.total / limit);
       if (totalPages > 1) {
-        pagination.style.display = 'flex';
+        pagination.classList.remove('hidden');
+        pagination.classList.add('flex');
         pageInfo.textContent = `Page ${data.page} of ${totalPages}`;
         prevBtn.disabled = data.page <= 1;
         nextBtn.disabled = data.page >= totalPages;
       }
     } catch (err: any) {
-      loading.style.display = 'none';
-      resultsList.innerHTML = `<div class="result-card"><p style="color: var(--danger);">Network error: ${err.message}</p></div>`;
+      loading.classList.add('hidden');
+      resultsList.innerHTML = `
+        <div class="p-4 rounded-xl border border-rose-200 dark:border-rose-900/50 bg-rose-50 dark:bg-rose-950/20 text-rose-600 dark:text-rose-400 text-sm">
+          Network error: ${err.message}
+        </div>
+      `;
     }
   }
 
@@ -412,7 +245,6 @@ import Layout from '../layouts/Layout.astro';
     performSearch(currentQuery, currentPage + 1);
   });
 
-  // Initial query from URL param if present
   window.addEventListener('DOMContentLoaded', () => {
     const params = new URLSearchParams(window.location.search);
     const q = params.get('q');
