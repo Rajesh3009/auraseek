@@ -4,45 +4,101 @@ import Layout from '../layouts/Layout.astro';
 
 <Layout title="Crawler Admin">
   <!-- Page Header -->
-  <div class="border-b border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900/50 py-8">
-    <div class="max-w-5xl mx-auto px-4 sm:px-6">
-      <h1 class="text-2xl sm:text-3xl font-bold tracking-tight text-zinc-900 dark:text-zinc-100">
-        Crawler Management
-      </h1>
-      <p class="text-sm text-zinc-500 dark:text-zinc-400 mt-1">
-        Configure Target Sites, trigger hybrid crawls, and monitor ingestion progress.
-      </p>
+  <div class="border-b border-zinc-200/80 dark:border-zinc-800/80 bg-white/40 dark:bg-zinc-950/40 py-8">
+    <div class="max-w-6xl mx-auto px-4 sm:px-6">
+      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div>
+          <div class="flex items-center gap-2 mb-1">
+            <span class="size-2 rounded-full bg-blue-500"></span>
+            <span class="text-xs font-semibold uppercase tracking-wider text-zinc-400 dark:text-zinc-500">Telemetry &amp; Ingestion</span>
+          </div>
+          <h1 class="text-2xl sm:text-3xl font-extrabold tracking-tight text-zinc-900 dark:text-zinc-100">
+            Crawler Management
+          </h1>
+          <p class="text-xs sm:text-sm text-zinc-500 dark:text-zinc-400 mt-1 max-w-xl">
+            Dispatch autonomous web crawlers, orchestrate headless Chromedp SPA scrapers, and monitor real-time index ingestion.
+          </p>
+        </div>
+
+        <!-- Quick Refresh Button & Active Status -->
+        <div class="flex items-center gap-3">
+          <button
+            id="refresh-btn"
+            type="button"
+            class="px-3.5 py-2 rounded-xl border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 text-zinc-700 dark:text-zinc-300 hover:bg-zinc-100 dark:hover:bg-zinc-800 hover:border-zinc-300 dark:hover:border-zinc-700 text-xs font-medium transition-all shadow-xs cursor-pointer flex items-center gap-2"
+          >
+            <svg id="refresh-icon" class="size-3.5 transition-transform" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <path d="M21.5 2v6h-6M21.34 15.57a10 10 0 1 1-.57-8.38l5.67-5.67" />
+            </svg>
+            <span>Refresh Metrics</span>
+          </button>
+        </div>
+      </div>
     </div>
   </div>
 
-  <div class="max-w-5xl mx-auto px-4 sm:px-6 py-8">
-    <!-- Top Grid: Form + Stats -->
+  <div class="max-w-6xl mx-auto px-4 sm:px-6 py-8">
+    <!-- Top Grid: Form + System Metric Cards -->
     <div class="grid grid-cols-1 lg:grid-cols-3 gap-6 mb-8">
-      <!-- Crawl Form -->
-      <section class="lg:col-span-2 p-6 rounded-2xl border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900/40 shadow-sm">
-        <h2 class="text-base font-semibold text-zinc-900 dark:text-zinc-100 mb-5 flex items-center gap-2">
-          <span>🎯</span> Add Target Site to Crawl
-        </h2>
+      <!-- Crawl Form Section -->
+      <section class="lg:col-span-2 p-6 rounded-2xl border border-zinc-200/80 dark:border-zinc-800/80 bg-white dark:bg-zinc-900/40 shadow-sm">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-5">
+          <h2 class="text-sm sm:text-base font-bold text-zinc-900 dark:text-zinc-100 flex items-center gap-2">
+            <span>🎯</span> Launch Crawl Job
+          </h2>
+
+          <!-- Presets -->
+          <div class="flex items-center gap-1.5 flex-wrap">
+            <span class="text-[11px] text-zinc-400 dark:text-zinc-500 mr-1">Presets:</span>
+            <button
+              type="button"
+              id="preset-quick"
+              class="px-2.5 py-1 rounded-lg border border-zinc-200 dark:border-zinc-800 bg-zinc-50 dark:bg-zinc-900 text-zinc-600 dark:text-zinc-300 hover:border-blue-500 hover:text-blue-600 dark:hover:text-blue-400 text-[11px] font-medium transition-colors cursor-pointer"
+            >
+              ⚡ Quick Scan
+            </button>
+            <button
+              type="button"
+              id="preset-deep"
+              class="px-2.5 py-1 rounded-lg border border-zinc-200 dark:border-zinc-800 bg-zinc-50 dark:bg-zinc-900 text-zinc-600 dark:text-zinc-300 hover:border-blue-500 hover:text-blue-600 dark:hover:text-blue-400 text-[11px] font-medium transition-colors cursor-pointer"
+            >
+              🔍 Deep Crawl
+            </button>
+            <button
+              type="button"
+              id="preset-spa"
+              class="px-2.5 py-1 rounded-lg border border-purple-200 dark:border-purple-900/40 bg-purple-500/5 text-purple-600 dark:text-purple-400 hover:bg-purple-500/10 text-[11px] font-medium transition-colors cursor-pointer"
+            >
+              ✨ SPA (Chrome)
+            </button>
+          </div>
+        </div>
 
         <form id="crawl-form" class="space-y-4">
+          <!-- Target URL -->
           <div>
-            <label for="site-url" class="block text-xs font-semibold uppercase tracking-wider text-zinc-600 dark:text-zinc-400 mb-1.5">
-              Target Site Entry URL
+            <label for="site-url" class="block text-xs font-semibold text-zinc-700 dark:text-zinc-300 mb-1.5">
+              Target Site URL
             </label>
-            <input
-              type="text"
-              id="site-url"
-              placeholder="https://example.com"
-              required
-              class="w-full px-3.5 py-2.5 text-sm rounded-xl border border-zinc-300 dark:border-zinc-800 bg-zinc-50 dark:bg-zinc-900 text-zinc-900 dark:text-zinc-100 placeholder-zinc-400 focus:outline-none focus:ring-2 focus:ring-blue-500 transition-all"
-            />
-            <p class="text-[11px] text-zinc-400 dark:text-zinc-500 mt-1">Crawler stays strictly within this target domain.</p>
+            <div class="relative">
+              <input
+                type="text"
+                id="site-url"
+                placeholder="https://golang.org or https://news.ycombinator.com"
+                required
+                class="w-full px-4 py-2.5 text-sm rounded-xl border border-zinc-300 dark:border-zinc-800 bg-zinc-50 dark:bg-zinc-900/70 text-zinc-900 dark:text-zinc-100 placeholder-zinc-400 focus:outline-none focus:ring-2 focus:ring-blue-500/40 focus:border-blue-500 transition-all"
+              />
+            </div>
+            <p class="text-[11px] text-zinc-400 dark:text-zinc-500 mt-1">
+              The crawler respects robot policies and stays within this exact domain.
+            </p>
           </div>
 
+          <!-- Configuration Grid -->
           <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div>
-              <label for="max-depth" class="block text-xs font-semibold uppercase tracking-wider text-zinc-600 dark:text-zinc-400 mb-1.5">
-                Max Depth
+              <label for="max-depth" class="block text-xs font-semibold text-zinc-700 dark:text-zinc-300 mb-1.5">
+                Max Depth <span class="text-zinc-400 font-normal">(Link hops)</span>
               </label>
               <input
                 type="number"
@@ -50,14 +106,13 @@ import Layout from '../layouts/Layout.astro';
                 value="2"
                 min="1"
                 max="10"
-                class="w-full px-3.5 py-2 text-sm rounded-xl border border-zinc-300 dark:border-zinc-800 bg-zinc-50 dark:bg-zinc-900 text-zinc-900 dark:text-zinc-100 focus:outline-none focus:ring-2 focus:ring-blue-500 transition-all"
+                class="w-full px-3.5 py-2 text-sm rounded-xl border border-zinc-300 dark:border-zinc-800 bg-zinc-50 dark:bg-zinc-900/70 text-zinc-900 dark:text-zinc-100 focus:outline-none focus:ring-2 focus:ring-blue-500/40 transition-all"
               />
-              <p class="text-[11px] text-zinc-400 dark:text-zinc-500 mt-1">Link hops from entry point</p>
             </div>
 
             <div>
-              <label for="max-pages" class="block text-xs font-semibold uppercase tracking-wider text-zinc-600 dark:text-zinc-400 mb-1.5">
-                Max Pages
+              <label for="max-pages" class="block text-xs font-semibold text-zinc-700 dark:text-zinc-300 mb-1.5">
+                Max Pages <span class="text-zinc-400 font-normal">(Limit)</span>
               </label>
               <input
                 type="number"
@@ -65,16 +120,16 @@ import Layout from '../layouts/Layout.astro';
                 value="50"
                 min="1"
                 max="1000"
-                class="w-full px-3.5 py-2 text-sm rounded-xl border border-zinc-300 dark:border-zinc-800 bg-zinc-50 dark:bg-zinc-900 text-zinc-900 dark:text-zinc-100 focus:outline-none focus:ring-2 focus:ring-blue-500 transition-all"
+                class="w-full px-3.5 py-2 text-sm rounded-xl border border-zinc-300 dark:border-zinc-800 bg-zinc-50 dark:bg-zinc-900/70 text-zinc-900 dark:text-zinc-100 focus:outline-none focus:ring-2 focus:ring-blue-500/40 transition-all"
               />
-              <p class="text-[11px] text-zinc-400 dark:text-zinc-500 mt-1">Maximum pages to crawl</p>
             </div>
           </div>
 
-          <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 items-center pt-1">
+          <!-- Rate limit & JS render toggle -->
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 items-center">
             <div>
-              <label for="rate-limit" class="block text-xs font-semibold uppercase tracking-wider text-zinc-600 dark:text-zinc-400 mb-1.5">
-                Rate Limit Delay (ms)
+              <label for="rate-limit" class="block text-xs font-semibold text-zinc-700 dark:text-zinc-300 mb-1.5">
+                Politeness Delay <span class="text-zinc-400 font-normal">(ms per request)</span>
               </label>
               <input
                 type="number"
@@ -82,22 +137,21 @@ import Layout from '../layouts/Layout.astro';
                 value="500"
                 min="100"
                 max="5000"
-                step="100"
-                class="w-full px-3.5 py-2 text-sm rounded-xl border border-zinc-300 dark:border-zinc-800 bg-zinc-50 dark:bg-zinc-900 text-zinc-900 dark:text-zinc-100 focus:outline-none focus:ring-2 focus:ring-blue-500 transition-all"
+                step="50"
+                class="w-full px-3.5 py-2 text-sm rounded-xl border border-zinc-300 dark:border-zinc-800 bg-zinc-50 dark:bg-zinc-900/70 text-zinc-900 dark:text-zinc-100 focus:outline-none focus:ring-2 focus:ring-blue-500/40 transition-all"
               />
-              <p class="text-[11px] text-zinc-400 dark:text-zinc-500 mt-1">Politeness delay per request</p>
             </div>
 
-            <div class="pt-2 sm:pt-0">
-              <label class="flex items-start gap-3 p-3 rounded-xl border border-zinc-200 dark:border-zinc-800 bg-zinc-50 dark:bg-zinc-900/60 cursor-pointer hover:border-zinc-300 dark:hover:border-zinc-700 transition-colors">
+            <div class="pt-1">
+              <label class="flex items-center gap-3 p-2.5 rounded-xl border border-zinc-200 dark:border-zinc-800 bg-zinc-50 dark:bg-zinc-900/50 cursor-pointer hover:border-zinc-300 dark:hover:border-zinc-700 transition-colors">
                 <input
                   type="checkbox"
                   id="render-js"
-                  class="size-4.5 mt-0.5 rounded text-blue-600 focus:ring-blue-500 dark:bg-zinc-800 border-zinc-300 dark:border-zinc-700"
+                  class="size-4.5 rounded text-blue-600 focus:ring-blue-500 dark:bg-zinc-800 border-zinc-300 dark:border-zinc-700"
                 />
-                <div>
-                  <span class="block text-xs font-semibold text-zinc-900 dark:text-zinc-100">Render JavaScript (Hybrid)</span>
-                  <span class="block text-[11px] text-zinc-500 dark:text-zinc-400">Runs headless Chrome for dynamic SPAs</span>
+                <div class="text-left">
+                  <span class="block text-xs font-semibold text-zinc-900 dark:text-zinc-100">Render JS (Chromedp)</span>
+                  <span class="block text-[10px] text-zinc-500 dark:text-zinc-400">Headless Chrome execution</span>
                 </div>
               </label>
             </div>
@@ -108,75 +162,102 @@ import Layout from '../layouts/Layout.astro';
           <button
             type="submit"
             id="submit-btn"
-            class="w-full py-2.5 px-4 rounded-xl bg-blue-600 hover:bg-blue-700 active:bg-blue-800 text-white font-medium text-sm shadow-sm transition-all cursor-pointer"
+            class="w-full py-3 px-4 rounded-xl bg-blue-600 hover:bg-blue-700 active:bg-blue-800 text-white font-semibold text-sm shadow-sm transition-all cursor-pointer flex items-center justify-center gap-2"
           >
-            Start Crawl Job
+            <span>Start Crawl Ingestion</span>
+            <span class="text-xs opacity-75">➔</span>
           </button>
         </form>
       </section>
 
-      <!-- System Stats Card -->
-      <section class="p-6 rounded-2xl border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900/40 shadow-sm flex flex-col justify-between">
-        <div>
-          <h2 class="text-base font-semibold text-zinc-900 dark:text-zinc-100 mb-5 flex items-center gap-2">
-            <span>📊</span> Engine Statistics
-          </h2>
-          <div class="grid grid-cols-3 gap-2 sm:gap-3">
-            <div class="p-3 rounded-xl border border-zinc-200 dark:border-zinc-800 bg-zinc-50 dark:bg-zinc-900/60 text-center">
-              <div id="stat-total-pages" class="text-xl sm:text-2xl font-extrabold text-blue-600 dark:text-blue-400">-</div>
-              <div class="text-[10px] font-medium text-zinc-500 dark:text-zinc-400 mt-1 uppercase tracking-wider">Pages</div>
+      <!-- System Metric Cards -->
+      <section class="flex flex-col gap-4">
+        <!-- Pages Indexed -->
+        <div class="p-5 rounded-2xl border border-zinc-200/80 dark:border-zinc-800/80 bg-white dark:bg-zinc-900/40 shadow-sm flex items-center justify-between">
+          <div>
+            <div class="text-[11px] font-semibold uppercase tracking-wider text-zinc-400 dark:text-zinc-500 mb-1">
+              Indexed Documents
             </div>
-
-            <div class="p-3 rounded-xl border border-zinc-200 dark:border-zinc-800 bg-zinc-50 dark:bg-zinc-900/60 text-center">
-              <div id="stat-total-images" class="text-xl sm:text-2xl font-extrabold text-purple-600 dark:text-purple-400">-</div>
-              <div class="text-[10px] font-medium text-zinc-500 dark:text-zinc-400 mt-1 uppercase tracking-wider">Images</div>
+            <div id="stat-total-pages" class="text-3xl font-extrabold tracking-tight text-blue-600 dark:text-blue-400">
+              -
             </div>
-
-            <div class="p-3 rounded-xl border border-zinc-200 dark:border-zinc-800 bg-zinc-50 dark:bg-zinc-900/60 text-center">
-              <div id="stat-active-jobs" class="text-xl sm:text-2xl font-extrabold text-emerald-600 dark:text-emerald-400">-</div>
-              <div class="text-[10px] font-medium text-zinc-500 dark:text-zinc-400 mt-1 uppercase tracking-wider">Active</div>
-            </div>
+            <div class="text-[11px] text-zinc-400 dark:text-zinc-500 mt-1">Full text searchable HTML pages</div>
+          </div>
+          <div class="size-12 rounded-2xl bg-blue-500/10 dark:bg-blue-500/15 flex items-center justify-center text-blue-600 dark:text-blue-400 text-xl">
+            📄
           </div>
         </div>
 
-        <div class="mt-6">
-          <button
-            id="refresh-btn"
-            class="w-full py-2 px-4 rounded-xl border border-zinc-300 dark:border-zinc-700 bg-white dark:bg-zinc-800 text-zinc-700 dark:text-zinc-300 hover:bg-zinc-100 dark:hover:bg-zinc-700 text-xs font-semibold transition-colors cursor-pointer"
-          >
-            ↻ Refresh Metrics
-          </button>
+        <!-- Images Indexed -->
+        <div class="p-5 rounded-2xl border border-zinc-200/80 dark:border-zinc-800/80 bg-white dark:bg-zinc-900/40 shadow-sm flex items-center justify-between">
+          <div>
+            <div class="text-[11px] font-semibold uppercase tracking-wider text-zinc-400 dark:text-zinc-500 mb-1">
+              Indexed Images
+            </div>
+            <div id="stat-total-images" class="text-3xl font-extrabold tracking-tight text-purple-600 dark:text-purple-400">
+              -
+            </div>
+            <div class="text-[11px] text-zinc-400 dark:text-zinc-500 mt-1">With alt, titles &amp; dimensions</div>
+          </div>
+          <div class="size-12 rounded-2xl bg-purple-500/10 dark:bg-purple-500/15 flex items-center justify-center text-purple-600 dark:text-purple-400 text-xl">
+            🖼️
+          </div>
+        </div>
+
+        <!-- Active Jobs -->
+        <div class="p-5 rounded-2xl border border-zinc-200/80 dark:border-zinc-800/80 bg-white dark:bg-zinc-900/40 shadow-sm flex items-center justify-between">
+          <div>
+            <div class="text-[11px] font-semibold uppercase tracking-wider text-zinc-400 dark:text-zinc-500 mb-1">
+              Active Workers
+            </div>
+            <div id="stat-active-jobs" class="text-3xl font-extrabold tracking-tight text-emerald-600 dark:text-emerald-400">
+              -
+            </div>
+            <div class="text-[11px] text-zinc-400 dark:text-zinc-500 mt-1">Crawlers running concurrently</div>
+          </div>
+          <div class="size-12 rounded-2xl bg-emerald-500/10 dark:bg-emerald-500/15 flex items-center justify-center text-emerald-600 dark:text-emerald-400 text-xl">
+            ⚙️
+          </div>
         </div>
       </section>
     </div>
 
-    <!-- Crawl Jobs Table -->
-    <section class="p-6 rounded-2xl border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900/40 shadow-sm">
-      <div class="flex items-center justify-between mb-4">
-        <h2 class="text-base font-semibold text-zinc-900 dark:text-zinc-100 flex items-center gap-2">
-          <span>📋</span> Recent Crawl Jobs
-        </h2>
-        <span class="text-[11px] font-medium px-2.5 py-1 rounded-full bg-zinc-100 dark:bg-zinc-800 text-zinc-500 dark:text-zinc-400">
-          Auto-refreshing (3s)
-        </span>
+    <!-- Crawl Jobs Table Section -->
+    <section class="p-6 rounded-2xl border border-zinc-200/80 dark:border-zinc-800/80 bg-white dark:bg-zinc-900/40 shadow-sm">
+      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-5">
+        <div>
+          <h2 class="text-base font-bold text-zinc-900 dark:text-zinc-100 flex items-center gap-2">
+            <span>📋</span> Ingestion Pipeline &amp; Recent Jobs
+          </h2>
+          <p class="text-xs text-zinc-500 dark:text-zinc-400 mt-0.5">
+            Monitor real-time progress, link queue sizes, and crawl modes across historical runs.
+          </p>
+        </div>
+        <div class="flex items-center gap-2">
+          <span class="inline-flex items-center gap-1.5 text-[11px] font-medium px-3 py-1 rounded-full bg-zinc-100 dark:bg-zinc-800 text-zinc-600 dark:text-zinc-400 border border-zinc-200 dark:border-zinc-700">
+            <span class="size-1.5 rounded-full bg-emerald-500 animate-pulse"></span>
+            Auto-refreshing (3s)
+          </span>
+        </div>
       </div>
 
       <div class="overflow-x-auto">
         <table class="w-full text-left border-collapse text-xs">
           <thead>
             <tr class="border-b border-zinc-200 dark:border-zinc-800 text-zinc-400 dark:text-zinc-500 uppercase tracking-wider text-[10px]">
-              <th class="py-3 px-3">Target Site</th>
+              <th class="py-3 px-3">Target Domain</th>
               <th class="py-3 px-3">Status</th>
-              <th class="py-3 px-3">Visited</th>
+              <th class="py-3 px-3">Crawl Progress</th>
               <th class="py-3 px-3">Queue</th>
-              <th class="py-3 px-3">Mode</th>
+              <th class="py-3 px-3">Engine Mode</th>
               <th class="py-3 px-3">Started</th>
             </tr>
           </thead>
           <tbody id="jobs-table-body" class="divide-y divide-zinc-100 dark:divide-zinc-800/60">
             <tr>
-              <td colspan="6" class="text-center py-8 text-zinc-400 dark:text-zinc-500">
-                Loading crawl jobs...
+              <td colspan="6" class="text-center py-10 text-zinc-400 dark:text-zinc-500">
+                <div class="size-6 border-2 border-zinc-300 dark:border-zinc-700 border-t-blue-500 rounded-full animate-spin mx-auto mb-2"></div>
+                Loading crawl pipeline...
               </td>
             </tr>
           </tbody>
@@ -187,6 +268,12 @@ import Layout from '../layouts/Layout.astro';
 </Layout>
 
 <script>
+  declare global {
+    interface Window {
+      showToast?: (message: string, type?: 'info' | 'success' | 'error') => void;
+    }
+  }
+
   const form = document.getElementById('crawl-form') as HTMLFormElement;
   const siteUrlInput = document.getElementById('site-url') as HTMLInputElement;
   const maxDepthInput = document.getElementById('max-depth') as HTMLInputElement;
@@ -196,10 +283,44 @@ import Layout from '../layouts/Layout.astro';
   const submitBtn = document.getElementById('submit-btn') as HTMLButtonElement;
   const feedback = document.getElementById('form-feedback') as HTMLDivElement;
   const refreshBtn = document.getElementById('refresh-btn') as HTMLButtonElement;
+  const refreshIcon = document.getElementById('refresh-icon') as SVGElement;
   const tableBody = document.getElementById('jobs-table-body') as HTMLTableSectionElement;
+
   const statTotalPages = document.getElementById('stat-total-pages') as HTMLDivElement;
   const statTotalImages = document.getElementById('stat-total-images') as HTMLDivElement;
   const statActiveJobs = document.getElementById('stat-active-jobs') as HTMLDivElement;
+
+  // Preset buttons
+  const presetQuick = document.getElementById('preset-quick') as HTMLButtonElement;
+  const presetDeep = document.getElementById('preset-deep') as HTMLButtonElement;
+  const presetSpa = document.getElementById('preset-spa') as HTMLButtonElement;
+
+  presetQuick?.addEventListener('click', () => {
+    maxDepthInput.value = '1';
+    maxPagesInput.value = '15';
+    rateLimitInput.value = '300';
+    renderJsInput.checked = false;
+    siteUrlInput.focus();
+    if (window.showToast) window.showToast('Quick Scan preset loaded (Depth: 1, Pages: 15)', 'info');
+  });
+
+  presetDeep?.addEventListener('click', () => {
+    maxDepthInput.value = '3';
+    maxPagesInput.value = '100';
+    rateLimitInput.value = '500';
+    renderJsInput.checked = false;
+    siteUrlInput.focus();
+    if (window.showToast) window.showToast('Deep Crawl preset loaded (Depth: 3, Pages: 100)', 'info');
+  });
+
+  presetSpa?.addEventListener('click', () => {
+    maxDepthInput.value = '2';
+    maxPagesInput.value = '30';
+    rateLimitInput.value = '800';
+    renderJsInput.checked = true;
+    siteUrlInput.focus();
+    if (window.showToast) window.showToast('SPA Chrome preset loaded with JS rendering', 'info');
+  });
 
   function showFeedback(msg: string, isError: boolean = false) {
     feedback.textContent = msg;
@@ -209,21 +330,23 @@ import Layout from '../layouts/Layout.astro';
   }
 
   async function loadStatus() {
+    refreshIcon?.classList.add('animate-spin');
     try {
       const res = await fetch('/api/crawl/status');
       if (!res.ok) return;
       const data = await res.json();
 
-      statTotalPages.textContent = data.stats?.indexed_pages?.toString() || '0';
-      statTotalImages.textContent = data.stats?.indexed_images?.toString() || '0';
-      statActiveJobs.textContent = data.stats?.active_jobs?.toString() || '0';
+      statTotalPages.textContent = (data.stats?.indexed_pages ?? 0).toLocaleString();
+      statTotalImages.textContent = (data.stats?.indexed_images ?? 0).toLocaleString();
+      statActiveJobs.textContent = (data.stats?.active_jobs ?? 0).toString();
 
       const jobs = data.jobs || [];
       if (jobs.length === 0) {
         tableBody.innerHTML = `
           <tr>
-            <td colspan="6" class="text-center py-8 text-zinc-400 dark:text-zinc-500">
-              No crawl jobs recorded yet. Submit a URL above to start!
+            <td colspan="6" class="text-center py-10 text-zinc-400 dark:text-zinc-500">
+              <div class="text-2xl mb-1">🕸️</div>
+              No crawl jobs queued yet. Enter a target site above to begin indexing.
             </td>
           </tr>
         `;
@@ -231,32 +354,94 @@ import Layout from '../layouts/Layout.astro';
       }
 
       tableBody.innerHTML = jobs.map((job: any) => {
+        const isRunning = job.status === 'running';
+        const isCompleted = job.status === 'completed';
+        const isFailed = job.status === 'failed';
+
         let badgeStyle = 'bg-blue-500/10 text-blue-600 dark:text-blue-400 border-blue-500/20';
-        if (job.status === 'completed') {
+        let statusIcon = '<span class="size-1.5 rounded-full bg-blue-500 animate-ping inline-block mr-1"></span>';
+
+        if (isCompleted) {
           badgeStyle = 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border-emerald-500/20';
-        } else if (job.status === 'failed') {
+          statusIcon = '<span class="text-emerald-500 mr-1 font-bold">✓</span>';
+        } else if (isFailed) {
           badgeStyle = 'bg-rose-500/10 text-rose-600 dark:text-rose-400 border-rose-500/20';
+          statusIcon = '<span class="text-rose-500 mr-1 font-bold">✕</span>';
         }
 
         const started = job.created_at ? new Date(job.created_at).toLocaleTimeString() : '-';
+        const visited = job.pages_visited || 0;
+        const maxPages = job.max_pages || 1;
+        const percent = Math.min(100, Math.round((visited / maxPages) * 100));
+
+        let domain = job.target_url;
+        try {
+          domain = new URL(job.target_url).hostname;
+        } catch (_) {}
 
         return `
-          <tr class="hover:bg-zinc-50 dark:hover:bg-zinc-800/30 transition-colors">
-            <td class="py-3 px-3 font-medium text-zinc-900 dark:text-zinc-100 max-w-xs truncate">${job.target_url}</td>
+          <tr class="hover:bg-zinc-50 dark:hover:bg-zinc-800/40 transition-colors">
+            <!-- Target URL & Domain -->
             <td class="py-3 px-3">
-              <span class="inline-block px-2 py-0.5 rounded-full text-[10px] font-semibold uppercase tracking-wider border ${badgeStyle}">
+              <div class="font-medium text-zinc-900 dark:text-zinc-100 max-w-xs truncate" title="${job.target_url}">
+                ${domain}
+              </div>
+              <div class="text-[10px] text-zinc-400 dark:text-zinc-500 truncate max-w-xs">
+                ${job.target_url}
+              </div>
+            </td>
+
+            <!-- Status Badge -->
+            <td class="py-3 px-3 whitespace-nowrap">
+              <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-[10px] font-semibold uppercase tracking-wider border ${badgeStyle}">
+                ${statusIcon}
                 ${job.status}
               </span>
             </td>
-            <td class="py-3 px-3 text-zinc-600 dark:text-zinc-400">${job.pages_visited} / ${job.max_pages}</td>
-            <td class="py-3 px-3 text-zinc-600 dark:text-zinc-400">${job.queue_size}</td>
-            <td class="py-3 px-3 text-zinc-500 dark:text-zinc-400">${job.render_js ? 'Dynamic (Chrome)' : 'Static (HTTP)'}</td>
-            <td class="py-3 px-3 text-zinc-400 dark:text-zinc-500">${started}</td>
+
+            <!-- Progress Bar -->
+            <td class="py-3 px-3 min-w-[140px]">
+              <div class="flex items-center justify-between text-[11px] font-medium text-zinc-700 dark:text-zinc-300 mb-1">
+                <span>${visited} / ${maxPages}</span>
+                <span class="text-[10px] text-zinc-400 font-mono">${percent}%</span>
+              </div>
+              <div class="w-full bg-zinc-200 dark:bg-zinc-800 rounded-full h-1.5 overflow-hidden">
+                <div
+                  class="h-1.5 rounded-full ${isCompleted ? 'bg-emerald-500' : isFailed ? 'bg-rose-500' : 'bg-blue-600'} transition-all duration-300"
+                  style="width: ${percent}%"
+                ></div>
+              </div>
+            </td>
+
+            <!-- Queue Size -->
+            <td class="py-3 px-3 text-zinc-600 dark:text-zinc-400 font-mono">
+              <span class="px-2 py-0.5 rounded-md bg-zinc-100 dark:bg-zinc-800 text-zinc-600 dark:text-zinc-300">
+                ${job.queue_size ?? 0}
+              </span>
+            </td>
+
+            <!-- Engine Mode -->
+            <td class="py-3 px-3">
+              ${
+                job.render_js
+                  ? `<span class="px-2 py-0.5 rounded-full text-[10px] font-medium bg-purple-500/10 text-purple-600 dark:text-purple-400 border border-purple-500/20">Chromedp SPA</span>`
+                  : `<span class="px-2 py-0.5 rounded-full text-[10px] font-medium bg-zinc-100 dark:bg-zinc-800 text-zinc-600 dark:text-zinc-400 border border-zinc-200 dark:border-zinc-700">Static HTTP</span>`
+              }
+            </td>
+
+            <!-- Started Time -->
+            <td class="py-3 px-3 text-zinc-400 dark:text-zinc-500 whitespace-nowrap text-[11px] font-mono">
+              ${started}
+            </td>
           </tr>
         `;
       }).join('');
     } catch (err) {
-      console.error('Failed to load status:', err);
+      console.error('Failed to load crawl status:', err);
+    } finally {
+      setTimeout(() => {
+        refreshIcon?.classList.remove('animate-spin');
+      }, 400);
     }
   }
 
@@ -302,21 +487,28 @@ import Layout from '../layouts/Layout.astro';
 
       if (!res.ok) {
         showFeedback(data.error || 'Failed to start crawl job', true);
+        if (window.showToast) window.showToast(data.error || 'Failed to start crawl job', 'error');
       } else {
         showFeedback(`Crawl job queued for ${payload.target_url}!`);
+        if (window.showToast) window.showToast(`Crawl job queued for ${payload.target_url}`, 'success');
         siteUrlInput.value = '';
         loadStatus();
       }
     } catch (err: any) {
       showFeedback(`Network error: ${err.message}`, true);
+      if (window.showToast) window.showToast(`Network error: ${err.message}`, 'error');
     } finally {
       submitBtn.disabled = false;
-      submitBtn.textContent = 'Start Crawl Job';
+      submitBtn.innerHTML = '<span>Start Crawl Ingestion</span> <span class="text-xs opacity-75">➔</span>';
     }
   });
 
-  refreshBtn.addEventListener('click', () => loadStatus());
+  refreshBtn.addEventListener('click', () => {
+    loadStatus();
+    if (window.showToast) window.showToast('Metrics refreshed', 'info');
+  });
 
+  // Initial load & periodic poll
   loadStatus();
   setInterval(loadStatus, 3000);
 </script>

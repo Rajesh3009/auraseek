@@ -3,144 +3,334 @@ import Layout from '../layouts/Layout.astro';
 ---
 
 <Layout title="Search">
-  <!-- Search Hero -->
-  <div class="border-b border-zinc-200 dark:border-zinc-800 bg-gradient-to-b from-zinc-100/80 via-zinc-50 to-white dark:from-zinc-900/70 dark:via-zinc-950 dark:to-zinc-950 pt-12 pb-6 sm:pt-16 sm:pb-8">
-    <div class="max-w-4xl mx-auto px-4 sm:px-6 flex flex-col items-center text-center">
-      <h1 class="text-3xl sm:text-4xl font-extrabold tracking-tight text-zinc-900 dark:text-white mb-2">
-        Search Indexed Websites
-      </h1>
-      <p class="text-sm sm:text-base text-zinc-600 dark:text-zinc-400 mb-6 max-w-lg">
-        Fast, zero-latency BM25 lexical search with metadata-based image search powered by Go &amp; Bluge
-      </p>
+  <!-- Container with state transitions -->
+  <div id="search-container" class="w-full transition-all duration-300">
+    <!-- HERO SECTION (Centered in empty state, transitions to top bar on search) -->
+    <div id="hero-wrapper" class="py-14 sm:py-20 transition-all duration-300">
+      <div class="max-w-3xl mx-auto px-4 sm:px-6 flex flex-col items-center text-center">
+        <!-- Logo / Badge in Hero -->
+        <div id="hero-badge" class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-blue-500/10 border border-blue-500/20 text-blue-600 dark:text-blue-400 text-xs font-semibold mb-4">
+          <span class="size-1.5 rounded-full bg-blue-500 animate-ping"></span>
+          Sub-millisecond BM25 Lexical Engine
+        </div>
 
-      <form id="search-form" class="w-full max-w-2xl flex gap-2 sm:gap-3 mb-6">
-        <div class="relative flex-1">
-          <div class="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-zinc-400 dark:text-zinc-500">
-            <svg class="size-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-              <circle cx="11" cy="11" r="8"></circle>
-              <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
-            </svg>
+        <h1 id="hero-title" class="text-4xl sm:text-5xl font-black tracking-tight text-zinc-900 dark:text-white mb-3">
+          Explore the Indexed Web
+        </h1>
+        <p id="hero-subtitle" class="text-sm sm:text-base text-zinc-600 dark:text-zinc-400 mb-8 max-w-lg leading-relaxed">
+          Lightning-fast full text search, snippet extraction, and metadata image indexing powered by Go and Bluge.
+        </p>
+
+        <!-- Search Form -->
+        <form id="search-form" class="w-full max-w-2xl relative mb-4">
+          <div class="relative flex items-center shadow-lg sm:shadow-xl shadow-zinc-900/5 dark:shadow-none rounded-2xl bg-white dark:bg-zinc-900/90 border border-zinc-200 dark:border-zinc-800 focus-within:border-blue-500 dark:focus-within:border-blue-500 focus-within:ring-4 focus-within:ring-blue-500/15 transition-all">
+            <!-- Search Icon -->
+            <div class="pl-4 pr-2 text-zinc-400 dark:text-zinc-500 pointer-events-none flex items-center">
+              <svg class="size-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <circle cx="11" cy="11" r="8"></circle>
+                <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+              </svg>
+            </div>
+
+            <!-- Input Field -->
+            <input
+              type="text"
+              id="query-input"
+              name="q"
+              placeholder="Search crawled web pages or images..."
+              autocomplete="off"
+              autofocus
+              class="w-full py-3.5 pr-20 text-sm sm:text-base bg-transparent text-zinc-900 dark:text-zinc-100 placeholder-zinc-400 dark:placeholder-zinc-500 focus:outline-none"
+            />
+
+            <!-- Clear Button -->
+            <button
+              type="button"
+              id="clear-btn"
+              class="hidden absolute right-18 p-1.5 rounded-lg text-zinc-400 hover:text-zinc-700 dark:hover:text-zinc-200 hover:bg-zinc-100 dark:hover:bg-zinc-800 transition-colors cursor-pointer"
+              title="Clear input"
+            >
+              <svg class="size-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <line x1="18" y1="6" x2="6" y2="18"></line>
+                <line x1="6" y1="6" x2="18" y2="18"></line>
+              </svg>
+            </button>
+
+            <!-- Search Button -->
+            <div class="pr-2">
+              <button
+                type="submit"
+                class="px-4 py-2 bg-blue-600 hover:bg-blue-700 active:bg-blue-800 text-white font-medium text-xs sm:text-sm rounded-xl shadow-sm hover:shadow transition-all cursor-pointer flex items-center gap-1.5"
+              >
+                <span>Search</span>
+                <span class="hidden sm:inline-block text-[10px] opacity-75 font-mono px-1 rounded bg-blue-700/60">↵</span>
+              </button>
+            </div>
           </div>
-          <input
-            type="text"
-            id="query-input"
-            name="q"
-            placeholder="Search keywords, phrases, or queries..."
-            autocomplete="off"
-            autofocus
-            class="w-full pl-10 pr-10 py-3 text-sm sm:text-base bg-white dark:bg-zinc-900 text-zinc-900 dark:text-zinc-100 placeholder-zinc-400 dark:placeholder-zinc-500 border border-zinc-300 dark:border-zinc-800 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent shadow-sm dark:shadow-none transition-all"
-          />
-          <button
-            type="button"
-            id="clear-btn"
-            class="hidden absolute inset-y-0 right-0 pr-3.5 flex items-center text-zinc-400 hover:text-zinc-700 dark:hover:text-zinc-200 cursor-pointer"
-            title="Clear input"
-          >
-            ✕
+
+          <!-- Keyboard hint under bar in hero -->
+          <div id="keyboard-hint" class="flex items-center justify-center gap-2 mt-3 text-xs text-zinc-400 dark:text-zinc-500">
+            <span>Press</span>
+            <kbd class="px-1.5 py-0.5 text-[10px] font-mono rounded bg-zinc-100 dark:bg-zinc-800 text-zinc-600 dark:text-zinc-400 border border-zinc-200 dark:border-zinc-700">/</kbd>
+            <span>or</span>
+            <kbd class="px-1.5 py-0.5 text-[10px] font-mono rounded bg-zinc-100 dark:bg-zinc-800 text-zinc-600 dark:text-zinc-400 border border-zinc-200 dark:border-zinc-700">⌘K</kbd>
+            <span>to focus anytime</span>
+          </div>
+        </form>
+
+        <!-- Suggested Search Chips (Hero State Only) -->
+        <div id="suggestions-container" class="flex flex-wrap items-center justify-center gap-2 mt-2">
+          <span class="text-xs text-zinc-400 dark:text-zinc-500">Popular:</span>
+          <button type="button" class="search-chip px-2.5 py-1 text-xs rounded-lg border border-zinc-200 dark:border-zinc-800 bg-white/60 dark:bg-zinc-900/60 text-zinc-600 dark:text-zinc-300 hover:border-blue-500 hover:text-blue-600 dark:hover:text-blue-400 transition-colors cursor-pointer">
+            Golang
+          </button>
+          <button type="button" class="search-chip px-2.5 py-1 text-xs rounded-lg border border-zinc-200 dark:border-zinc-800 bg-white/60 dark:bg-zinc-900/60 text-zinc-600 dark:text-zinc-300 hover:border-blue-500 hover:text-blue-600 dark:hover:text-blue-400 transition-colors cursor-pointer">
+            Chromedp
+          </button>
+          <button type="button" class="search-chip px-2.5 py-1 text-xs rounded-lg border border-zinc-200 dark:border-zinc-800 bg-white/60 dark:bg-zinc-900/60 text-zinc-600 dark:text-zinc-300 hover:border-blue-500 hover:text-blue-600 dark:hover:text-blue-400 transition-colors cursor-pointer">
+            BM25 Index
+          </button>
+          <button type="button" class="search-chip px-2.5 py-1 text-xs rounded-lg border border-zinc-200 dark:border-zinc-800 bg-white/60 dark:bg-zinc-900/60 text-zinc-600 dark:text-zinc-300 hover:border-blue-500 hover:text-blue-600 dark:hover:text-blue-400 transition-colors cursor-pointer">
+            Astro MPA
           </button>
         </div>
-        <button
-          type="submit"
-          class="px-5 sm:px-6 py-3 bg-blue-600 hover:bg-blue-700 active:bg-blue-800 text-white font-medium text-sm sm:text-base rounded-xl shadow-sm hover:shadow transition-all cursor-pointer flex items-center justify-center shrink-0"
-        >
-          Search
-        </button>
-      </form>
+      </div>
+    </div>
 
-      <!-- Tabs: All (Web) vs Images -->
-      <div class="flex items-center gap-2 border-b border-zinc-200 dark:border-zinc-800/80 w-full max-w-2xl px-2">
-        <button
-          type="button"
-          id="tab-web"
-          class="tab-btn active px-4 py-2 text-xs sm:text-sm font-semibold border-b-2 border-blue-600 text-blue-600 dark:text-blue-400 transition-colors flex items-center gap-1.5 cursor-pointer"
-        >
-          <svg class="size-4" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor">
-            <path stroke-linecap="round" stroke-linejoin="round" d="M12 21a9.004 9.004 0 0 0 8.716-6.747M12 21a9.004 9.004 0 0 1-8.716-6.747M12 21c2.485 0 4.5-4.03 4.5-9S14.485 3 12 3m0 18c-2.485 0-4.5-4.03-4.5-9S9.515 3 12 3m0 0a8.997 8.997 0 0 1 7.843 4.582M12 3a8.997 8.997 0 0 0-7.843 4.582m15.686 0A11.953 11.953 0 0 1 12 10.5c-2.998 0-5.74-1.1-7.843-2.918m15.686 0A8.959 8.959 0 0 1 21 12c0 .778-.099 1.533-.284 2.253m0 0A17.919 17.919 0 0 1 12 16.5c-3.162 0-6.133-.815-8.716-2.247m0 0A9.015 9.015 0 0 1 3 12c0-1.605.42-3.113 1.157-4.418" />
-          </svg>
-          All
-        </button>
+    <!-- TABS BAR & FILTER STATUS -->
+    <div id="tabs-section" class="border-b border-zinc-200/80 dark:border-zinc-800/80 bg-zinc-100/50 dark:bg-zinc-900/30">
+      <div class="max-w-4xl mx-auto px-4 sm:px-6 flex items-center justify-between">
+        <div class="flex items-center gap-1">
+          <button
+            type="button"
+            id="tab-web"
+            class="tab-btn active px-4 py-3 text-xs sm:text-sm font-semibold border-b-2 border-blue-600 text-blue-600 dark:text-blue-400 transition-colors flex items-center gap-2 cursor-pointer"
+          >
+            <svg class="size-4" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M12 21a9.004 9.004 0 0 0 8.716-6.747M12 21a9.004 9.004 0 0 1-8.716-6.747M12 21c2.485 0 4.5-4.03 4.5-9S14.485 3 12 3m0 18c-2.485 0-4.5-4.03-4.5-9S9.515 3 12 3m0 0a8.997 8.997 0 0 1 7.843 4.582M12 3a8.997 8.997 0 0 0-7.843 4.582m15.686 0A11.953 11.953 0 0 1 12 10.5c-2.998 0-5.74-1.1-7.843-2.918m15.686 0A8.959 8.959 0 0 1 21 12c0 .778-.099 1.533-.284 2.253m0 0A17.919 17.919 0 0 1 12 16.5c-3.162 0-6.133-.815-8.716-2.247m0 0A9.015 9.015 0 0 1 3 12c0-1.605.42-3.113 1.157-4.418" />
+            </svg>
+            <span>All Results</span>
+          </button>
 
+          <button
+            type="button"
+            id="tab-image"
+            class="tab-btn px-4 py-3 text-xs sm:text-sm font-medium border-b-2 border-transparent text-zinc-500 hover:text-zinc-800 dark:hover:text-zinc-200 transition-colors flex items-center gap-2 cursor-pointer"
+          >
+            <svg class="size-4" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor">
+              <path stroke-linecap="round" stroke-linejoin="round" d="m2.25 15.75 5.159-5.159a2.25 2.25 0 0 1 3.182 0l5.159 5.159m-1.5-1.5 1.409-1.409a2.25 2.25 0 0 1 3.182 0l2.909 2.909m-18 3.75h16.5a1.5 1.5 0 0 0 1.5-1.5V6a1.5 1.5 0 0 0-1.5-1.5H3.75A1.5 1.5 0 0 0 2.25 6v12a1.5 1.5 0 0 0 1.5 1.5Zm10.5-11.25h.008v.008h-.008V8.25Zm.375 0a.375.375 0 1 1-.75 0 .375.375 0 0 1 .75 0Z" />
+            </svg>
+            <span>Images</span>
+          </button>
+        </div>
+
+        <!-- Telemetry stat pills -->
+        <div id="stats-bar" class="hidden text-xs text-zinc-500 dark:text-zinc-400 items-center gap-2">
+          <span id="stats-count" class="font-semibold text-zinc-900 dark:text-zinc-200"></span>
+          <span class="text-zinc-300 dark:text-zinc-700">&bull;</span>
+          <span id="stats-time" class="px-2 py-0.5 rounded-full bg-zinc-200/70 dark:bg-zinc-800 text-zinc-700 dark:text-zinc-300 font-mono text-[11px]"></span>
+        </div>
+      </div>
+    </div>
+
+    <!-- MAIN RESULTS VIEWPORT -->
+    <div class="max-w-4xl mx-auto px-4 sm:px-6 py-6 min-h-[480px]">
+      <!-- SKELETON LOADING STATE -->
+      <div id="loading" class="hidden space-y-4 py-4 animate-pulse">
+        <div class="p-5 rounded-2xl border border-zinc-200/70 dark:border-zinc-800/70 bg-white dark:bg-zinc-900/40">
+          <div class="flex items-center gap-2 mb-3">
+            <div class="size-4 rounded-full bg-zinc-200 dark:bg-zinc-800"></div>
+            <div class="h-3.5 w-32 bg-zinc-200 dark:bg-zinc-800 rounded"></div>
+          </div>
+          <div class="h-5 w-3/4 bg-zinc-200 dark:bg-zinc-800 rounded mb-2"></div>
+          <div class="h-3.5 w-full bg-zinc-200 dark:bg-zinc-800 rounded mb-1.5"></div>
+          <div class="h-3.5 w-5/6 bg-zinc-200 dark:bg-zinc-800 rounded"></div>
+        </div>
+        <div class="p-5 rounded-2xl border border-zinc-200/70 dark:border-zinc-800/70 bg-white dark:bg-zinc-900/40">
+          <div class="flex items-center gap-2 mb-3">
+            <div class="size-4 rounded-full bg-zinc-200 dark:bg-zinc-800"></div>
+            <div class="h-3.5 w-40 bg-zinc-200 dark:bg-zinc-800 rounded"></div>
+          </div>
+          <div class="h-5 w-2/3 bg-zinc-200 dark:bg-zinc-800 rounded mb-2"></div>
+          <div class="h-3.5 w-full bg-zinc-200 dark:bg-zinc-800 rounded mb-1.5"></div>
+          <div class="h-3.5 w-4/5 bg-zinc-200 dark:bg-zinc-800 rounded"></div>
+        </div>
+      </div>
+
+      <!-- RESULTS CONTAINERS -->
+      <div id="results-list" class="flex flex-col gap-4"></div>
+      <div id="images-grid" class="hidden grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-4"></div>
+
+      <!-- PAGINATION CONTROLS -->
+      <div id="pagination" class="hidden items-center justify-between mt-10 pt-6 border-t border-zinc-200 dark:border-zinc-800">
         <button
-          type="button"
-          id="tab-image"
-          class="tab-btn px-4 py-2 text-xs sm:text-sm font-medium border-b-2 border-transparent text-zinc-500 hover:text-zinc-800 dark:hover:text-zinc-200 transition-colors flex items-center gap-1.5 cursor-pointer"
+          id="prev-btn"
+          class="px-4 py-2 text-xs sm:text-sm font-medium rounded-xl border border-zinc-300 dark:border-zinc-700 bg-white dark:bg-zinc-900 text-zinc-700 dark:text-zinc-300 hover:bg-zinc-100 dark:hover:bg-zinc-800 disabled:opacity-40 disabled:cursor-not-allowed transition-colors cursor-pointer flex items-center gap-1.5"
         >
-          <svg class="size-4" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor">
-            <path stroke-linecap="round" stroke-linejoin="round" d="m2.25 15.75 5.159-5.159a2.25 2.25 0 0 1 3.182 0l5.159 5.159m-1.5-1.5 1.409-1.409a2.25 2.25 0 0 1 3.182 0l2.909 2.909m-18 3.75h16.5a1.5 1.5 0 0 0 1.5-1.5V6a1.5 1.5 0 0 0-1.5-1.5H3.75A1.5 1.5 0 0 0 2.25 6v12a1.5 1.5 0 0 0 1.5 1.5Zm10.5-11.25h.008v.008h-.008V8.25Zm.375 0a.375.375 0 1 1-.75 0 .375.375 0 0 1 .75 0Z" />
-          </svg>
-          Images
+          <span>←</span> Previous
         </button>
+        <span id="page-info" class="text-xs font-medium text-zinc-500 dark:text-zinc-400">Page 1 of 1</span>
+        <button
+          id="next-btn"
+          class="px-4 py-2 text-xs sm:text-sm font-medium rounded-xl border border-zinc-300 dark:border-zinc-700 bg-white dark:bg-zinc-900 text-zinc-700 dark:text-zinc-300 hover:bg-zinc-100 dark:hover:bg-zinc-800 disabled:opacity-40 disabled:cursor-not-allowed transition-colors cursor-pointer flex items-center gap-1.5"
+        >
+          Next <span>→</span>
+        </button>
+      </div>
+
+      <!-- EMPTY STATE (Before Search) -->
+      <div id="empty-state" class="py-16 text-center text-zinc-500 dark:text-zinc-400">
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-4 max-w-2xl mx-auto text-left">
+          <div class="p-4 rounded-2xl border border-zinc-200/80 dark:border-zinc-800/80 bg-white/60 dark:bg-zinc-900/30">
+            <div class="text-xl mb-2">⚡</div>
+            <h4 class="text-xs font-semibold text-zinc-900 dark:text-zinc-100 mb-1">Sub-Millisecond BM25</h4>
+            <p class="text-[11px] text-zinc-500 dark:text-zinc-400 leading-normal">
+              High-efficiency inverted index ranking engine written in native Go using Bluge.
+            </p>
+          </div>
+          <div class="p-4 rounded-2xl border border-zinc-200/80 dark:border-zinc-800/80 bg-white/60 dark:bg-zinc-900/30">
+            <div class="text-xl mb-2">🌐</div>
+            <h4 class="text-xs font-semibold text-zinc-900 dark:text-zinc-100 mb-1">Hybrid Web Crawler</h4>
+            <p class="text-[11px] text-zinc-500 dark:text-zinc-400 leading-normal">
+              Automated HTTP static scraper with fallback to headless Chromedp for JavaScript apps.
+            </p>
+          </div>
+          <div class="p-4 rounded-2xl border border-zinc-200/80 dark:border-zinc-800/80 bg-white/60 dark:bg-zinc-900/30">
+            <div class="text-xl mb-2">🖼️</div>
+            <h4 class="text-xs font-semibold text-zinc-900 dark:text-zinc-100 mb-1">Visual Image Search</h4>
+            <p class="text-[11px] text-zinc-500 dark:text-zinc-400 leading-normal">
+              Indexes image alt attributes, surrounding headings, and dimensions with instant preview.
+            </p>
+          </div>
+        </div>
       </div>
     </div>
   </div>
 
-  <!-- Results Section -->
-  <div class="max-w-4xl mx-auto px-4 sm:px-6 py-8 min-h-[420px]">
-    <!-- Stats Bar -->
-    <div id="stats-bar" class="hidden mb-6 pb-3 border-b border-zinc-200 dark:border-zinc-800/80 text-xs text-zinc-500 dark:text-zinc-400">
-      <span id="stats-text">Found 0 results in 0ms</span>
-    </div>
+  <!-- IMAGE LIGHTBOX MODAL -->
+  <div
+    id="image-modal"
+    class="fixed inset-0 z-50 hidden bg-zinc-950/85 backdrop-blur-md flex items-center justify-center p-4 transition-opacity duration-200"
+    role="dialog"
+    aria-modal="true"
+  >
+    <div class="relative max-w-4xl w-full bg-zinc-900 border border-zinc-800 rounded-2xl shadow-2xl overflow-hidden flex flex-col max-h-[90vh]">
+      <!-- Modal Header -->
+      <div class="p-4 border-b border-zinc-800 flex items-center justify-between bg-zinc-950/60">
+        <div class="flex items-center gap-2 truncate pr-4">
+          <span class="text-xs font-semibold text-zinc-300 truncate" id="modal-title">Image Details</span>
+          <span id="modal-dim" class="px-2 py-0.5 rounded text-[10px] font-mono bg-zinc-800 text-zinc-400"></span>
+        </div>
+        <button
+          type="button"
+          id="modal-close-btn"
+          class="p-1.5 rounded-lg text-zinc-400 hover:text-white hover:bg-zinc-800 transition-colors cursor-pointer"
+          title="Close (Esc)"
+        >
+          <svg class="size-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <line x1="18" y1="6" x2="6" y2="18"></line>
+            <line x1="6" y1="6" x2="18" y2="18"></line>
+          </svg>
+        </button>
+      </div>
 
-    <!-- Loading State -->
-    <div id="loading" class="hidden py-16 text-center text-zinc-500 dark:text-zinc-400">
-      <div class="size-8 border-3 border-zinc-300 dark:border-zinc-700 border-t-blue-500 rounded-full animate-spin mx-auto mb-3"></div>
-      <p class="text-sm">Searching the index...</p>
-    </div>
+      <!-- Modal Image Viewport -->
+      <div class="flex-1 bg-black/60 flex items-center justify-center p-4 min-h-[300px] overflow-auto">
+        <img
+          id="modal-img"
+          src=""
+          alt=""
+          class="max-w-full max-h-[60vh] object-contain rounded-lg shadow-md transition-all"
+        />
+      </div>
 
-    <!-- Results Container -->
-    <div id="results-list" class="flex flex-col gap-4"></div>
-    <div id="images-grid" class="hidden grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-4"></div>
-
-    <!-- Pagination -->
-    <div id="pagination" class="hidden items-center justify-center gap-4 mt-10 pt-6 border-t border-zinc-200 dark:border-zinc-800">
-      <button
-        id="prev-btn"
-        class="px-4 py-2 text-sm font-medium rounded-lg border border-zinc-300 dark:border-zinc-700 bg-white dark:bg-zinc-800/80 text-zinc-700 dark:text-zinc-300 hover:bg-zinc-100 dark:hover:bg-zinc-700 disabled:opacity-40 disabled:cursor-not-allowed transition-colors cursor-pointer"
-      >
-        ← Previous
-      </button>
-      <span id="page-info" class="text-xs text-zinc-500 dark:text-zinc-400">Page 1 of 1</span>
-      <button
-        id="next-btn"
-        class="px-4 py-2 text-sm font-medium rounded-lg border border-zinc-300 dark:border-zinc-700 bg-white dark:bg-zinc-800/80 text-zinc-700 dark:text-zinc-300 hover:bg-zinc-100 dark:hover:bg-zinc-700 disabled:opacity-40 disabled:cursor-not-allowed transition-colors cursor-pointer"
-      >
-        Next →
-      </button>
-    </div>
-
-    <!-- Empty State -->
-    <div id="empty-state" class="py-20 text-center text-zinc-500 dark:text-zinc-400">
-      <div class="text-4xl mb-3">🌐</div>
-      <h3 class="text-base font-semibold text-zinc-900 dark:text-zinc-100 mb-1">Search Your Indexed Websites</h3>
-      <p class="text-sm max-w-sm mx-auto text-zinc-500 dark:text-zinc-400">
-        Type keywords above to search across web pages and images. Visit <a href="/admin" class="text-blue-500 hover:underline">Crawler Admin</a> to crawl sites.
-      </p>
+      <!-- Modal Footer Details & Actions -->
+      <div class="p-4 border-t border-zinc-800 bg-zinc-950/80 flex flex-col sm:flex-row items-center justify-between gap-3 text-xs">
+        <div class="flex flex-col gap-0.5 max-w-md w-full sm:w-auto text-left">
+          <span id="modal-domain" class="text-[11px] font-medium text-blue-400"></span>
+          <p id="modal-caption" class="text-zinc-400 truncate text-[11px]"></p>
+        </div>
+        <div class="flex items-center gap-2 w-full sm:w-auto justify-end">
+          <button
+            type="button"
+            id="modal-copy-btn"
+            class="px-3 py-1.5 rounded-xl border border-zinc-700 bg-zinc-800 text-zinc-200 hover:bg-zinc-700 transition-colors cursor-pointer flex items-center gap-1.5"
+          >
+            <svg class="size-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect>
+              <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path>
+            </svg>
+            <span>Copy Link</span>
+          </button>
+          <a
+            id="modal-source-link"
+            href="#"
+            target="_blank"
+            rel="noopener noreferrer"
+            class="px-3.5 py-1.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-medium transition-colors flex items-center gap-1.5"
+          >
+            <span>Visit Page</span>
+            <svg class="size-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"></path>
+              <polyline points="15 3 21 3 21 9"></polyline>
+              <line x1="10" y1="14" x2="21" y2="3"></line>
+            </svg>
+          </a>
+        </div>
+      </div>
     </div>
   </div>
 </Layout>
 
 <script>
+  declare global {
+    interface Window {
+      showToast?: (message: string, type?: 'info' | 'success' | 'error') => void;
+    }
+  }
+
   let currentQuery = '';
   let currentType = 'web'; // 'web' or 'image'
   let currentPage = 1;
   const webLimit = 10;
-  const imageLimit = 20;
+  const imageLimit = 24;
 
   const form = document.getElementById('search-form') as HTMLFormElement;
   const input = document.getElementById('query-input') as HTMLInputElement;
   const clearBtn = document.getElementById('clear-btn') as HTMLButtonElement;
+  const heroWrapper = document.getElementById('hero-wrapper') as HTMLDivElement;
+  const heroBadge = document.getElementById('hero-badge') as HTMLDivElement;
+  const heroTitle = document.getElementById('hero-title') as HTMLHeadingElement;
+  const heroSubtitle = document.getElementById('hero-subtitle') as HTMLParagraphElement;
+  const keyboardHint = document.getElementById('keyboard-hint') as HTMLDivElement;
+  const suggestionsContainer = document.getElementById('suggestions-container') as HTMLDivElement;
+
   const tabWeb = document.getElementById('tab-web') as HTMLButtonElement;
   const tabImage = document.getElementById('tab-image') as HTMLButtonElement;
+  const statsBar = document.getElementById('stats-bar') as HTMLDivElement;
+  const statsCount = document.getElementById('stats-count') as HTMLSpanElement;
+  const statsTime = document.getElementById('stats-time') as HTMLSpanElement;
+
   const resultsList = document.getElementById('results-list') as HTMLDivElement;
   const imagesGrid = document.getElementById('images-grid') as HTMLDivElement;
-  const statsBar = document.getElementById('stats-bar') as HTMLDivElement;
-  const statsText = document.getElementById('stats-text') as HTMLSpanElement;
   const loading = document.getElementById('loading') as HTMLDivElement;
   const emptyState = document.getElementById('empty-state') as HTMLDivElement;
   const pagination = document.getElementById('pagination') as HTMLDivElement;
   const prevBtn = document.getElementById('prev-btn') as HTMLButtonElement;
   const nextBtn = document.getElementById('next-btn') as HTMLButtonElement;
   const pageInfo = document.getElementById('page-info') as HTMLSpanElement;
+
+  // Lightbox elements
+  const modal = document.getElementById('image-modal') as HTMLDivElement;
+  const modalImg = document.getElementById('modal-img') as HTMLImageElement;
+  const modalTitle = document.getElementById('modal-title') as HTMLSpanElement;
+  const modalDim = document.getElementById('modal-dim') as HTMLSpanElement;
+  const modalDomain = document.getElementById('modal-domain') as HTMLSpanElement;
+  const modalCaption = document.getElementById('modal-caption') as HTMLParagraphElement;
+  const modalSourceLink = document.getElementById('modal-source-link') as HTMLAnchorElement;
+  const modalCopyBtn = document.getElementById('modal-copy-btn') as HTMLButtonElement;
+  const modalCloseBtn = document.getElementById('modal-close-btn') as HTMLButtonElement;
+  let activeModalImageUrl = '';
 
   function updateClearBtn() {
     if (input.value.trim()) {
@@ -150,16 +340,34 @@ import Layout from '../layouts/Layout.astro';
     }
   }
 
+  function setAdaptiveLayout(hasResults: boolean) {
+    if (hasResults) {
+      heroWrapper.className = 'py-4 border-b border-zinc-200/60 dark:border-zinc-800/60 bg-white/40 dark:bg-zinc-950/40 transition-all duration-300';
+      heroBadge?.classList.add('hidden');
+      heroTitle?.classList.add('hidden');
+      heroSubtitle?.classList.add('hidden');
+      keyboardHint?.classList.add('hidden');
+      suggestionsContainer?.classList.add('hidden');
+    } else {
+      heroWrapper.className = 'py-14 sm:py-20 transition-all duration-300';
+      heroBadge?.classList.remove('hidden');
+      heroTitle?.classList.remove('hidden');
+      heroSubtitle?.classList.remove('hidden');
+      keyboardHint?.classList.remove('hidden');
+      suggestionsContainer?.classList.remove('hidden');
+    }
+  }
+
   function setTab(type: 'web' | 'image') {
     currentType = type;
     if (type === 'web') {
-      tabWeb.className = 'tab-btn active px-4 py-2 text-xs sm:text-sm font-semibold border-b-2 border-blue-600 text-blue-600 dark:text-blue-400 transition-colors flex items-center gap-1.5 cursor-pointer';
-      tabImage.className = 'tab-btn px-4 py-2 text-xs sm:text-sm font-medium border-b-2 border-transparent text-zinc-500 hover:text-zinc-800 dark:hover:text-zinc-200 transition-colors flex items-center gap-1.5 cursor-pointer';
+      tabWeb.className = 'tab-btn active px-4 py-3 text-xs sm:text-sm font-semibold border-b-2 border-blue-600 text-blue-600 dark:text-blue-400 transition-colors flex items-center gap-2 cursor-pointer';
+      tabImage.className = 'tab-btn px-4 py-3 text-xs sm:text-sm font-medium border-b-2 border-transparent text-zinc-500 hover:text-zinc-800 dark:hover:text-zinc-200 transition-colors flex items-center gap-2 cursor-pointer';
       resultsList.classList.remove('hidden');
       imagesGrid.classList.add('hidden');
     } else {
-      tabImage.className = 'tab-btn active px-4 py-2 text-xs sm:text-sm font-semibold border-b-2 border-blue-600 text-blue-600 dark:text-blue-400 transition-colors flex items-center gap-1.5 cursor-pointer';
-      tabWeb.className = 'tab-btn px-4 py-2 text-xs sm:text-sm font-medium border-b-2 border-transparent text-zinc-500 hover:text-zinc-800 dark:hover:text-zinc-200 transition-colors flex items-center gap-1.5 cursor-pointer';
+      tabImage.className = 'tab-btn active px-4 py-3 text-xs sm:text-sm font-semibold border-b-2 border-blue-600 text-blue-600 dark:text-blue-400 transition-colors flex items-center gap-2 cursor-pointer';
+      tabWeb.className = 'tab-btn px-4 py-3 text-xs sm:text-sm font-medium border-b-2 border-transparent text-zinc-500 hover:text-zinc-800 dark:hover:text-zinc-200 transition-colors flex items-center gap-2 cursor-pointer';
       resultsList.classList.add('hidden');
       imagesGrid.classList.remove('hidden');
     }
@@ -168,6 +376,47 @@ import Layout from '../layouts/Layout.astro';
       performSearch(currentQuery, 1);
     }
   }
+
+  // Lightbox handlers
+  function openLightbox(item: any) {
+    activeModalImageUrl = item.image_url;
+    modalImg.src = item.image_url;
+    modalImg.alt = item.alt || item.title || 'Image preview';
+    modalTitle.textContent = item.title || item.alt || 'Untitled Image';
+    modalDim.textContent = item.width && item.height ? `${item.width} × ${item.height}` : 'Resolution N/A';
+    modalDomain.textContent = item.domain || '';
+    modalCaption.textContent = item.caption || item.alt || '';
+    modalSourceLink.href = item.page_url || '#';
+
+    modal.classList.remove('hidden');
+    document.body.style.overflow = 'hidden';
+  }
+
+  function closeLightbox() {
+    modal.classList.add('hidden');
+    modalImg.src = '';
+    document.body.style.overflow = '';
+  }
+
+  modalCloseBtn.addEventListener('click', closeLightbox);
+  modal.addEventListener('click', (e) => {
+    if (e.target === modal) closeLightbox();
+  });
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape' && !modal.classList.contains('hidden')) {
+      closeLightbox();
+    }
+  });
+
+  modalCopyBtn.addEventListener('click', async () => {
+    if (!activeModalImageUrl) return;
+    try {
+      await navigator.clipboard.writeText(activeModalImageUrl);
+      if (window.showToast) window.showToast('Direct image URL copied to clipboard!', 'success');
+    } catch (_) {
+      if (window.showToast) window.showToast('Failed to copy image URL', 'error');
+    }
+  });
 
   tabWeb.addEventListener('click', () => setTab('web'));
   tabImage.addEventListener('click', () => setTab('image'));
@@ -179,6 +428,23 @@ import Layout from '../layouts/Layout.astro';
     input.focus();
   });
 
+  // Suggestion chips handler
+  document.querySelectorAll('.search-chip').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const q = btn.textContent?.trim() || '';
+      input.value = q;
+      updateClearBtn();
+      performSearch(q, 1);
+    });
+  });
+
+  // Form submission
+  form.addEventListener('submit', (e) => {
+    e.preventDefault();
+    const q = input.value.trim();
+    if (q) performSearch(q, 1);
+  });
+
   async function performSearch(query: string, page: number = 1) {
     if (!query.trim()) {
       resultsList.innerHTML = '';
@@ -186,6 +452,7 @@ import Layout from '../layouts/Layout.astro';
       statsBar.classList.add('hidden');
       pagination.classList.add('hidden');
       emptyState.classList.remove('hidden');
+      setAdaptiveLayout(false);
       return;
     }
 
@@ -193,7 +460,7 @@ import Layout from '../layouts/Layout.astro';
     currentPage = page;
     const limit = currentType === 'image' ? imageLimit : webLimit;
 
-    // Update browser URL
+    // Update URL query parameters
     const url = new URL(window.location.href);
     url.searchParams.set('q', query);
     if (currentType === 'image') {
@@ -208,6 +475,7 @@ import Layout from '../layouts/Layout.astro';
     }
     window.history.pushState({}, '', url.toString());
 
+    setAdaptiveLayout(true);
     loading.classList.remove('hidden');
     emptyState.classList.add('hidden');
     resultsList.innerHTML = '';
@@ -218,82 +486,96 @@ import Layout from '../layouts/Layout.astro';
     try {
       const res = await fetch(`/api/search?q=${encodeURIComponent(query)}&type=${currentType}&page=${page}&limit=${limit}`);
       const data = await res.json();
-
       loading.classList.add('hidden');
 
       if (!res.ok) {
         resultsList.innerHTML = `
-          <div class="p-4 rounded-xl border border-rose-200 dark:border-rose-900/50 bg-rose-50 dark:bg-rose-950/20 text-rose-600 dark:text-rose-400 text-sm">
+          <div class="p-4 rounded-2xl border border-rose-200 dark:border-rose-900/50 bg-rose-50 dark:bg-rose-950/20 text-rose-600 dark:text-rose-400 text-sm">
             Error: ${data.error || 'Failed to execute search'}
           </div>
         `;
         return;
       }
 
-      statsText.textContent = `Found ${data.total} ${currentType === 'image' ? 'images' : 'results'} in ${data.took_ms}ms (Page ${data.page} of ${Math.max(1, Math.ceil(data.total / limit))})`;
+      statsCount.textContent = `${data.total.toLocaleString()} ${currentType === 'image' ? 'images' : 'results'}`;
+      statsTime.textContent = `${data.took_ms} ms`;
       statsBar.classList.remove('hidden');
+      statsBar.classList.add('flex');
 
       // 1. Render Images
       if (currentType === 'image') {
-        if (!data.images || data.images.length === 0) {
+        const images = data.images || [];
+        if (images.length === 0) {
           imagesGrid.innerHTML = `
-            <div class="col-span-full text-center py-12 px-4 rounded-xl border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900/40">
-              <h3 class="text-base font-medium text-zinc-900 dark:text-zinc-100">No images found for "${query}"</h3>
-              <p class="text-xs text-zinc-500 dark:text-zinc-400 mt-1">Make sure images have alt attributes or check the crawled sites.</p>
+            <div class="col-span-full text-center py-16 px-4 rounded-2xl border border-zinc-200/80 dark:border-zinc-800/80 bg-white dark:bg-zinc-900/40">
+              <div class="text-3xl mb-2">🖼️</div>
+              <h3 class="text-base font-semibold text-zinc-900 dark:text-zinc-100">No images found for "${query}"</h3>
+              <p class="text-xs text-zinc-500 dark:text-zinc-400 mt-1">Try another search term or crawl sites containing images.</p>
             </div>
           `;
           return;
         }
 
-        imagesGrid.innerHTML = data.images.map((item: any) => {
+        imagesGrid.innerHTML = images.map((item: any, idx: number) => {
           const title = item.alt || item.title || 'Untitled Image';
           const dim = item.width && item.height ? `${item.width}×${item.height}` : '';
 
           return `
-            <article class="group relative rounded-xl border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900/60 overflow-hidden hover:shadow-lg dark:hover:shadow-none hover:border-blue-500/50 transition-all flex flex-col">
-              <div class="w-full h-36 bg-zinc-100 dark:bg-zinc-800 flex items-center justify-center overflow-hidden relative">
+            <article
+              data-idx="${idx}"
+              class="image-card group relative rounded-2xl border border-zinc-200/80 dark:border-zinc-800/80 bg-white dark:bg-zinc-900/40 overflow-hidden hover:shadow-xl dark:hover:shadow-none hover:border-blue-500/50 dark:hover:border-blue-500/50 transition-all flex flex-col cursor-pointer"
+            >
+              <div class="w-full h-40 bg-zinc-100 dark:bg-zinc-800/60 flex items-center justify-center overflow-hidden relative">
                 <img
                   src="${item.image_url}"
                   alt="${title}"
                   loading="lazy"
                   referrerpolicy="no-referrer"
-                  class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-200"
-                  onerror="this.parentElement.innerHTML='<div class=\\'flex flex-col items-center justify-center text-[10px] text-zinc-400 p-2 text-center h-full\\'><span>⚠️</span><span>Image preview blocked</span></div>'"
+                  class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
+                  onerror="this.parentElement.innerHTML='<div class=\\'flex flex-col items-center justify-center text-[10px] text-zinc-400 p-2 text-center h-full\\'><span>⚠️</span><span>Blocked preview</span></div>'"
                 />
-                ${dim ? `<span class="absolute bottom-1 right-1 px-1.5 py-0.5 rounded text-[9px] font-mono bg-black/70 text-white backdrop-blur-xs">${dim}</span>` : ''}
+                ${dim ? `<span class="absolute bottom-1.5 right-1.5 px-1.5 py-0.5 rounded-md text-[9px] font-mono bg-black/75 text-white backdrop-blur-xs">${dim}</span>` : ''}
               </div>
               <div class="p-3 flex flex-col flex-1 justify-between text-xs">
                 <div>
                   <h3 class="font-semibold text-zinc-900 dark:text-zinc-100 truncate mb-1" title="${title}">
                     ${title}
                   </h3>
-                  ${item.caption ? `<p class="text-[11px] text-zinc-500 dark:text-zinc-400 line-clamp-2 mb-2 leading-tight">${item.caption}</p>` : ''}
+                  ${item.caption ? `<p class="text-[11px] text-zinc-500 dark:text-zinc-400 line-clamp-1">${item.caption}</p>` : ''}
                 </div>
-                <div class="flex items-center justify-between text-[10px] text-zinc-400 dark:text-zinc-500 pt-2 border-t border-zinc-100 dark:border-zinc-800/80 mt-1">
-                  <a href="${item.page_url}" target="_blank" rel="noopener noreferrer" class="hover:text-blue-500 truncate max-w-[100px]" title="${item.page_title || item.page_url}">
-                    ${item.domain}
-                  </a>
-                  <a href="${item.image_url}" target="_blank" rel="noopener noreferrer" class="text-blue-500 hover:underline">
-                    View
-                  </a>
+                <div class="flex items-center justify-between text-[10px] text-zinc-400 dark:text-zinc-500 pt-2 border-t border-zinc-100 dark:border-zinc-800/80 mt-2">
+                  <span class="truncate max-w-[120px] font-medium text-zinc-500 dark:text-zinc-400">${item.domain || ''}</span>
+                  <span class="text-blue-500 font-medium group-hover:underline">Preview</span>
                 </div>
               </div>
             </article>
           `;
         }).join('');
+
+        // Attach click handlers to open lightbox
+        document.querySelectorAll('.image-card').forEach((card) => {
+          card.addEventListener('click', () => {
+            const idx = parseInt(card.getAttribute('data-idx') || '0', 10);
+            openLightbox(images[idx]);
+          });
+        });
       } else {
         // 2. Render Web Results
-        if (!data.results || data.results.length === 0) {
+        const results = data.results || [];
+        if (results.length === 0) {
           resultsList.innerHTML = `
-            <div class="text-center py-12 px-4 rounded-xl border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900/40">
-              <h3 class="text-base font-medium text-zinc-900 dark:text-zinc-100">No results found for "${query}"</h3>
-              <p class="text-xs text-zinc-500 dark:text-zinc-400 mt-1">Check spelling or try more general search terms.</p>
+            <div class="text-center py-16 px-4 rounded-2xl border border-zinc-200/80 dark:border-zinc-800/80 bg-white dark:bg-zinc-900/40">
+              <div class="text-3xl mb-2">🔍</div>
+              <h3 class="text-base font-semibold text-zinc-900 dark:text-zinc-100">No matching pages found for "${query}"</h3>
+              <p class="text-xs text-zinc-500 dark:text-zinc-400 mt-1 max-w-sm mx-auto">
+                Check your query spelling, try broader keywords, or visit <a href="/admin" class="text-blue-500 hover:underline">Crawler Admin</a> to crawl target domains.
+              </p>
             </div>
           `;
           return;
         }
 
-        resultsList.innerHTML = data.results.map((item: any) => {
+        resultsList.innerHTML = results.map((item: any) => {
           let domain = '';
           try {
             domain = new URL(item.url).hostname;
@@ -301,52 +583,123 @@ import Layout from '../layouts/Layout.astro';
             domain = item.url;
           }
 
+          const faviconUrl = `https://www.google.com/s2/favicons?domain=${encodeURIComponent(domain)}&sz=32`;
           const dateStr = item.crawled_at ? new Date(item.crawled_at).toLocaleDateString() : '';
-          let snippet = item.snippet || 'No snippet preview available.';
-          snippet = snippet.replaceAll('<b>', '<b class="font-bold text-amber-600 dark:text-amber-400 bg-amber-500/10 dark:bg-amber-500/15 px-1 py-0.5 rounded">');
+          let snippet = item.snippet || 'No snippet preview available for this document.';
+          snippet = snippet.replaceAll('<b>', '<mark class="font-bold text-amber-700 dark:text-amber-300 bg-amber-500/15 dark:bg-amber-400/20 px-1 py-0.5 rounded">')
+                           .replaceAll('</b>', '</mark>');
+
+          const scoreFormatted = item.score ? item.score.toFixed(2) : '1.0';
 
           return `
-            <article class="p-5 rounded-xl border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900/60 hover:border-blue-500/50 dark:hover:border-blue-500/40 hover:shadow-md dark:hover:shadow-none transition-all">
-              <div class="flex items-center gap-2 text-xs text-zinc-500 dark:text-zinc-400 mb-1.5 break-all">
-                <span class="px-2 py-0.5 rounded text-[11px] font-medium bg-zinc-100 dark:bg-zinc-800 text-blue-600 dark:text-blue-400 border border-zinc-200 dark:border-zinc-700/60">${domain}</span>
-                <span class="truncate">${item.url}</span>
+            <article class="p-5 sm:p-6 rounded-2xl border border-zinc-200/80 dark:border-zinc-800/80 bg-white dark:bg-zinc-900/40 hover:border-zinc-300 dark:hover:border-zinc-700 hover:shadow-lg dark:hover:shadow-none transition-all group">
+              <!-- Domain & Favicon Header -->
+              <div class="flex items-center justify-between gap-2 mb-2">
+                <div class="flex items-center gap-2 text-xs text-zinc-500 dark:text-zinc-400 min-w-0">
+                  <img
+                    src="${faviconUrl}"
+                    alt=""
+                    class="size-4 rounded shrink-0"
+                    onerror="this.style.display='none'"
+                  />
+                  <span class="font-semibold text-zinc-800 dark:text-zinc-200 truncate">${domain}</span>
+                  <span class="text-zinc-300 dark:text-zinc-700">&rsaquo;</span>
+                  <span class="truncate text-zinc-400 dark:text-zinc-500 text-[11px]">${item.url}</span>
+                </div>
+
+                <!-- Relevance score pill -->
+                <span class="shrink-0 text-[10px] font-mono font-medium px-2 py-0.5 rounded-full bg-blue-500/10 text-blue-600 dark:bg-blue-500/15 dark:text-blue-400 border border-blue-500/20">
+                  BM25 ${scoreFormatted}
+                </span>
               </div>
-              <h2 class="text-base sm:text-lg font-semibold text-zinc-900 dark:text-zinc-100 hover:text-blue-600 dark:hover:text-blue-400 transition-colors mb-2">
-                <a href="${item.url}" target="_blank" rel="noopener noreferrer">${item.title || item.url}</a>
+
+              <!-- Title Link -->
+              <h2 class="text-base sm:text-lg font-bold text-zinc-900 dark:text-zinc-100 group-hover:text-blue-600 dark:group-hover:text-blue-400 transition-colors mb-2">
+                <a href="${item.url}" target="_blank" rel="noopener noreferrer" class="hover:underline flex items-center gap-1.5 inline">
+                  <span>${item.title || item.url}</span>
+                </a>
               </h2>
-              <p class="text-xs sm:text-sm leading-relaxed text-zinc-600 dark:text-zinc-300 mb-3">${snippet}</p>
-              <div class="flex items-center gap-4 text-[11px] text-zinc-400 dark:text-zinc-500">
-                <span>BM25 Score: ${item.score ? item.score.toFixed(2) : '1.0'}</span>
-                ${dateStr ? `<span>Indexed: ${dateStr}</span>` : ''}
+
+              <!-- Highlighted Snippet -->
+              <p class="text-xs sm:text-sm leading-relaxed text-zinc-600 dark:text-zinc-300 mb-4">${snippet}</p>
+
+              <!-- Footer Actions & Metadata -->
+              <div class="flex items-center justify-between text-[11px] text-zinc-400 dark:text-zinc-500 pt-3 border-t border-zinc-100 dark:border-zinc-800/60">
+                <div class="flex items-center gap-3">
+                  ${dateStr ? `<span>Indexed: ${dateStr}</span>` : ''}
+                </div>
+
+                <div class="flex items-center gap-2">
+                  <button
+                    type="button"
+                    class="copy-link-btn px-2.5 py-1 rounded-lg border border-zinc-200 dark:border-zinc-800 bg-zinc-50 dark:bg-zinc-800/60 hover:bg-zinc-100 dark:hover:bg-zinc-700 text-zinc-600 dark:text-zinc-300 transition-colors cursor-pointer flex items-center gap-1 text-[11px]"
+                    data-url="${item.url}"
+                  >
+                    <svg class="size-3" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                      <rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect>
+                      <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path>
+                    </svg>
+                    <span>Copy</span>
+                  </button>
+
+                  <a
+                    href="${item.url}"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    class="px-2.5 py-1 rounded-lg bg-zinc-100 dark:bg-zinc-800 hover:bg-zinc-200 dark:hover:bg-zinc-700 text-zinc-700 dark:text-zinc-200 transition-colors flex items-center gap-1 text-[11px]"
+                  >
+                    <span>Visit</span>
+                    <svg class="size-3" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                      <path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"></path>
+                      <polyline points="15 3 21 3 21 9"></polyline>
+                      <line x1="10" y1="14" x2="21" y2="3"></line>
+                    </svg>
+                  </a>
+                </div>
               </div>
             </article>
           `;
         }).join('');
+
+        // Wire copy link buttons
+        document.querySelectorAll('.copy-link-btn').forEach((btn) => {
+          btn.addEventListener('click', async (e) => {
+            e.stopPropagation();
+            const targetUrl = btn.getAttribute('data-url') || '';
+            if (targetUrl) {
+              try {
+                await navigator.clipboard.writeText(targetUrl);
+                if (window.showToast) window.showToast('Link copied to clipboard!', 'success');
+              } catch (_) {
+                if (window.showToast) window.showToast('Failed to copy link', 'error');
+              }
+            }
+          });
+        });
       }
 
-      const totalPages = Math.ceil(data.total / limit);
+      // Handle pagination
+      const totalPages = Math.max(1, Math.ceil(data.total / limit));
       if (totalPages > 1) {
-        pagination.classList.remove('hidden');
-        pagination.classList.add('flex');
         pageInfo.textContent = `Page ${data.page} of ${totalPages}`;
         prevBtn.disabled = data.page <= 1;
         nextBtn.disabled = data.page >= totalPages;
+        pagination.classList.remove('hidden');
+        pagination.classList.add('flex');
+      } else {
+        pagination.classList.add('hidden');
       }
     } catch (err: any) {
       loading.classList.add('hidden');
       resultsList.innerHTML = `
-        <div class="p-4 rounded-xl border border-rose-200 dark:border-rose-900/50 bg-rose-50 dark:bg-rose-950/20 text-rose-600 dark:text-rose-400 text-sm">
-          Network error: ${err.message}
+        <div class="p-4 rounded-2xl border border-rose-200 dark:border-rose-900/50 bg-rose-50 dark:bg-rose-950/20 text-rose-600 dark:text-rose-400 text-sm">
+          Failed to fetch results: ${err.message}
         </div>
       `;
     }
   }
 
-  form.addEventListener('submit', (e) => {
-    e.preventDefault();
-    performSearch(input.value.trim(), 1);
-  });
-
+  // Pagination button handlers
   prevBtn.addEventListener('click', () => {
     if (currentPage > 1) performSearch(currentQuery, currentPage - 1);
   });
@@ -355,20 +708,21 @@ import Layout from '../layouts/Layout.astro';
     performSearch(currentQuery, currentPage + 1);
   });
 
-  window.addEventListener('DOMContentLoaded', () => {
-    const params = new URLSearchParams(window.location.search);
-    const q = params.get('q');
-    const typeParam = params.get('type');
-    const p = parseInt(params.get('page') || '1', 10);
+  // URL query initialization on page load
+  const initialParams = new URLSearchParams(window.location.search);
+  const qParam = initialParams.get('q');
+  const typeParam = initialParams.get('type');
+  const pageParam = parseInt(initialParams.get('page') || '1', 10);
 
-    if (typeParam === 'image') {
-      setTab('image');
-    }
+  if (typeParam === 'image' || typeParam === 'images') {
+    setTab('image');
+  }
 
-    if (q) {
-      input.value = q;
-      updateClearBtn();
-      performSearch(q, isNaN(p) ? 1 : p);
-    }
-  });
+  if (qParam && qParam.trim()) {
+    input.value = qParam;
+    updateClearBtn();
+    performSearch(qParam, pageParam);
+  } else {
+    setAdaptiveLayout(false);
+  }
 </script>
