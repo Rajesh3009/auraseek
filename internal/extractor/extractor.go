@@ -18,13 +18,14 @@ type ExtractedImage struct {
 }
 
 type PageContent struct {
-	URL          string
-	Title        string
-	Description  string
-	Body         string
-	Links        []string
-	Images       []ExtractedImage
-	LooksLikeSPA bool
+	URL             string
+	Title           string
+	Description     string
+	Body            string
+	Links           []string
+	OutboundDomains []string
+	Images          []ExtractedImage
+	LooksLikeSPA    bool
 }
 
 var skippedTags = map[string]bool{
@@ -52,6 +53,7 @@ func Extract(rawHTML string, base *url.URL) (*PageContent, error) {
 	var titleBuilder strings.Builder
 	var bodyBuilder strings.Builder
 	linkSet := make(map[string]bool)
+	outboundDomainSet := make(map[string]bool)
 	imageSet := make(map[string]bool)
 
 	inTitle := false
@@ -94,6 +96,12 @@ func Extract(rawHTML string, base *url.URL) (*PageContent, error) {
 						if link != "" && !linkSet[link] {
 							linkSet[link] = true
 							content.Links = append(content.Links, link)
+						} else {
+							// Check if it's an outbound domain link
+							if outDomain := extractOutboundDomain(attr.Val, base); outDomain != "" && !outboundDomainSet[outDomain] {
+								outboundDomainSet[outDomain] = true
+								content.OutboundDomains = append(content.OutboundDomains, outDomain)
+							}
 						}
 					}
 				}
@@ -286,4 +294,28 @@ func resolveLink(href string, base *url.URL) string {
 	}
 
 	return parsed.String()
+}
+
+// extractOutboundDomain extracts normalized external hostname from cross-domain hyperlinks.
+func extractOutboundDomain(href string, base *url.URL) string {
+	href = strings.TrimSpace(href)
+	if href == "" || strings.HasPrefix(href, "javascript:") || strings.HasPrefix(href, "mailto:") || strings.HasPrefix(href, "tel:") {
+		return ""
+	}
+
+	parsed, err := base.Parse(href)
+	if err != nil {
+		return ""
+	}
+
+	if parsed.Scheme != "http" && parsed.Scheme != "https" {
+		return ""
+	}
+
+	host := strings.ToLower(parsed.Hostname())
+	if host == "" || strings.EqualFold(host, base.Hostname()) || strings.Contains(host, "localhost") || strings.Contains(host, "127.0.0.1") {
+		return ""
+	}
+
+	return host
 }

@@ -228,6 +228,11 @@ func (c *Crawler) runJob(ctx context.Context, jobID string) {
 			})
 		}
 
+		// Record outbound domain connectivity graph edges
+		for _, outDomain := range content.OutboundDomains {
+			_ = c.store.RecordEdge(parsedURL.Hostname(), outDomain)
+		}
+
 		job.PagesVisited++
 		log.Printf("[crawler] [%d/%d] indexed: %s (%s)", job.PagesVisited, job.MaxPages, content.Title, content.URL)
 

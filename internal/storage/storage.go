@@ -1,8 +1,12 @@
 package storage
 
 import (
+	"bytes"
 	"encoding/json"
 	"fmt"
+	"net/url"
+	"strconv"
+	"strings"
 	"time"
 
 	bolt "go.etcd.io/bbolt"
@@ -12,7 +16,27 @@ var (
 	bucketJobs    = []byte("crawl_jobs")
 	bucketVisited = []byte("visited_urls")
 	bucketQueue   = []byte("crawl_queue")
+	bucketEdges   = []byte("site_edges")
 )
+
+type GraphNode struct {
+	ID        string `json:"id"`
+	Domain    string `json:"domain"`
+	IsTarget  bool   `json:"is_target"`
+	InDegree  int    `json:"in_degree"`
+	OutDegree int    `json:"out_degree"`
+}
+
+type GraphEdge struct {
+	Source string `json:"source"`
+	Target string `json:"target"`
+	Weight int    `json:"weight"`
+}
+
+type GraphData struct {
+	Nodes []GraphNode `json:"nodes"`
+	Edges []GraphEdge `json:"edges"`
+}
 
 type CrawlJob struct {
 	ID           string    `json:"id"`
@@ -46,7 +70,7 @@ func Open(dbPath string) (*Store, error) {
 	}
 
 	err = db.Update(func(tx *bolt.Tx) error {
-		for _, b := range [][]byte{bucketJobs, bucketVisited, bucketQueue} {
+		for _, b := range [][]byte{bucketJobs, bucketVisited, bucketQueue, bucketEdges} {
 			if _, err := tx.CreateBucketIfNotExists(b); err != nil {
 				return fmt.Errorf("create bucket %s: %w", string(b), err)
 			}
@@ -183,4 +207,106 @@ func (s *Store) GetQueueSize(jobID string) int {
 		return nil
 	})
 	return count
+}
+
+func (s *Store) RecordEdge(sourceDomain, targetDomain string) error {
+	sourceDomain = strings.ToLower(strings.TrimSpace(sourceDomain))
+	targetDomain = strings.ToLower(strings.TrimSpace(targetDomain))
+	if sourceDomain == "" || targetDomain == "" || sourceDomain == targetDomain {
+		return nil
+	}
+	key := []byte(sourceDomain + "\x00" + targetDomain)
+	return s.db.Update(func(tx *bolt.Tx) error {
+		b := tx.Bucket(bucketEdges)
+		if b == nil {
+			return nil
+		}
+		var count int
+		v := b.Get(key)
+		if v != nil {
+			count, _ = strconv.Atoi(string(v))
+		}
+		count++
+		return b.Put(key, []byte(strconv.Itoa(count)))
+	})
+}
+
+func (s *Store) GetGraph() (*GraphData, error) {
+	targetDomains := make(map[string]bool)
+	jobs, _ := s.ListJobs()
+	for _, j := range jobs {
+		if parsed, err := url.Parse(j.TargetURL); err == nil && parsed.Hostname() != "" {
+			targetDomains[strings.ToLower(parsed.Hostname())] = true
+		}
+	}
+
+	nodesMap := make(map[string]*GraphNode)
+	var edges []GraphEdge
+
+	err := s.db.View(func(tx *bolt.Tx) error {
+		b := tx.Bucket(bucketEdges)
+		if b == nil {
+			return nil
+		}
+		return b.ForEach(func(k, v []byte) error {
+			parts := bytes.Split(k, []byte{0})
+			if len(parts) != 2 {
+				return nil
+			}
+			src := string(parts[0])
+			dst := string(parts[1])
+			weight, _ := strconv.Atoi(string(v))
+			if weight <= 0 {
+				weight = 1
+			}
+
+			if _, ok := nodesMap[src]; !ok {
+				nodesMap[src] = &GraphNode{
+					ID:       src,
+					Domain:   src,
+					IsTarget: targetDomains[src],
+				}
+			}
+			if _, ok := nodesMap[dst]; !ok {
+				nodesMap[dst] = &GraphNode{
+					ID:       dst,
+					Domain:   dst,
+					IsTarget: targetDomains[dst],
+				}
+			}
+
+			nodesMap[src].OutDegree++
+			nodesMap[dst].InDegree++
+
+			edges = append(edges, GraphEdge{
+				Source: src,
+				Target: dst,
+				Weight: weight,
+			})
+			return nil
+		})
+	})
+	if err != nil {
+		return nil, err
+	}
+
+	for td := range targetDomains {
+		if _, ok := nodesMap[td]; !ok {
+			nodesMap[td] = &GraphNode{
+				ID:       td,
+				Domain:   td,
+				IsTarget: true,
+			}
+		}
+	}
+
+	nodes := make([]GraphNode, 0, len(nodesMap))
+	for _, node := range nodesMap {
+		nodes = append(nodes, *node)
+	}
+
+	return &GraphData{
+		Nodes: nodes,
+		Edges: edges,
+	}, nil
 }

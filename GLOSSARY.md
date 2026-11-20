@@ -51,3 +51,15 @@ _Avoid_: Entry, record, occurrence
 **Snippet**:
 A brief contextual excerpt of a Page's body surrounding matched search terms, with highlighted keywords.
 _Avoid_: Summary, preview, excerpt
+
+**Site Graph**:
+The directed network visualization and data structure representing hyperlink relationships between discovered domains.
+_Avoid_: Link tree, web chart, network map
+
+**Domain Node**:
+A unique hostname or target origin vertex within the Site Graph.
+_Avoid_: Site bubble, host circle, point
+
+**Link Edge**:
+A directed hyperlink connection between a source domain and target domain with reference frequency weight.
+_Avoid_: Line, connection pointer, link arrow

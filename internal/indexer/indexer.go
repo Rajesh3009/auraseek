@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"net/url"
 	"regexp"
+	"sort"
 	"strings"
 	"sync"
 	"time"
@@ -468,4 +469,117 @@ func extractTerms(query string) []string {
 		}
 	}
 	return terms
+}
+
+func (idx *Indexer) GetRecent(ctx context.Context, pageLimit, imageLimit int) ([]SearchResultItem, []ImageSearchResultItem, error) {
+	if pageLimit <= 0 {
+		pageLimit = 8
+	}
+	if imageLimit <= 0 {
+		imageLimit = 12
+	}
+
+	idx.mu.RLock()
+	reader, err := idx.writer.Reader()
+	idx.mu.RUnlock()
+	if err != nil {
+		return nil, nil, fmt.Errorf("get reader: %w", err)
+	}
+	defer reader.Close()
+
+	// 1. Fetch recent pages
+	var pages []SearchResultItem
+	pageQuery := bluge.NewTermQuery("page").SetField("doc_type")
+	pageReq := bluge.NewTopNSearch(pageLimit*4, pageQuery).SortBy([]string{"-crawled_at"})
+	dmi, err := reader.Search(ctx, pageReq)
+	if err == nil {
+		match, err := dmi.Next()
+		for err == nil && match != nil {
+			item := SearchResultItem{Score: match.Score}
+			var bodyText, descText string
+			_ = match.VisitStoredFields(func(field string, value []byte) bool {
+				switch field {
+				case "url":
+					item.URL = string(value)
+				case "title":
+					item.Title = string(value)
+				case "domain":
+					item.Domain = string(value)
+				case "description":
+					descText = string(value)
+				case "body":
+					bodyText = string(value)
+				case "crawled_at":
+					if t, err := bluge.DecodeDateTime(value); err == nil {
+						item.CrawledAt = t
+					}
+				}
+				return true
+			})
+			item.Snippet = generateSnippet(bodyText, descText, "")
+			pages = append(pages, item)
+			match, err = dmi.Next()
+		}
+	}
+
+	// 2. Fetch recent images
+	var images []ImageSearchResultItem
+	imageQuery := bluge.NewTermQuery("image").SetField("doc_type")
+	imageReq := bluge.NewTopNSearch(imageLimit*4, imageQuery).SortBy([]string{"-crawled_at"})
+	dmiImg, err := reader.Search(ctx, imageReq)
+	if err == nil {
+		match, err := dmiImg.Next()
+		for err == nil && match != nil {
+			item := ImageSearchResultItem{Score: match.Score}
+			_ = match.VisitStoredFields(func(field string, value []byte) bool {
+				switch field {
+				case "image_url":
+					item.ImageURL = string(value)
+				case "page_url":
+					item.PageURL = string(value)
+				case "page_title":
+					item.PageTitle = string(value)
+				case "domain":
+					item.Domain = string(value)
+				case "alt":
+					item.Alt = string(value)
+				case "title":
+					item.Title = string(value)
+				case "caption":
+					item.Caption = string(value)
+				case "width":
+					if w, err := bluge.DecodeNumericFloat64(value); err == nil {
+						item.Width = int(w)
+					}
+				case "height":
+					if h, err := bluge.DecodeNumericFloat64(value); err == nil {
+						item.Height = int(h)
+					}
+				case "crawled_at":
+					if t, err := bluge.DecodeDateTime(value); err == nil {
+						item.CrawledAt = t
+					}
+				}
+				return true
+			})
+			images = append(images, item)
+			match, err = dmiImg.Next()
+		}
+	}
+
+	sort.Slice(pages, func(i, j int) bool {
+		return pages[i].CrawledAt.After(pages[j].CrawledAt)
+	})
+	if len(pages) > pageLimit {
+		pages = pages[:pageLimit]
+	}
+
+	sort.Slice(images, func(i, j int) bool {
+		return images[i].CrawledAt.After(images[j].CrawledAt)
+	})
+	if len(images) > imageLimit {
+		images = images[:imageLimit]
+	}
+
+	return pages, images, nil
 }

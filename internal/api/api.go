@@ -30,6 +30,8 @@ func (s *Server) RegisterRoutes(mux *http.ServeMux) {
 	mux.HandleFunc("POST /api/crawl", s.handleStartCrawl)
 	mux.HandleFunc("GET /api/crawl/status", s.handleCrawlStatus)
 	mux.HandleFunc("GET /api/stats", s.handleStats)
+	mux.HandleFunc("GET /api/graph", s.handleGraph)
+	mux.HandleFunc("GET /api/recent", s.handleRecent)
 }
 
 func (s *Server) handleSearch(w http.ResponseWriter, r *http.Request) {
@@ -104,6 +106,41 @@ func (s *Server) handleStats(w http.ResponseWriter, r *http.Request) {
 		"indexed_pages":  totalPages,
 		"indexed_images": totalImages,
 		"active_jobs":    s.crawler.ActiveJobsCount(),
+	})
+}
+
+func (s *Server) handleGraph(w http.ResponseWriter, r *http.Request) {
+	graph, err := s.store.GetGraph()
+	if err != nil {
+		writeJSON(w, http.StatusInternalServerError, map[string]string{"error": err.Error()})
+		return
+	}
+	writeJSON(w, http.StatusOK, graph)
+}
+
+func (s *Server) handleRecent(w http.ResponseWriter, r *http.Request) {
+	pageLimit := 8
+	imageLimit := 12
+	if p := r.URL.Query().Get("page_limit"); p != "" {
+		if n, err := strconv.Atoi(p); err == nil && n > 0 && n <= 50 {
+			pageLimit = n
+		}
+	}
+	if img := r.URL.Query().Get("image_limit"); img != "" {
+		if n, err := strconv.Atoi(img); err == nil && n > 0 && n <= 50 {
+			imageLimit = n
+		}
+	}
+
+	pages, images, err := s.indexer.GetRecent(r.Context(), pageLimit, imageLimit)
+	if err != nil {
+		writeJSON(w, http.StatusInternalServerError, map[string]string{"error": err.Error()})
+		return
+	}
+
+	writeJSON(w, http.StatusOK, map[string]any{
+		"pages":  pages,
+		"images": images,
 	})
 }
 

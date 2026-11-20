@@ -3,29 +3,28 @@ import Layout from '../layouts/Layout.astro';
 ---
 
 <Layout title="Search">
-  <!-- Container with state transitions -->
   <div id="search-container" class="w-full transition-all duration-300">
-    <!-- HERO SECTION (Centered in empty state, transitions to top bar on search) -->
-    <div id="hero-wrapper" class="py-14 sm:py-20 transition-all duration-300">
-      <div class="max-w-3xl mx-auto px-4 sm:px-6 flex flex-col items-center text-center">
-        <!-- Logo / Badge in Hero -->
-        <div id="hero-badge" class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-blue-500/10 border border-blue-500/20 text-blue-600 dark:text-blue-400 text-xs font-semibold mb-4">
-          <span class="size-1.5 rounded-full bg-blue-500 animate-ping"></span>
-          Sub-millisecond BM25 Lexical Engine
+    <!-- HERO SECTION (Google / DuckDuckGo Minimalist Layout) -->
+    <div id="hero-wrapper" class="pt-16 pb-10 sm:pt-24 sm:pb-14 transition-all duration-300">
+      <div class="max-w-2xl mx-auto px-4 flex flex-col items-center text-center">
+        <!-- Minimalist Logo -->
+        <div id="hero-logo" class="flex flex-col items-center mb-8 select-none">
+          <div class="flex items-center gap-2.5">
+            <span class="text-3xl sm:text-4xl">⚡</span>
+            <span class="text-4xl sm:text-5xl font-black tracking-tight text-zinc-900 dark:text-white">
+              GoSearch
+            </span>
+          </div>
+          <span class="text-xs font-medium text-zinc-400 dark:text-zinc-500 mt-1.5 tracking-wider uppercase">
+            Pure Go BM25 Engine
+          </span>
         </div>
 
-        <h1 id="hero-title" class="text-4xl sm:text-5xl font-black tracking-tight text-zinc-900 dark:text-white mb-3">
-          Explore the Indexed Web
-        </h1>
-        <p id="hero-subtitle" class="text-sm sm:text-base text-zinc-600 dark:text-zinc-400 mb-8 max-w-lg leading-relaxed">
-          Lightning-fast full text search, snippet extraction, and metadata image indexing powered by Go and Bluge.
-        </p>
-
-        <!-- Search Form -->
-        <form id="search-form" class="w-full max-w-2xl relative mb-4">
-          <div class="relative flex items-center shadow-lg sm:shadow-xl shadow-zinc-900/5 dark:shadow-none rounded-2xl bg-white dark:bg-zinc-900/90 border border-zinc-200 dark:border-zinc-800 focus-within:border-blue-500 dark:focus-within:border-blue-500 focus-within:ring-4 focus-within:ring-blue-500/15 transition-all">
+        <!-- Google / DuckDuckGo Pill Search Bar -->
+        <form id="search-form" class="w-full relative mb-6">
+          <div class="relative flex items-center shadow-md sm:shadow-lg hover:shadow-xl focus-within:shadow-xl rounded-full bg-white dark:bg-zinc-900/95 border border-zinc-200 dark:border-zinc-800 focus-within:border-blue-500 dark:focus-within:border-blue-500 transition-all duration-200">
             <!-- Search Icon -->
-            <div class="pl-4 pr-2 text-zinc-400 dark:text-zinc-500 pointer-events-none flex items-center">
+            <div class="pl-4.5 pr-2 text-zinc-400 dark:text-zinc-500 pointer-events-none flex items-center">
               <svg class="size-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
                 <circle cx="11" cy="11" r="8"></circle>
                 <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
@@ -40,14 +39,14 @@ import Layout from '../layouts/Layout.astro';
               placeholder="Search crawled web pages or images..."
               autocomplete="off"
               autofocus
-              class="w-full py-3.5 pr-20 text-sm sm:text-base bg-transparent text-zinc-900 dark:text-zinc-100 placeholder-zinc-400 dark:placeholder-zinc-500 focus:outline-none"
+              class="w-full py-3.5 pr-14 text-sm sm:text-base bg-transparent text-zinc-900 dark:text-zinc-100 placeholder-zinc-400 dark:placeholder-zinc-500 focus:outline-none"
             />
 
             <!-- Clear Button -->
             <button
               type="button"
               id="clear-btn"
-              class="hidden absolute right-18 p-1.5 rounded-lg text-zinc-400 hover:text-zinc-700 dark:hover:text-zinc-200 hover:bg-zinc-100 dark:hover:bg-zinc-800 transition-colors cursor-pointer"
+              class="hidden absolute right-4 p-1.5 rounded-full text-zinc-400 hover:text-zinc-700 dark:hover:text-zinc-200 hover:bg-zinc-100 dark:hover:bg-zinc-800 transition-colors cursor-pointer"
               title="Clear input"
             >
               <svg class="size-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
@@ -55,50 +54,80 @@ import Layout from '../layouts/Layout.astro';
                 <line x1="6" y1="6" x2="18" y2="18"></line>
               </svg>
             </button>
-
-            <!-- Search Button -->
-            <div class="pr-2">
-              <button
-                type="submit"
-                class="px-4 py-2 bg-blue-600 hover:bg-blue-700 active:bg-blue-800 text-white font-medium text-xs sm:text-sm rounded-xl shadow-sm hover:shadow transition-all cursor-pointer flex items-center gap-1.5"
-              >
-                <span>Search</span>
-                <span class="hidden sm:inline-block text-[10px] opacity-75 font-mono px-1 rounded bg-blue-700/60">↵</span>
-              </button>
-            </div>
           </div>
 
-          <!-- Keyboard hint under bar in hero -->
-          <div id="keyboard-hint" class="flex items-center justify-center gap-2 mt-3 text-xs text-zinc-400 dark:text-zinc-500">
+          <!-- Dual Google-style Action Buttons -->
+          <div id="hero-actions" class="flex items-center justify-center gap-3 mt-5">
+            <button
+              type="submit"
+              class="px-5 py-2.5 rounded-xl border border-zinc-200 dark:border-zinc-800 bg-zinc-100/70 hover:bg-zinc-200/80 dark:bg-zinc-800/80 dark:hover:bg-zinc-700 text-zinc-800 dark:text-zinc-200 font-medium text-xs sm:text-sm transition-all cursor-pointer shadow-2xs"
+            >
+              GoSearch Search
+            </button>
+            <button
+              type="button"
+              id="lucky-btn"
+              class="px-5 py-2.5 rounded-xl border border-zinc-200 dark:border-zinc-800 bg-zinc-100/70 hover:bg-zinc-200/80 dark:bg-zinc-800/80 dark:hover:bg-zinc-700 text-zinc-800 dark:text-zinc-200 font-medium text-xs sm:text-sm transition-all cursor-pointer shadow-2xs flex items-center gap-1.5"
+            >
+              <span>🎲</span>
+              <span>I'm Feeling Lucky</span>
+            </button>
+          </div>
+
+          <!-- Minimalist Keyboard Shortcut Hint -->
+          <div id="keyboard-hint" class="flex items-center justify-center gap-1.5 mt-3 text-[11px] text-zinc-400 dark:text-zinc-500">
             <span>Press</span>
-            <kbd class="px-1.5 py-0.5 text-[10px] font-mono rounded bg-zinc-100 dark:bg-zinc-800 text-zinc-600 dark:text-zinc-400 border border-zinc-200 dark:border-zinc-700">/</kbd>
+            <kbd class="px-1.5 py-0.5 font-mono rounded bg-zinc-100 dark:bg-zinc-800 border border-zinc-200 dark:border-zinc-700">/</kbd>
             <span>or</span>
-            <kbd class="px-1.5 py-0.5 text-[10px] font-mono rounded bg-zinc-100 dark:bg-zinc-800 text-zinc-600 dark:text-zinc-400 border border-zinc-200 dark:border-zinc-700">⌘K</kbd>
-            <span>to focus anytime</span>
+            <kbd class="px-1.5 py-0.5 font-mono rounded bg-zinc-100 dark:bg-zinc-800 border border-zinc-200 dark:border-zinc-700">⌘K</kbd>
+            <span>to focus</span>
           </div>
         </form>
-
-        <!-- Suggested Search Chips (Hero State Only) -->
-        <div id="suggestions-container" class="flex flex-wrap items-center justify-center gap-2 mt-2">
-          <span class="text-xs text-zinc-400 dark:text-zinc-500">Popular:</span>
-          <button type="button" class="search-chip px-2.5 py-1 text-xs rounded-lg border border-zinc-200 dark:border-zinc-800 bg-white/60 dark:bg-zinc-900/60 text-zinc-600 dark:text-zinc-300 hover:border-blue-500 hover:text-blue-600 dark:hover:text-blue-400 transition-colors cursor-pointer">
-            Golang
-          </button>
-          <button type="button" class="search-chip px-2.5 py-1 text-xs rounded-lg border border-zinc-200 dark:border-zinc-800 bg-white/60 dark:bg-zinc-900/60 text-zinc-600 dark:text-zinc-300 hover:border-blue-500 hover:text-blue-600 dark:hover:text-blue-400 transition-colors cursor-pointer">
-            Chromedp
-          </button>
-          <button type="button" class="search-chip px-2.5 py-1 text-xs rounded-lg border border-zinc-200 dark:border-zinc-800 bg-white/60 dark:bg-zinc-900/60 text-zinc-600 dark:text-zinc-300 hover:border-blue-500 hover:text-blue-600 dark:hover:text-blue-400 transition-colors cursor-pointer">
-            BM25 Index
-          </button>
-          <button type="button" class="search-chip px-2.5 py-1 text-xs rounded-lg border border-zinc-200 dark:border-zinc-800 bg-white/60 dark:bg-zinc-900/60 text-zinc-600 dark:text-zinc-300 hover:border-blue-500 hover:text-blue-600 dark:hover:text-blue-400 transition-colors cursor-pointer">
-            Astro MPA
-          </button>
-        </div>
       </div>
     </div>
 
-    <!-- TABS BAR & FILTER STATUS -->
-    <div id="tabs-section" class="border-b border-zinc-200/80 dark:border-zinc-800/80 bg-zinc-100/50 dark:bg-zinc-900/30">
+    <!-- RECENTLY INDEXED SECTION (Idle Home Page Only) -->
+    <div id="recent-section" class="max-w-4xl mx-auto px-4 sm:px-6 pb-16 transition-opacity duration-300">
+      <div class="flex items-center justify-between pb-3 mb-4 border-b border-zinc-200/80 dark:border-zinc-800/80">
+        <div class="flex items-center gap-2">
+          <span class="size-2 rounded-full bg-emerald-500 animate-pulse"></span>
+          <h2 class="text-xs sm:text-sm font-bold tracking-tight text-zinc-800 dark:text-zinc-200">
+            Recently Indexed
+          </h2>
+        </div>
+
+        <!-- Segmented Toggle: Pages vs Images -->
+        <div class="flex items-center p-1 rounded-xl bg-zinc-200/60 dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 text-xs">
+          <button
+            type="button"
+            id="recent-tab-pages"
+            class="px-3 py-1 rounded-lg font-semibold bg-white dark:bg-zinc-800 text-zinc-900 dark:text-white shadow-2xs transition-all cursor-pointer"
+          >
+            Pages
+          </button>
+          <button
+            type="button"
+            id="recent-tab-images"
+            class="px-3 py-1 rounded-lg font-medium text-zinc-500 hover:text-zinc-900 dark:hover:text-zinc-200 transition-all cursor-pointer"
+          >
+            Images
+          </button>
+        </div>
+      </div>
+
+      <!-- Recent Pages List -->
+      <div id="recent-pages-container" class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+        <div class="col-span-full py-8 text-center text-xs text-zinc-400">Loading recently indexed pages...</div>
+      </div>
+
+      <!-- Recent Images Grid -->
+      <div id="recent-images-container" class="hidden grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-3">
+        <div class="col-span-full py-8 text-center text-xs text-zinc-400">Loading recently indexed images...</div>
+      </div>
+    </div>
+
+    <!-- TABS BAR (Active Search Results State) -->
+    <div id="tabs-section" class="hidden border-b border-zinc-200/80 dark:border-zinc-800/80 bg-zinc-100/50 dark:bg-zinc-900/30">
       <div class="max-w-4xl mx-auto px-4 sm:px-6 flex items-center justify-between">
         <div class="flex items-center gap-1">
           <button
@@ -134,7 +163,7 @@ import Layout from '../layouts/Layout.astro';
     </div>
 
     <!-- MAIN RESULTS VIEWPORT -->
-    <div class="max-w-4xl mx-auto px-4 sm:px-6 py-6 min-h-[480px]">
+    <div id="results-viewport" class="hidden max-w-4xl mx-auto px-4 sm:px-6 py-6 min-h-[480px]">
       <!-- SKELETON LOADING STATE -->
       <div id="loading" class="hidden space-y-4 py-4 animate-pulse">
         <div class="p-5 rounded-2xl border border-zinc-200/70 dark:border-zinc-800/70 bg-white dark:bg-zinc-900/40">
@@ -145,15 +174,6 @@ import Layout from '../layouts/Layout.astro';
           <div class="h-5 w-3/4 bg-zinc-200 dark:bg-zinc-800 rounded mb-2"></div>
           <div class="h-3.5 w-full bg-zinc-200 dark:bg-zinc-800 rounded mb-1.5"></div>
           <div class="h-3.5 w-5/6 bg-zinc-200 dark:bg-zinc-800 rounded"></div>
-        </div>
-        <div class="p-5 rounded-2xl border border-zinc-200/70 dark:border-zinc-800/70 bg-white dark:bg-zinc-900/40">
-          <div class="flex items-center gap-2 mb-3">
-            <div class="size-4 rounded-full bg-zinc-200 dark:bg-zinc-800"></div>
-            <div class="h-3.5 w-40 bg-zinc-200 dark:bg-zinc-800 rounded"></div>
-          </div>
-          <div class="h-5 w-2/3 bg-zinc-200 dark:bg-zinc-800 rounded mb-2"></div>
-          <div class="h-3.5 w-full bg-zinc-200 dark:bg-zinc-800 rounded mb-1.5"></div>
-          <div class="h-3.5 w-4/5 bg-zinc-200 dark:bg-zinc-800 rounded"></div>
         </div>
       </div>
 
@@ -176,33 +196,6 @@ import Layout from '../layouts/Layout.astro';
         >
           Next <span>→</span>
         </button>
-      </div>
-
-      <!-- EMPTY STATE (Before Search) -->
-      <div id="empty-state" class="py-16 text-center text-zinc-500 dark:text-zinc-400">
-        <div class="grid grid-cols-1 sm:grid-cols-3 gap-4 max-w-2xl mx-auto text-left">
-          <div class="p-4 rounded-2xl border border-zinc-200/80 dark:border-zinc-800/80 bg-white/60 dark:bg-zinc-900/30">
-            <div class="text-xl mb-2">⚡</div>
-            <h4 class="text-xs font-semibold text-zinc-900 dark:text-zinc-100 mb-1">Sub-Millisecond BM25</h4>
-            <p class="text-[11px] text-zinc-500 dark:text-zinc-400 leading-normal">
-              High-efficiency inverted index ranking engine written in native Go using Bluge.
-            </p>
-          </div>
-          <div class="p-4 rounded-2xl border border-zinc-200/80 dark:border-zinc-800/80 bg-white/60 dark:bg-zinc-900/30">
-            <div class="text-xl mb-2">🌐</div>
-            <h4 class="text-xs font-semibold text-zinc-900 dark:text-zinc-100 mb-1">Hybrid Web Crawler</h4>
-            <p class="text-[11px] text-zinc-500 dark:text-zinc-400 leading-normal">
-              Automated HTTP static scraper with fallback to headless Chromedp for JavaScript apps.
-            </p>
-          </div>
-          <div class="p-4 rounded-2xl border border-zinc-200/80 dark:border-zinc-800/80 bg-white/60 dark:bg-zinc-900/30">
-            <div class="text-xl mb-2">🖼️</div>
-            <h4 class="text-xs font-semibold text-zinc-900 dark:text-zinc-100 mb-1">Visual Image Search</h4>
-            <p class="text-[11px] text-zinc-500 dark:text-zinc-400 leading-normal">
-              Indexes image alt attributes, surrounding headings, and dimensions with instant preview.
-            </p>
-          </div>
-        </div>
       </div>
     </div>
   </div>
@@ -295,26 +288,35 @@ import Layout from '../layouts/Layout.astro';
   const webLimit = 10;
   const imageLimit = 24;
 
+  let cachedRecentPages: any[] = [];
+  let cachedRecentImages: any[] = [];
+
   const form = document.getElementById('search-form') as HTMLFormElement;
   const input = document.getElementById('query-input') as HTMLInputElement;
   const clearBtn = document.getElementById('clear-btn') as HTMLButtonElement;
+  const luckyBtn = document.getElementById('lucky-btn') as HTMLButtonElement;
   const heroWrapper = document.getElementById('hero-wrapper') as HTMLDivElement;
-  const heroBadge = document.getElementById('hero-badge') as HTMLDivElement;
-  const heroTitle = document.getElementById('hero-title') as HTMLHeadingElement;
-  const heroSubtitle = document.getElementById('hero-subtitle') as HTMLParagraphElement;
+  const heroLogo = document.getElementById('hero-logo') as HTMLDivElement;
+  const heroActions = document.getElementById('hero-actions') as HTMLDivElement;
   const keyboardHint = document.getElementById('keyboard-hint') as HTMLDivElement;
-  const suggestionsContainer = document.getElementById('suggestions-container') as HTMLDivElement;
 
+  const recentSection = document.getElementById('recent-section') as HTMLDivElement;
+  const recentTabPages = document.getElementById('recent-tab-pages') as HTMLButtonElement;
+  const recentTabImages = document.getElementById('recent-tab-images') as HTMLButtonElement;
+  const recentPagesContainer = document.getElementById('recent-pages-container') as HTMLDivElement;
+  const recentImagesContainer = document.getElementById('recent-images-container') as HTMLDivElement;
+
+  const tabsSection = document.getElementById('tabs-section') as HTMLDivElement;
   const tabWeb = document.getElementById('tab-web') as HTMLButtonElement;
   const tabImage = document.getElementById('tab-image') as HTMLButtonElement;
   const statsBar = document.getElementById('stats-bar') as HTMLDivElement;
   const statsCount = document.getElementById('stats-count') as HTMLSpanElement;
   const statsTime = document.getElementById('stats-time') as HTMLSpanElement;
 
+  const resultsViewport = document.getElementById('results-viewport') as HTMLDivElement;
   const resultsList = document.getElementById('results-list') as HTMLDivElement;
   const imagesGrid = document.getElementById('images-grid') as HTMLDivElement;
   const loading = document.getElementById('loading') as HTMLDivElement;
-  const emptyState = document.getElementById('empty-state') as HTMLDivElement;
   const pagination = document.getElementById('pagination') as HTMLDivElement;
   const prevBtn = document.getElementById('prev-btn') as HTMLButtonElement;
   const nextBtn = document.getElementById('next-btn') as HTMLButtonElement;
@@ -343,18 +345,22 @@ import Layout from '../layouts/Layout.astro';
   function setAdaptiveLayout(hasResults: boolean) {
     if (hasResults) {
       heroWrapper.className = 'py-4 border-b border-zinc-200/60 dark:border-zinc-800/60 bg-white/40 dark:bg-zinc-950/40 transition-all duration-300';
-      heroBadge?.classList.add('hidden');
-      heroTitle?.classList.add('hidden');
-      heroSubtitle?.classList.add('hidden');
+      heroLogo?.classList.add('hidden');
+      heroActions?.classList.add('hidden');
       keyboardHint?.classList.add('hidden');
-      suggestionsContainer?.classList.add('hidden');
+      recentSection?.classList.add('hidden');
+
+      tabsSection?.classList.remove('hidden');
+      resultsViewport?.classList.remove('hidden');
     } else {
-      heroWrapper.className = 'py-14 sm:py-20 transition-all duration-300';
-      heroBadge?.classList.remove('hidden');
-      heroTitle?.classList.remove('hidden');
-      heroSubtitle?.classList.remove('hidden');
+      heroWrapper.className = 'pt-16 pb-10 sm:pt-24 sm:pb-14 transition-all duration-300';
+      heroLogo?.classList.remove('hidden');
+      heroActions?.classList.remove('hidden');
       keyboardHint?.classList.remove('hidden');
-      suggestionsContainer?.classList.remove('hidden');
+      recentSection?.classList.remove('hidden');
+
+      tabsSection?.classList.add('hidden');
+      resultsViewport?.classList.add('hidden');
     }
   }
 
@@ -426,16 +432,130 @@ import Layout from '../layouts/Layout.astro';
     input.value = '';
     updateClearBtn();
     input.focus();
+    setAdaptiveLayout(false);
   });
 
-  // Suggestion chips handler
-  document.querySelectorAll('.search-chip').forEach((btn) => {
-    btn.addEventListener('click', () => {
-      const q = btn.textContent?.trim() || '';
-      input.value = q;
-      updateClearBtn();
-      performSearch(q, 1);
-    });
+  // Load Recent Items feed from /api/recent
+  async function loadRecentFeed() {
+    try {
+      const res = await fetch('/api/recent?page_limit=8&image_limit=12');
+      if (!res.ok) return;
+      const data = await res.json();
+      cachedRecentPages = data.pages || [];
+      cachedRecentImages = data.images || [];
+
+      // Render Recent Pages
+      if (cachedRecentPages.length === 0) {
+        recentPagesContainer.innerHTML = `
+          <div class="col-span-full py-8 text-center text-xs text-zinc-400">
+            No pages indexed yet. Visit <a href="/admin" class="text-blue-500 hover:underline">Crawler Admin</a> to start indexing!
+          </div>
+        `;
+      } else {
+        recentPagesContainer.innerHTML = cachedRecentPages.map((page: any) => {
+          let domain = page.domain || '';
+          const faviconUrl = `https://www.google.com/s2/favicons?domain=${encodeURIComponent(domain)}&sz=32`;
+          const timeStr = page.crawled_at ? new Date(page.crawled_at).toLocaleDateString() : '';
+
+          return `
+            <a
+              href="${page.url}"
+              target="_blank"
+              rel="noopener noreferrer"
+              class="p-3.5 rounded-xl border border-zinc-200/80 dark:border-zinc-800/80 bg-white dark:bg-zinc-900/40 hover:border-blue-500/50 hover:shadow-xs transition-all flex flex-col justify-between group"
+            >
+              <div>
+                <div class="flex items-center gap-2 mb-1.5">
+                  <img src="${faviconUrl}" alt="" class="size-3.5 rounded shrink-0" onerror="this.style.display='none'" />
+                  <span class="text-[11px] font-semibold text-zinc-500 dark:text-zinc-400 truncate">${domain}</span>
+                  ${timeStr ? `<span class="text-[10px] text-zinc-400 ml-auto">${timeStr}</span>` : ''}
+                </div>
+                <h3 class="text-xs sm:text-sm font-semibold text-zinc-800 dark:text-zinc-200 group-hover:text-blue-600 dark:group-hover:text-blue-400 truncate mb-1">
+                  ${page.title || page.url}
+                </h3>
+                <p class="text-[11px] text-zinc-500 dark:text-zinc-400 line-clamp-1 leading-normal">
+                  ${page.snippet || page.description || page.url}
+                </p>
+              </div>
+            </a>
+          `;
+        }).join('');
+      }
+
+      // Render Recent Images
+      if (cachedRecentImages.length === 0) {
+        recentImagesContainer.innerHTML = `
+          <div class="col-span-full py-8 text-center text-xs text-zinc-400">
+            No images indexed yet.
+          </div>
+        `;
+      } else {
+        recentImagesContainer.innerHTML = cachedRecentImages.map((img: any, idx: number) => {
+          const title = img.alt || img.title || 'Indexed image';
+          const dim = img.width && img.height ? `${img.width}×${img.height}` : '';
+
+          return `
+            <div
+              data-recent-idx="${idx}"
+              class="recent-img-card group relative h-28 rounded-xl border border-zinc-200/80 dark:border-zinc-800/80 bg-zinc-100 dark:bg-zinc-800/60 overflow-hidden cursor-pointer hover:shadow-md hover:border-blue-500/50 transition-all"
+            >
+              <img
+                src="${img.image_url}"
+                alt="${title}"
+                loading="lazy"
+                referrerpolicy="no-referrer"
+                class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-200"
+                onerror="this.parentElement.innerHTML='<div class=\\'flex items-center justify-center text-[10px] text-zinc-400 h-full\\'>⚠️ Image</div>'"
+              />
+              ${dim ? `<span class="absolute bottom-1 right-1 px-1.5 py-0.5 rounded text-[8px] font-mono bg-black/75 text-white">${dim}</span>` : ''}
+            </div>
+          `;
+        }).join('');
+
+        // Wire click for lightbox on recent images
+        document.querySelectorAll('.recent-img-card').forEach((card) => {
+          card.addEventListener('click', () => {
+            const idx = parseInt(card.getAttribute('data-recent-idx') || '0', 10);
+            if (cachedRecentImages[idx]) {
+              openLightbox(cachedRecentImages[idx]);
+            }
+          });
+        });
+      }
+    } catch (err) {
+      console.error('Failed to load recent feed:', err);
+    }
+  }
+
+  // Toggle Recent Feed tabs (Pages vs Images)
+  recentTabPages?.addEventListener('click', () => {
+    recentTabPages.className = 'px-3 py-1 rounded-lg font-semibold bg-white dark:bg-zinc-800 text-zinc-900 dark:text-white shadow-2xs transition-all cursor-pointer';
+    recentTabImages.className = 'px-3 py-1 rounded-lg font-medium text-zinc-500 hover:text-zinc-900 dark:hover:text-zinc-200 transition-all cursor-pointer';
+    recentPagesContainer.classList.remove('hidden');
+    recentImagesContainer.classList.add('hidden');
+  });
+
+  recentTabImages?.addEventListener('click', () => {
+    recentTabImages.className = 'px-3 py-1 rounded-lg font-semibold bg-white dark:bg-zinc-800 text-zinc-900 dark:text-white shadow-2xs transition-all cursor-pointer';
+    recentTabPages.className = 'px-3 py-1 rounded-lg font-medium text-zinc-500 hover:text-zinc-900 dark:hover:text-zinc-200 transition-all cursor-pointer';
+    recentPagesContainer.classList.add('hidden');
+    recentImagesContainer.classList.remove('hidden');
+  });
+
+  // "I'm Feeling Lucky" button handler
+  luckyBtn?.addEventListener('click', () => {
+    if (cachedRecentPages.length > 0) {
+      const randomIndex = Math.floor(Math.random() * cachedRecentPages.length);
+      const randomPage = cachedRecentPages[randomIndex];
+      if (randomPage && randomPage.url) {
+        window.open(randomPage.url, '_blank');
+        return;
+      }
+    }
+    // Fallback: search for top terms
+    input.value = 'golang';
+    updateClearBtn();
+    performSearch('golang', 1);
   });
 
   // Form submission
@@ -451,7 +571,6 @@ import Layout from '../layouts/Layout.astro';
       imagesGrid.innerHTML = '';
       statsBar.classList.add('hidden');
       pagination.classList.add('hidden');
-      emptyState.classList.remove('hidden');
       setAdaptiveLayout(false);
       return;
     }
@@ -477,7 +596,6 @@ import Layout from '../layouts/Layout.astro';
 
     setAdaptiveLayout(true);
     loading.classList.remove('hidden');
-    emptyState.classList.add('hidden');
     resultsList.innerHTML = '';
     imagesGrid.innerHTML = '';
     statsBar.classList.add('hidden');
@@ -552,7 +670,6 @@ import Layout from '../layouts/Layout.astro';
           `;
         }).join('');
 
-        // Attach click handlers to open lightbox
         document.querySelectorAll('.image-card').forEach((card) => {
           card.addEventListener('click', () => {
             const idx = parseInt(card.getAttribute('data-idx') || '0', 10);
@@ -568,7 +685,7 @@ import Layout from '../layouts/Layout.astro';
               <div class="text-3xl mb-2">🔍</div>
               <h3 class="text-base font-semibold text-zinc-900 dark:text-zinc-100">No matching pages found for "${query}"</h3>
               <p class="text-xs text-zinc-500 dark:text-zinc-400 mt-1 max-w-sm mx-auto">
-                Check your query spelling, try broader keywords, or visit <a href="/admin" class="text-blue-500 hover:underline">Crawler Admin</a> to crawl target domains.
+                Check your query spelling or visit <a href="/admin" class="text-blue-500 hover:underline">Crawler Admin</a> to crawl target domains.
               </p>
             </div>
           `;
@@ -576,9 +693,9 @@ import Layout from '../layouts/Layout.astro';
         }
 
         resultsList.innerHTML = results.map((item: any) => {
-          let domain = '';
+          let domain = item.domain || '';
           try {
-            domain = new URL(item.url).hostname;
+            if (!domain) domain = new URL(item.url).hostname;
           } catch (_) {
             domain = item.url;
           }
@@ -593,7 +710,6 @@ import Layout from '../layouts/Layout.astro';
 
           return `
             <article class="p-5 sm:p-6 rounded-2xl border border-zinc-200/80 dark:border-zinc-800/80 bg-white dark:bg-zinc-900/40 hover:border-zinc-300 dark:hover:border-zinc-700 hover:shadow-lg dark:hover:shadow-none transition-all group">
-              <!-- Domain & Favicon Header -->
               <div class="flex items-center justify-between gap-2 mb-2">
                 <div class="flex items-center gap-2 text-xs text-zinc-500 dark:text-zinc-400 min-w-0">
                   <img
@@ -607,23 +723,19 @@ import Layout from '../layouts/Layout.astro';
                   <span class="truncate text-zinc-400 dark:text-zinc-500 text-[11px]">${item.url}</span>
                 </div>
 
-                <!-- Relevance score pill -->
                 <span class="shrink-0 text-[10px] font-mono font-medium px-2 py-0.5 rounded-full bg-blue-500/10 text-blue-600 dark:bg-blue-500/15 dark:text-blue-400 border border-blue-500/20">
                   BM25 ${scoreFormatted}
                 </span>
               </div>
 
-              <!-- Title Link -->
               <h2 class="text-base sm:text-lg font-bold text-zinc-900 dark:text-zinc-100 group-hover:text-blue-600 dark:group-hover:text-blue-400 transition-colors mb-2">
                 <a href="${item.url}" target="_blank" rel="noopener noreferrer" class="hover:underline flex items-center gap-1.5 inline">
                   <span>${item.title || item.url}</span>
                 </a>
               </h2>
 
-              <!-- Highlighted Snippet -->
               <p class="text-xs sm:text-sm leading-relaxed text-zinc-600 dark:text-zinc-300 mb-4">${snippet}</p>
 
-              <!-- Footer Actions & Metadata -->
               <div class="flex items-center justify-between text-[11px] text-zinc-400 dark:text-zinc-500 pt-3 border-t border-zinc-100 dark:border-zinc-800/60">
                 <div class="flex items-center gap-3">
                   ${dateStr ? `<span>Indexed: ${dateStr}</span>` : ''}
@@ -661,7 +773,6 @@ import Layout from '../layouts/Layout.astro';
           `;
         }).join('');
 
-        // Wire copy link buttons
         document.querySelectorAll('.copy-link-btn').forEach((btn) => {
           btn.addEventListener('click', async (e) => {
             e.stopPropagation();
@@ -724,5 +835,6 @@ import Layout from '../layouts/Layout.astro';
     performSearch(qParam, pageParam);
   } else {
     setAdaptiveLayout(false);
+    loadRecentFeed();
   }
 </script>
