@@ -2,9 +2,11 @@ package storage
 
 import (
 	"bytes"
+	"encoding/binary"
 	"encoding/json"
 	"fmt"
 	"net/url"
+	"os"
 	"sort"
 	"strconv"
 	"strings"
@@ -19,6 +21,7 @@ var (
 	bucketQueue      = []byte("crawl_queue")
 	bucketEdges      = []byte("site_edges")
 	bucketDiscovered = []byte("discovered_domains")
+	bucketMetrics    = []byte("system_metrics")
 )
 
 type DiscoveredDomain struct {
@@ -66,11 +69,12 @@ type CrawlJob struct {
 	AutoCrawlDiscovered  bool      `json:"auto_crawl_discovered"`
 	MaxDiscoveredDomains int       `json:"max_discovered_domains,omitempty"`
 	Status               string    `json:"status"` // "queued", "running", "completed", "failed", "cancelled", "interrupted"
-	PagesVisited     int       `json:"pages_visited"`
-	QueueSize        int       `json:"queue_size"`
-	ErrorMessage     string    `json:"error_message,omitempty"`
-	CreatedAt        time.Time `json:"created_at"`
-	UpdatedAt        time.Time `json:"updated_at"`
+	PagesVisited         int       `json:"pages_visited"`
+	BytesDownloaded      int64     `json:"bytes_downloaded"`
+	QueueSize            int       `json:"queue_size"`
+	ErrorMessage         string    `json:"error_message,omitempty"`
+	CreatedAt            time.Time `json:"created_at"`
+	UpdatedAt            time.Time `json:"updated_at"`
 }
 
 type QueueItem struct {
@@ -90,11 +94,36 @@ func Open(dbPath string) (*Store, error) {
 	}
 
 	err = db.Update(func(tx *bolt.Tx) error {
-		for _, b := range [][]byte{bucketJobs, bucketVisited, bucketQueue, bucketEdges, bucketDiscovered} {
+		for _, b := range [][]byte{bucketJobs, bucketVisited, bucketQueue, bucketEdges, bucketDiscovered, bucketMetrics} {
 			if _, err := tx.CreateBucketIfNotExists(b); err != nil {
 				return fmt.Errorf("create bucket %s: %w", string(b), err)
 			}
 		}
+
+		// Initialize total_bytes_downloaded metric if missing
+		mBucket := tx.Bucket(bucketMetrics)
+		dataUsageKey := []byte("total_bytes_downloaded")
+		if mBucket.Get(dataUsageKey) == nil {
+			var initialBytes int64
+			jobsBucket := tx.Bucket(bucketJobs)
+			if jobsBucket != nil {
+				_ = jobsBucket.ForEach(func(k, v []byte) error {
+					var j CrawlJob
+					if err := json.Unmarshal(v, &j); err == nil {
+						if j.BytesDownloaded > 0 {
+							initialBytes += j.BytesDownloaded
+						} else if j.PagesVisited > 0 {
+							initialBytes += int64(j.PagesVisited) * 45 * 1024
+						}
+					}
+					return nil
+				})
+			}
+			buf := make([]byte, 8)
+			binary.BigEndian.PutUint64(buf, uint64(initialBytes))
+			_ = mBucket.Put(dataUsageKey, buf)
+		}
+
 		return nil
 	})
 	if err != nil {
@@ -107,6 +136,61 @@ func Open(dbPath string) (*Store, error) {
 
 func (s *Store) Close() error {
 	return s.db.Close()
+}
+
+// RecordDataUsage atomically records additional network bandwidth (in bytes)
+func (s *Store) RecordDataUsage(bytesDownloaded int64) (int64, error) {
+	if bytesDownloaded <= 0 {
+		return s.GetTotalDataUsage()
+	}
+	var newTotal int64
+	err := s.db.Update(func(tx *bolt.Tx) error {
+		b := tx.Bucket(bucketMetrics)
+		key := []byte("total_bytes_downloaded")
+		val := b.Get(key)
+		var current int64
+		if len(val) == 8 {
+			current = int64(binary.BigEndian.Uint64(val))
+		}
+		newTotal = current + bytesDownloaded
+		buf := make([]byte, 8)
+		binary.BigEndian.PutUint64(buf, uint64(newTotal))
+		return b.Put(key, buf)
+	})
+	return newTotal, err
+}
+
+// GetTotalDataUsage returns total cumulative internet bandwidth downloaded across all crawls
+func (s *Store) GetTotalDataUsage() (int64, error) {
+	var total int64
+	err := s.db.View(func(tx *bolt.Tx) error {
+		b := tx.Bucket(bucketMetrics)
+		if b == nil {
+			return nil
+		}
+		val := b.Get([]byte("total_bytes_downloaded"))
+		if len(val) == 8 {
+			total = int64(binary.BigEndian.Uint64(val))
+		}
+		return nil
+	})
+	return total, err
+}
+
+// DiskSize returns the on-disk file size of the bbolt database in bytes
+func (s *Store) DiskSize() (int64, error) {
+	if s.db == nil {
+		return 0, fmt.Errorf("database not open")
+	}
+	path := s.db.Path()
+	if path == "" {
+		return 0, nil
+	}
+	fi, err := os.Stat(path)
+	if err != nil {
+		return 0, err
+	}
+	return fi.Size(), nil
 }
 
 func (s *Store) SaveJob(job *CrawlJob) error {

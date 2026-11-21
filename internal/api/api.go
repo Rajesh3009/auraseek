@@ -226,13 +226,23 @@ func (s *Server) handleCrawlStatus(w http.ResponseWriter, r *http.Request) {
 	totalPages, _ := s.indexer.TotalPages(r.Context())
 	totalImages, _ := s.indexer.TotalImages(r.Context())
 	activeCount := s.crawler.ActiveJobsCount()
+	totalDbBytes, bboltBytes, indexBytes := s.getStorageSizes()
+	dataUsageBytes, _ := s.store.GetTotalDataUsage()
 
 	writeJSON(w, http.StatusOK, map[string]any{
 		"jobs": jobs,
 		"stats": map[string]any{
-			"indexed_pages":  totalPages,
-			"indexed_images": totalImages,
-			"active_jobs":    activeCount,
+			"indexed_pages":        totalPages,
+			"indexed_images":       totalImages,
+			"active_jobs":          activeCount,
+			"db_size_bytes":        totalDbBytes,
+			"db_size_formatted":    formatBytes(totalDbBytes),
+			"bbolt_size_bytes":     bboltBytes,
+			"bbolt_size_formatted": formatBytes(bboltBytes),
+			"index_size_bytes":     indexBytes,
+			"index_size_formatted": formatBytes(indexBytes),
+			"data_usage_bytes":     dataUsageBytes,
+			"data_usage_formatted": formatBytes(dataUsageBytes),
 		},
 	})
 }
@@ -244,12 +254,46 @@ func (s *Server) handleStats(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	totalImages, _ := s.indexer.TotalImages(r.Context())
+	totalDbBytes, bboltBytes, indexBytes := s.getStorageSizes()
+	dataUsageBytes, _ := s.store.GetTotalDataUsage()
 
 	writeJSON(w, http.StatusOK, map[string]any{
-		"indexed_pages":  totalPages,
-		"indexed_images": totalImages,
-		"active_jobs":    s.crawler.ActiveJobsCount(),
+		"indexed_pages":        totalPages,
+		"indexed_images":       totalImages,
+		"active_jobs":          s.crawler.ActiveJobsCount(),
+		"db_size_bytes":        totalDbBytes,
+		"db_size_formatted":    formatBytes(totalDbBytes),
+		"bbolt_size_bytes":     bboltBytes,
+		"bbolt_size_formatted": formatBytes(bboltBytes),
+		"index_size_bytes":     indexBytes,
+		"index_size_formatted": formatBytes(indexBytes),
+		"data_usage_bytes":     dataUsageBytes,
+		"data_usage_formatted": formatBytes(dataUsageBytes),
 	})
+}
+
+func formatBytes(b int64) string {
+	const unit = 1024
+	if b < unit {
+		return fmt.Sprintf("%d B", b)
+	}
+	div, exp := int64(unit), 0
+	for n := b / unit; n >= unit; n /= unit {
+		div *= unit
+		exp++
+	}
+	return fmt.Sprintf("%.1f %cB", float64(b)/float64(div), "KMGTPE"[exp])
+}
+
+func (s *Server) getStorageSizes() (totalBytes, bboltBytes, indexBytes int64) {
+	if s.store != nil {
+		bboltBytes, _ = s.store.DiskSize()
+	}
+	if s.indexer != nil {
+		indexBytes, _ = s.indexer.DiskSize()
+	}
+	totalBytes = bboltBytes + indexBytes
+	return totalBytes, bboltBytes, indexBytes
 }
 
 func (s *Server) handleGraph(w http.ResponseWriter, r *http.Request) {

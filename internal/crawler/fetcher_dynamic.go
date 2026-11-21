@@ -76,10 +76,11 @@ func (f *DynamicFetcher) Fetch(parentCtx context.Context, targetURL string) (*Fe
 	}
 
 	return &FetchResult{
-		URL:         finalURL,
-		StatusCode:  200,
-		BodyHTML:    htmlContent,
-		ContentType: "text/html; charset=utf-8",
-		IsDynamic:   true,
+		URL:             finalURL,
+		StatusCode:      200,
+		BodyHTML:        htmlContent,
+		ContentType:     "text/html; charset=utf-8",
+		IsDynamic:       true,
+		BytesDownloaded: int64(len([]byte(htmlContent))),
 	}, nil
 }

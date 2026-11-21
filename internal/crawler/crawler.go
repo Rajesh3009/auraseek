@@ -334,6 +334,16 @@ func (c *Crawler) runJob(ctx context.Context, jobID string, isChildDiscovery boo
 				continue
 			}
 
+			// Record downloaded network bandwidth
+			bytesDown := result.BytesDownloaded
+			if bytesDown <= 0 {
+				bytesDown = int64(len(result.BodyHTML))
+			}
+			mu.Lock()
+			job.BytesDownloaded += bytesDown
+			mu.Unlock()
+			_, _ = c.store.RecordDataUsage(bytesDown)
+
 			content, err := extractor.Extract(result.BodyHTML, parsedURL)
 			if err != nil {
 				log.Printf("[crawler] extraction failed for %s: %v", item.URL, err)

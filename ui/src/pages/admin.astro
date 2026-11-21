@@ -47,7 +47,7 @@ import Layout from '../layouts/Layout.astro';
 
   <div class="max-w-6xl mx-auto px-4 sm:px-6 py-6 sm:py-8 space-y-6 sm:space-y-8">
     <!-- 1. System Metric Cards (Clean, compact horizontal grid) -->
-    <section class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+    <section class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4">
       <!-- Pages Indexed -->
       <div class="p-4 sm:p-5 rounded-2xl border border-zinc-200/80 dark:border-zinc-800/80 bg-white dark:bg-zinc-900/40 shadow-xs flex items-center justify-between">
         <div>
@@ -93,6 +93,40 @@ import Layout from '../layouts/Layout.astro';
         </div>
         <div class="size-11 rounded-xl bg-emerald-500/10 dark:bg-emerald-500/15 flex items-center justify-center text-emerald-600 dark:text-emerald-400 text-xl shrink-0">
           ⚙️
+        </div>
+      </div>
+
+      <!-- Database Storage Size -->
+      <div class="p-4 sm:p-5 rounded-2xl border border-zinc-200/80 dark:border-zinc-800/80 bg-white dark:bg-zinc-900/40 shadow-xs flex items-center justify-between group relative" title="bbolt database and inverted search index storage on disk">
+        <div>
+          <div class="text-[11px] font-semibold uppercase tracking-wider text-zinc-400 dark:text-zinc-500 mb-1">
+            Database Size
+          </div>
+          <div id="stat-db-size" class="text-2xl sm:text-3xl font-black tracking-tight text-amber-600 dark:text-amber-400">
+            -
+          </div>
+          <div id="stat-db-details" class="text-[11px] text-zinc-400 dark:text-zinc-500 mt-0.5 truncate max-w-[140px]" title="bbolt DB + Bluge search index">
+            bbolt &amp; search index
+          </div>
+        </div>
+        <div class="size-11 rounded-xl bg-amber-500/10 dark:bg-amber-500/15 flex items-center justify-center text-amber-600 dark:text-amber-400 text-xl shrink-0">
+          💾
+        </div>
+      </div>
+
+      <!-- Internet Data Usage -->
+      <div class="p-4 sm:p-5 rounded-2xl border border-zinc-200/80 dark:border-zinc-800/80 bg-white dark:bg-zinc-900/40 shadow-xs flex items-center justify-between group relative" title="Total cumulative internet data downloaded during crawling">
+        <div>
+          <div class="text-[11px] font-semibold uppercase tracking-wider text-zinc-400 dark:text-zinc-500 mb-1">
+            Internet Data Used
+          </div>
+          <div id="stat-data-usage" class="text-2xl sm:text-3xl font-black tracking-tight text-cyan-600 dark:text-cyan-400">
+            -
+          </div>
+          <div class="text-[11px] text-zinc-400 dark:text-zinc-500 mt-0.5">Total network download</div>
+        </div>
+        <div class="size-11 rounded-xl bg-cyan-500/10 dark:bg-cyan-500/15 flex items-center justify-center text-cyan-600 dark:text-cyan-400 text-xl shrink-0">
+          🌐
         </div>
       </div>
     </section>
@@ -820,6 +854,17 @@ import Layout from '../layouts/Layout.astro';
   const statTotalPages = document.getElementById('stat-total-pages') as HTMLDivElement;
   const statTotalImages = document.getElementById('stat-total-images') as HTMLDivElement;
   const statActiveJobs = document.getElementById('stat-active-jobs') as HTMLDivElement;
+  const statDbSize = document.getElementById('stat-db-size') as HTMLDivElement;
+  const statDbDetails = document.getElementById('stat-db-details') as HTMLDivElement;
+  const statDataUsage = document.getElementById('stat-data-usage') as HTMLDivElement;
+
+  function formatBytes(bytes: number): string {
+    if (!bytes || bytes <= 0) return '0 B';
+    const k = 1024;
+    const sizes = ['B', 'KB', 'MB', 'GB', 'TB'];
+    const i = Math.floor(Math.log(bytes) / Math.log(k));
+    return parseFloat((bytes / Math.pow(k, i)).toFixed(1)) + ' ' + sizes[i];
+  }
 
   const stopAllBtn = document.getElementById('stop-all-btn') as HTMLButtonElement;
   const stopAllCount = document.getElementById('stop-all-count') as HTMLSpanElement;
@@ -1333,6 +1378,19 @@ import Layout from '../layouts/Layout.astro';
       const activeJobsCount = data.stats?.active_jobs ?? 0;
       statActiveJobs.textContent = activeJobsCount.toString();
 
+      if (statDbSize) {
+        statDbSize.textContent = data.stats?.db_size_formatted || formatBytes(data.stats?.db_size_bytes ?? 0);
+      }
+      if (statDbDetails) {
+        if (data.stats?.bbolt_size_formatted || data.stats?.index_size_formatted) {
+          statDbDetails.textContent = `DB: ${data.stats?.bbolt_size_formatted || '0 B'} • Idx: ${data.stats?.index_size_formatted || '0 B'}`;
+          statDbDetails.title = `bbolt DB: ${data.stats?.bbolt_size_formatted || '0 B'}, Bluge index: ${data.stats?.index_size_formatted || '0 B'}`;
+        }
+      }
+      if (statDataUsage) {
+        statDataUsage.textContent = data.stats?.data_usage_formatted || formatBytes(data.stats?.data_usage_bytes ?? 0);
+      }
+
       if (activeJobsCount > 0) {
         stopAllBtn?.classList.remove('hidden');
         stopAllBtn?.classList.add('inline-flex');
@@ -1419,6 +1477,9 @@ import Layout from '../layouts/Layout.astro';
                   class="h-1.5 rounded-full ${isCompleted ? 'bg-emerald-500' : isFailed ? 'bg-rose-500' : isCancelled ? 'bg-amber-500' : (isUnlimited && isRunning ? 'bg-blue-600 animate-pulse' : 'bg-blue-600')} transition-all duration-300"
                   style="width: ${percent}%"
                 ></div>
+              </div>
+              <div class="flex items-center justify-between text-[10px] text-zinc-400 dark:text-zinc-500 mt-1">
+                <span title="Internet data downloaded by this crawl job">📥 ${job.bytes_downloaded ? formatBytes(job.bytes_downloaded) : (visited > 0 ? '~' + formatBytes(visited * 45 * 1024) : '0 B')}</span>
               </div>
             </td>
 

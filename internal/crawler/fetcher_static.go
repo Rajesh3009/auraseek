@@ -68,13 +68,23 @@ func (f *StaticFetcher) FetchWithUserAgent(ctx context.Context, targetURL, custo
 		return nil, fmt.Errorf("read body: %w", err)
 	}
 
+	bytesRead := int64(len(bodyBytes))
+	// Add approximate response header size
+	for k, vv := range resp.Header {
+		bytesRead += int64(len(k) + 2)
+		for _, v := range vv {
+			bytesRead += int64(len(v) + 2)
+		}
+	}
+
 	finalURL := resp.Request.URL.String()
 
 	return &FetchResult{
-		URL:         finalURL,
-		StatusCode:  resp.StatusCode,
-		BodyHTML:    string(bodyBytes),
-		ContentType: contentType,
-		IsDynamic:   false,
+		URL:             finalURL,
+		StatusCode:      resp.StatusCode,
+		BodyHTML:        string(bodyBytes),
+		ContentType:     contentType,
+		IsDynamic:       false,
+		BytesDownloaded: bytesRead,
 	}, nil
 }

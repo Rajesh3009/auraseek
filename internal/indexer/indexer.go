@@ -4,6 +4,8 @@ import (
 	"context"
 	"fmt"
 	"net/url"
+	"os"
+	"path/filepath"
 	"regexp"
 	"sort"
 	"strings"
@@ -70,8 +72,9 @@ type SearchResponse struct {
 }
 
 type Indexer struct {
-	writer *bluge.Writer
-	mu     sync.RWMutex
+	writer    *bluge.Writer
+	indexPath string
+	mu        sync.RWMutex
 }
 
 func Open(indexPath string) (*Indexer, error) {
@@ -82,8 +85,30 @@ func Open(indexPath string) (*Indexer, error) {
 	}
 
 	return &Indexer{
-		writer: writer,
+		writer:    writer,
+		indexPath: indexPath,
 	}, nil
+}
+
+// DiskSize returns the total on-disk size of all search index segment files in bytes
+func (idx *Indexer) DiskSize() (int64, error) {
+	idx.mu.RLock()
+	dir := idx.indexPath
+	idx.mu.RUnlock()
+	if dir == "" {
+		return 0, nil
+	}
+	var total int64
+	err := filepath.Walk(dir, func(_ string, info os.FileInfo, err error) error {
+		if err != nil {
+			return nil
+		}
+		if !info.IsDir() {
+			total += info.Size()
+		}
+		return nil
+	})
+	return total, err
 }
 
 func (idx *Indexer) Close() error {

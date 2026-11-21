@@ -5,11 +5,12 @@ import (
 )
 
 type FetchResult struct {
-	URL         string
-	StatusCode  int
-	BodyHTML    string
-	ContentType string
-	IsDynamic   bool
+	URL             string
+	StatusCode      int
+	BodyHTML        string
+	ContentType     string
+	IsDynamic       bool
+	BytesDownloaded int64
 }
 
 type Fetcher interface {
