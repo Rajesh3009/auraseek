@@ -15,11 +15,18 @@ import (
 )
 
 type CrawlRequest struct {
-	TargetURL   string `json:"target_url"`
-	MaxDepth    int    `json:"max_depth"`
-	MaxPages    int    `json:"max_pages"`
-	RateLimitMs int    `json:"rate_limit_ms"`
-	RenderJS    bool   `json:"render_js"`
+	TargetURL        string `json:"target_url"`
+	MaxDepth         int    `json:"max_depth"`
+	MaxPages         int    `json:"max_pages"`
+	RateLimitMs      int    `json:"rate_limit_ms"`
+	RenderJS         bool   `json:"render_js"`
+	Concurrency      int    `json:"concurrency"`
+	IncludePaths     string `json:"include_paths"`
+	ExcludePaths     string `json:"exclude_paths"`
+	FollowSubdomains bool   `json:"follow_subdomains"`
+	UserAgent        string `json:"user_agent"`
+	TimeoutSeconds   int    `json:"timeout_seconds"`
+	SkipImages       bool   `json:"skip_images"`
 }
 
 type Crawler struct {
@@ -67,20 +74,39 @@ func (c *Crawler) StartJob(req CrawlRequest) (*storage.CrawlJob, error) {
 	if req.RateLimitMs <= 0 {
 		req.RateLimitMs = 500
 	}
+	if req.Concurrency <= 0 {
+		req.Concurrency = 1
+	}
+	if req.Concurrency > 10 {
+		req.Concurrency = 10
+	}
+	if req.TimeoutSeconds <= 0 {
+		req.TimeoutSeconds = 15
+	}
+	if req.TimeoutSeconds > 60 {
+		req.TimeoutSeconds = 60
+	}
 
 	jobID := fmt.Sprintf("job_%d", time.Now().UnixNano())
 	job := &storage.CrawlJob{
-		ID:           jobID,
-		TargetURL:    req.TargetURL,
-		MaxDepth:     req.MaxDepth,
-		MaxPages:     req.MaxPages,
-		RateLimitMs:  req.RateLimitMs,
-		RenderJS:     req.RenderJS,
-		Status:       "queued",
-		PagesVisited: 0,
-		QueueSize:    1,
-		CreatedAt:    time.Now(),
-		UpdatedAt:    time.Now(),
+		ID:               jobID,
+		TargetURL:        req.TargetURL,
+		MaxDepth:         req.MaxDepth,
+		MaxPages:         req.MaxPages,
+		RateLimitMs:      req.RateLimitMs,
+		RenderJS:         req.RenderJS,
+		Concurrency:      req.Concurrency,
+		IncludePaths:     strings.TrimSpace(req.IncludePaths),
+		ExcludePaths:     strings.TrimSpace(req.ExcludePaths),
+		FollowSubdomains: req.FollowSubdomains,
+		UserAgent:        strings.TrimSpace(req.UserAgent),
+		TimeoutSeconds:   req.TimeoutSeconds,
+		SkipImages:       req.SkipImages,
+		Status:           "queued",
+		PagesVisited:     0,
+		QueueSize:        1,
+		CreatedAt:        time.Now(),
+		UpdatedAt:        time.Now(),
 	}
 
 	if err := c.store.SaveJob(job); err != nil {
@@ -123,140 +149,283 @@ func (c *Crawler) runJob(ctx context.Context, jobID string) {
 	job.Status = "running"
 	_ = c.store.SaveJob(job)
 
+	concurrency := job.Concurrency
+	if concurrency <= 0 {
+		concurrency = 1
+	}
+	if concurrency > 10 {
+		concurrency = 10
+	}
+
+	timeoutSec := job.TimeoutSeconds
+	if timeoutSec <= 0 {
+		timeoutSec = 15
+	}
+
+	targetParsed, _ := url.Parse(job.TargetURL)
+	targetBaseHost := ""
+	if targetParsed != nil {
+		targetBaseHost = targetParsed.Hostname()
+	}
+
 	delay := time.Duration(job.RateLimitMs) * time.Millisecond
-	ticker := time.NewTicker(delay)
-	defer ticker.Stop()
+	if delay < 50*time.Millisecond {
+		delay = 50 * time.Millisecond
+	}
 
-	log.Printf("[crawler] starting crawl job %s for %s (depth=%d, max_pages=%d, render_js=%v)",
-		jobID, job.TargetURL, job.MaxDepth, job.MaxPages, job.RenderJS)
+	log.Printf("[crawler] starting crawl job %s for %s (depth=%d, max_pages=%d, concurrency=%d, subdomains=%v)",
+		jobID, job.TargetURL, job.MaxDepth, job.MaxPages, concurrency, job.FollowSubdomains)
 
-	for {
-		select {
-		case <-ctx.Done():
-			job.Status = "cancelled"
-			_ = c.store.SaveJob(job)
-			log.Printf("[crawler] job %s cancelled", jobID)
-			return
-		case <-ticker.C:
-		}
+	var wg sync.WaitGroup
+	var mu sync.Mutex
+	stopSignal := make(chan struct{})
+	var stopOnce sync.Once
+	stop := func() {
+		stopOnce.Do(func() {
+			close(stopSignal)
+		})
+	}
 
-		if job.PagesVisited >= job.MaxPages {
-			log.Printf("[crawler] job %s reached page limit (%d)", jobID, job.MaxPages)
-			break
-		}
+	worker := func(workerID int) {
+		defer wg.Done()
+		for {
+			select {
+			case <-ctx.Done():
+				return
+			case <-stopSignal:
+				return
+			default:
+			}
 
-		item, err := c.store.Dequeue(jobID)
-		if err != nil {
-			log.Printf("[crawler] dequeue error in job %s: %v", jobID, err)
-			break
-		}
-		if item == nil {
-			// Queue is empty
-			break
-		}
+			mu.Lock()
+			if job.PagesVisited >= job.MaxPages {
+				mu.Unlock()
+				stop()
+				return
+			}
+			item, err := c.store.Dequeue(jobID)
+			mu.Unlock()
 
-		if c.store.IsVisited(jobID, item.URL) {
-			continue
-		}
+			if err != nil || item == nil {
+				time.Sleep(100 * time.Millisecond)
+				mu.Lock()
+				qSize := c.store.GetQueueSize(jobID)
+				mu.Unlock()
+				if qSize == 0 {
+					time.Sleep(400 * time.Millisecond)
+					mu.Lock()
+					qSize = c.store.GetQueueSize(jobID)
+					mu.Unlock()
+					if qSize == 0 {
+						stop()
+						return
+					}
+				}
+				continue
+			}
 
-		_ = c.store.MarkVisited(jobID, item.URL)
+			mu.Lock()
+			if c.store.IsVisited(jobID, item.URL) {
+				mu.Unlock()
+				continue
+			}
+			_ = c.store.MarkVisited(jobID, item.URL)
+			mu.Unlock()
 
-		parsedURL, err := url.Parse(item.URL)
-		if err != nil {
-			continue
-		}
+			// Check path whitelist & blacklist filter
+			if !isAllowedPath(item.URL, job.IncludePaths, job.ExcludePaths) {
+				log.Printf("[crawler] skipping URL outside path filter: %s", item.URL)
+				continue
+			}
 
-		// Perform Fetch
-		var result *FetchResult
-		var fetchErr error
+			parsedURL, err := url.Parse(item.URL)
+			if err != nil {
+				continue
+			}
 
-		if job.RenderJS && c.dynamicFetcher != nil {
-			result, fetchErr = c.dynamicFetcher.Fetch(ctx, item.URL)
-		} else {
-			result, fetchErr = c.staticFetcher.Fetch(ctx, item.URL)
-			// Automatic fallback heuristic for SPA
-			if fetchErr == nil && c.dynamicFetcher != nil {
-				content, err := extractor.Extract(result.BodyHTML, parsedURL)
-				if err == nil && content.LooksLikeSPA {
-					log.Printf("[crawler] SPA detected on %s, falling back to dynamic fetcher", item.URL)
-					if dynResult, dynErr := c.dynamicFetcher.Fetch(ctx, item.URL); dynErr == nil {
-						result = dynResult
+			fetchCtx, fetchCancel := context.WithTimeout(ctx, time.Duration(timeoutSec)*time.Second)
+
+			// Perform Fetch
+			var result *FetchResult
+			var fetchErr error
+
+			if job.RenderJS && c.dynamicFetcher != nil {
+				result, fetchErr = c.dynamicFetcher.Fetch(fetchCtx, item.URL)
+			} else {
+				result, fetchErr = c.staticFetcher.FetchWithUserAgent(fetchCtx, item.URL, job.UserAgent)
+				if fetchErr == nil && c.dynamicFetcher != nil {
+					content, err := extractor.Extract(result.BodyHTML, parsedURL)
+					if err == nil && content.LooksLikeSPA {
+						log.Printf("[crawler] SPA detected on %s, falling back to dynamic fetcher", item.URL)
+						if dynResult, dynErr := c.dynamicFetcher.Fetch(fetchCtx, item.URL); dynErr == nil {
+							result = dynResult
+						}
 					}
 				}
 			}
-		}
+			fetchCancel()
 
-		if fetchErr != nil {
-			log.Printf("[crawler] fetch failed for %s: %v", item.URL, fetchErr)
-			continue
-		}
+			if fetchErr != nil {
+				log.Printf("[crawler] fetch failed for %s: %v", item.URL, fetchErr)
+				continue
+			}
 
-		// Content Extraction
-		content, err := extractor.Extract(result.BodyHTML, parsedURL)
-		if err != nil {
-			log.Printf("[crawler] content extraction failed for %s: %v", item.URL, err)
-			continue
-		}
+			content, err := extractor.Extract(result.BodyHTML, parsedURL)
+			if err != nil {
+				log.Printf("[crawler] extraction failed for %s: %v", item.URL, err)
+				continue
+			}
 
-		// Index Page into Bluge
-		err = c.indexer.IndexPage(indexer.IndexedPage{
-			URL:         content.URL,
-			Title:       content.Title,
-			Description: content.Description,
-			Domain:      parsedURL.Hostname(),
-			Body:        content.Body,
-			CrawledAt:   time.Now(),
-		})
-		if err != nil {
-			log.Printf("[crawler] indexing failed for %s: %v", content.URL, err)
-			continue
-		}
-
-		// Index extracted images into Bluge
-		for _, img := range content.Images {
-			_ = c.indexer.IndexImage(indexer.IndexedImage{
-				ImageURL:  img.ImageURL,
-				PageURL:   content.URL,
-				PageTitle: content.Title,
-				Domain:    parsedURL.Hostname(),
-				Alt:       img.Alt,
-				Title:     img.Title,
-				Caption:   img.Caption,
-				Width:     img.Width,
-				Height:    img.Height,
-				CrawledAt: time.Now(),
+			// Index Page into Bluge
+			err = c.indexer.IndexPage(indexer.IndexedPage{
+				URL:         content.URL,
+				Title:       content.Title,
+				Description: content.Description,
+				Domain:      parsedURL.Hostname(),
+				Body:        content.Body,
+				CrawledAt:   time.Now(),
 			})
-		}
+			if err != nil {
+				log.Printf("[crawler] indexing failed for %s: %v", content.URL, err)
+				continue
+			}
 
-		// Record outbound domain connectivity graph edges
-		for _, outDomain := range content.OutboundDomains {
-			_ = c.store.RecordEdge(parsedURL.Hostname(), outDomain)
-		}
-
-		job.PagesVisited++
-		log.Printf("[crawler] [%d/%d] indexed: %s (%s)", job.PagesVisited, job.MaxPages, content.Title, content.URL)
-
-		// Discover and enqueue internal links
-		if item.Depth < job.MaxDepth {
-			for _, link := range content.Links {
-				if !c.store.IsVisited(jobID, link) {
-					_ = c.store.Enqueue(storage.QueueItem{
-						JobID: jobID,
-						URL:   link,
-						Depth: item.Depth + 1,
+			// Index images unless SkipImages is set
+			if !job.SkipImages {
+				for _, img := range content.Images {
+					_ = c.indexer.IndexImage(indexer.IndexedImage{
+						ImageURL:  img.ImageURL,
+						PageURL:   content.URL,
+						PageTitle: content.Title,
+						Domain:    parsedURL.Hostname(),
+						Alt:       img.Alt,
+						Title:     img.Title,
+						Caption:   img.Caption,
+						Width:     img.Width,
+						Height:    img.Height,
+						CrawledAt: time.Now(),
 					})
 				}
 			}
-		}
 
-		job.QueueSize = c.store.GetQueueSize(jobID)
-		_ = c.store.SaveJob(job)
+			// Record outbound domain connectivity graph edges
+			for _, outDomain := range content.OutboundDomains {
+				_ = c.store.RecordEdge(parsedURL.Hostname(), outDomain)
+			}
+
+			mu.Lock()
+			job.PagesVisited++
+			log.Printf("[crawler] [%d/%d] indexed: %s (%s)", job.PagesVisited, job.MaxPages, content.Title, content.URL)
+
+			// Discover and enqueue internal / subdomain links
+			if item.Depth < job.MaxDepth {
+				for _, link := range content.Links {
+					if isAllowedDomain(link, targetBaseHost, job.FollowSubdomains) && !c.store.IsVisited(jobID, link) {
+						_ = c.store.Enqueue(storage.QueueItem{
+							JobID: jobID,
+							URL:   link,
+							Depth: item.Depth + 1,
+						})
+					}
+				}
+			}
+
+			job.QueueSize = c.store.GetQueueSize(jobID)
+			_ = c.store.SaveJob(job)
+			mu.Unlock()
+
+			time.Sleep(delay)
+		}
 	}
 
-	job.Status = "completed"
+	for i := 0; i < concurrency; i++ {
+		wg.Add(1)
+		go worker(i)
+	}
+
+	wg.Wait()
+
+	mu.Lock()
+	if ctx.Err() != nil {
+		job.Status = "cancelled"
+	} else {
+		job.Status = "completed"
+	}
 	job.QueueSize = 0
 	_ = c.store.SaveJob(job)
-	log.Printf("[crawler] job %s completed! total indexed: %d", jobID, job.PagesVisited)
+	log.Printf("[crawler] job %s ended with status %s! total indexed: %d", jobID, job.Status, job.PagesVisited)
+	mu.Unlock()
+}
+
+func pathMatches(urlPath, pattern string) bool {
+	pattern = strings.TrimSpace(pattern)
+	if pattern == "" {
+		return false
+	}
+	if strings.HasSuffix(pattern, "*") {
+		prefix := strings.TrimSuffix(pattern, "*")
+		return strings.HasPrefix(urlPath, prefix)
+	}
+	if strings.HasPrefix(pattern, "*") {
+		suffix := strings.TrimPrefix(pattern, "*")
+		return strings.HasSuffix(urlPath, suffix)
+	}
+	return strings.Contains(urlPath, pattern)
+}
+
+func isAllowedPath(targetURL string, includeStr, excludeStr string) bool {
+	parsed, err := url.Parse(targetURL)
+	if err != nil {
+		return false
+	}
+	uPath := parsed.Path
+	if uPath == "" {
+		uPath = "/"
+	}
+
+	// Check Excludes first
+	if excludeStr != "" {
+		for _, ex := range strings.Split(excludeStr, ",") {
+			ex = strings.TrimSpace(ex)
+			if ex != "" && pathMatches(uPath, ex) {
+				return false
+			}
+		}
+	}
+
+	// Check Includes
+	if includeStr != "" {
+		matched := false
+		for _, in := range strings.Split(includeStr, ",") {
+			in = strings.TrimSpace(in)
+			if in != "" && pathMatches(uPath, in) {
+				matched = true
+				break
+			}
+		}
+		if !matched {
+			return false
+		}
+	}
+
+	return true
+}
+
+func isAllowedDomain(linkURL, targetBaseHost string, followSubdomains bool) bool {
+	parsed, err := url.Parse(linkURL)
+	if err != nil {
+		return false
+	}
+	linkHost := strings.ToLower(parsed.Hostname())
+	targetHost := strings.ToLower(targetBaseHost)
+
+	if strings.EqualFold(linkHost, targetHost) {
+		return true
+	}
+	if followSubdomains && (strings.HasSuffix(linkHost, "."+targetHost) || strings.EqualFold(linkHost, targetHost)) {
+		return true
+	}
+	return false
 }
 
 func (c *Crawler) ActiveJobsCount() int {

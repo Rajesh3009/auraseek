@@ -16,12 +16,20 @@ import Layout from '../layouts/Layout.astro';
             Crawler Management
           </h1>
           <p class="text-xs sm:text-sm text-zinc-500 dark:text-zinc-400 mt-1 max-w-xl">
-            Dispatch autonomous web crawlers, inspect the interactive site connectivity network, and monitor real-time ingestion.
+            Dispatch autonomous web crawlers, configure advanced concurrency &amp; path filters, and monitor ingestion pipelines.
           </p>
         </div>
 
-        <!-- Quick Refresh Button & Active Status -->
+        <!-- Quick Refresh & Link to Site Graph -->
         <div class="flex items-center gap-3">
+          <a
+            href="/graph"
+            class="px-3.5 py-2 rounded-xl border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 text-zinc-700 dark:text-zinc-300 hover:bg-zinc-100 dark:hover:bg-zinc-800 text-xs font-medium transition-all shadow-xs flex items-center gap-1.5"
+          >
+            <span>🕸️</span>
+            <span>View Site Graph →</span>
+          </a>
+
           <button
             id="refresh-btn"
             type="button"
@@ -97,7 +105,7 @@ import Layout from '../layouts/Layout.astro';
             <span>🎯</span> Launch Crawl Job
           </h2>
           <p class="text-xs text-zinc-500 dark:text-zinc-400 mt-0.5">
-            Configure target site boundaries, crawl depth, and execution engine.
+            Configure target site boundaries, crawl depth, concurrency, and engine options.
           </p>
         </div>
 
@@ -107,14 +115,14 @@ import Layout from '../layouts/Layout.astro';
           <button
             type="button"
             id="preset-quick"
-            class="px-2.5 py-1 rounded-lg border border-zinc-200 dark:border-zinc-800 bg-zinc-50 dark:bg-zinc-900 text-zinc-600 dark:text-zinc-300 hover:border-blue-500 hover:text-blue-600 dark:hover:text-blue-400 text-[11px] font-medium transition-colors cursor-pointer"
+            class="px-2.5 py-1 rounded-lg border border-zinc-200 dark:border-zinc-800 bg-zinc-50 dark:bg-zinc-900 text-zinc-600 dark:text-zinc-300 hover:border-blue-500 hover:text-blue-600 text-[11px] font-medium transition-colors cursor-pointer"
           >
             ⚡ Quick Scan
           </button>
           <button
             type="button"
             id="preset-deep"
-            class="px-2.5 py-1 rounded-lg border border-zinc-200 dark:border-zinc-800 bg-zinc-50 dark:bg-zinc-900 text-zinc-600 dark:text-zinc-300 hover:border-blue-500 hover:text-blue-600 dark:hover:text-blue-400 text-[11px] font-medium transition-colors cursor-pointer"
+            class="px-2.5 py-1 rounded-lg border border-zinc-200 dark:border-zinc-800 bg-zinc-50 dark:bg-zinc-900 text-zinc-600 dark:text-zinc-300 hover:border-blue-500 hover:text-blue-600 text-[11px] font-medium transition-colors cursor-pointer"
           >
             🔍 Deep Crawl
           </button>
@@ -141,16 +149,13 @@ import Layout from '../layouts/Layout.astro';
             required
             class="w-full px-4 py-2.5 text-sm rounded-xl border border-zinc-300 dark:border-zinc-800 bg-zinc-50 dark:bg-zinc-900/70 text-zinc-900 dark:text-zinc-100 placeholder-zinc-400 focus:outline-none focus:ring-2 focus:ring-blue-500/40 focus:border-blue-500 transition-all"
           />
-          <p class="text-[11px] text-zinc-400 dark:text-zinc-500 mt-1">
-            Crawler strictly stays within this domain and respects robots.txt.
-          </p>
         </div>
 
-        <!-- Configuration Grid -->
+        <!-- Basic Configuration Grid -->
         <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
           <div>
             <label for="max-depth" class="block text-xs font-semibold text-zinc-700 dark:text-zinc-300 mb-1.5">
-              Max Depth <span class="text-zinc-400 font-normal">(Link hops)</span>
+              Max Depth <span class="text-zinc-400 font-normal">(Hops)</span>
             </label>
             <input
               type="number"
@@ -158,7 +163,7 @@ import Layout from '../layouts/Layout.astro';
               value="2"
               min="1"
               max="10"
-              class="w-full px-3.5 py-2 text-sm rounded-xl border border-zinc-300 dark:border-zinc-800 bg-zinc-50 dark:bg-zinc-900/70 text-zinc-900 dark:text-zinc-100 focus:outline-none focus:ring-2 focus:ring-blue-500/40 transition-all"
+              class="w-full px-3.5 py-2 text-sm rounded-xl border border-zinc-300 dark:border-zinc-800 bg-zinc-50 dark:bg-zinc-900/70 text-zinc-900 dark:text-zinc-100 focus:outline-none focus:ring-2 focus:ring-blue-500/40"
             />
           </div>
 
@@ -172,7 +177,7 @@ import Layout from '../layouts/Layout.astro';
               value="50"
               min="1"
               max="1000"
-              class="w-full px-3.5 py-2 text-sm rounded-xl border border-zinc-300 dark:border-zinc-800 bg-zinc-50 dark:bg-zinc-900/70 text-zinc-900 dark:text-zinc-100 focus:outline-none focus:ring-2 focus:ring-blue-500/40 transition-all"
+              class="w-full px-3.5 py-2 text-sm rounded-xl border border-zinc-300 dark:border-zinc-800 bg-zinc-50 dark:bg-zinc-900/70 text-zinc-900 dark:text-zinc-100 focus:outline-none focus:ring-2 focus:ring-blue-500/40"
             />
           </div>
 
@@ -184,10 +189,10 @@ import Layout from '../layouts/Layout.astro';
               type="number"
               id="rate-limit"
               value="500"
-              min="100"
+              min="50"
               max="5000"
               step="50"
-              class="w-full px-3.5 py-2 text-sm rounded-xl border border-zinc-300 dark:border-zinc-800 bg-zinc-50 dark:bg-zinc-900/70 text-zinc-900 dark:text-zinc-100 focus:outline-none focus:ring-2 focus:ring-blue-500/40 transition-all"
+              class="w-full px-3.5 py-2 text-sm rounded-xl border border-zinc-300 dark:border-zinc-800 bg-zinc-50 dark:bg-zinc-900/70 text-zinc-900 dark:text-zinc-100 focus:outline-none focus:ring-2 focus:ring-blue-500/40"
             />
           </div>
         </div>
@@ -202,9 +207,110 @@ import Layout from '../layouts/Layout.astro';
             />
             <div class="text-left">
               <span class="block text-xs font-semibold text-zinc-900 dark:text-zinc-100">Render JavaScript (Headless Chrome via Chromedp)</span>
-              <span class="block text-[11px] text-zinc-500 dark:text-zinc-400">Enables dynamic client-side SPA scraping for React, Vue, Next.js or Angular apps.</span>
+              <span class="block text-[11px] text-zinc-500 dark:text-zinc-400">Enables dynamic client-side SPA execution for React, Vue, Next.js or Angular apps.</span>
             </div>
           </label>
+        </div>
+
+        <!-- Advanced Engine Options Collapsible Accordion -->
+        <div class="border border-zinc-200 dark:border-zinc-800 rounded-xl overflow-hidden bg-zinc-50/50 dark:bg-zinc-900/30">
+          <button
+            type="button"
+            id="toggle-advanced-btn"
+            class="w-full px-4 py-2.5 flex items-center justify-between text-xs font-semibold text-zinc-700 dark:text-zinc-300 hover:bg-zinc-100 dark:hover:bg-zinc-800/60 transition-colors cursor-pointer"
+          >
+            <span class="flex items-center gap-2">
+              <span>⚙️</span>
+              <span>Advanced Engine Options (Concurrency, Path Filters, Subdomains, User-Agent)</span>
+            </span>
+            <span id="advanced-arrow" class="text-zinc-400 transition-transform">▼</span>
+          </button>
+
+          <div id="advanced-options-container" class="hidden p-4 border-t border-zinc-200 dark:border-zinc-800 space-y-4">
+            <!-- Concurrency & Timeout -->
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <div>
+                <label for="concurrency" class="block text-xs font-semibold text-zinc-700 dark:text-zinc-300 mb-1">
+                  Worker Concurrency <span class="text-zinc-400 font-normal">(1 - 10 parallel threads)</span>
+                </label>
+                <input
+                  type="number"
+                  id="concurrency"
+                  value="1"
+                  min="1"
+                  max="10"
+                  class="w-full px-3.5 py-2 text-sm rounded-xl border border-zinc-300 dark:border-zinc-700 bg-white dark:bg-zinc-900 text-zinc-900 dark:text-zinc-100 focus:outline-none focus:ring-2 focus:ring-blue-500/40"
+                />
+              </div>
+
+              <div>
+                <label for="timeout-seconds" class="block text-xs font-semibold text-zinc-700 dark:text-zinc-300 mb-1">
+                  Request Timeout <span class="text-zinc-400 font-normal">(Seconds per request)</span>
+                </label>
+                <input
+                  type="number"
+                  id="timeout-seconds"
+                  value="15"
+                  min="3"
+                  max="60"
+                  class="w-full px-3.5 py-2 text-sm rounded-xl border border-zinc-300 dark:border-zinc-700 bg-white dark:bg-zinc-900 text-zinc-900 dark:text-zinc-100 focus:outline-none focus:ring-2 focus:ring-blue-500/40"
+                />
+              </div>
+            </div>
+
+            <!-- Path Whitelist & Blacklist -->
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <div>
+                <label for="include-paths" class="block text-xs font-semibold text-zinc-700 dark:text-zinc-300 mb-1">
+                  Path Whitelist <span class="text-zinc-400 font-normal">(Include only, comma-separated)</span>
+                </label>
+                <input
+                  type="text"
+                  id="include-paths"
+                  placeholder="/docs/*, /blog/*, /guide/*"
+                  class="w-full px-3.5 py-2 text-sm rounded-xl border border-zinc-300 dark:border-zinc-700 bg-white dark:bg-zinc-900 text-zinc-900 dark:text-zinc-100 placeholder-zinc-400 focus:outline-none focus:ring-2 focus:ring-blue-500/40"
+                />
+              </div>
+
+              <div>
+                <label for="exclude-paths" class="block text-xs font-semibold text-zinc-700 dark:text-zinc-300 mb-1">
+                  Path Blacklist <span class="text-zinc-400 font-normal">(Exclude, comma-separated)</span>
+                </label>
+                <input
+                  type="text"
+                  id="exclude-paths"
+                  placeholder="/tag/*, *.pdf, /login*, /cdn/*"
+                  class="w-full px-3.5 py-2 text-sm rounded-xl border border-zinc-300 dark:border-zinc-700 bg-white dark:bg-zinc-900 text-zinc-900 dark:text-zinc-100 placeholder-zinc-400 focus:outline-none focus:ring-2 focus:ring-blue-500/40"
+                />
+              </div>
+            </div>
+
+            <!-- User Agent -->
+            <div>
+              <label for="user-agent" class="block text-xs font-semibold text-zinc-700 dark:text-zinc-300 mb-1">
+                Custom User-Agent Identity <span class="text-zinc-400 font-normal">(Leave empty for default bot string)</span>
+              </label>
+              <input
+                type="text"
+                id="user-agent"
+                placeholder="GoSearchBot/1.0 (+https://example.com/bot)"
+                class="w-full px-3.5 py-2 text-sm rounded-xl border border-zinc-300 dark:border-zinc-700 bg-white dark:bg-zinc-900 text-zinc-900 dark:text-zinc-100 placeholder-zinc-400 focus:outline-none focus:ring-2 focus:ring-blue-500/40"
+              />
+            </div>
+
+            <!-- Subdomains & Skip Images Checkboxes -->
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
+              <label class="flex items-center gap-2.5 p-2.5 rounded-xl border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900/60 cursor-pointer">
+                <input type="checkbox" id="follow-subdomains" class="size-4 rounded text-blue-600 focus:ring-blue-500" />
+                <span class="text-xs text-zinc-800 dark:text-zinc-200 font-medium">Follow Subdomains (e.g. docs.domain.com)</span>
+              </label>
+
+              <label class="flex items-center gap-2.5 p-2.5 rounded-xl border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900/60 cursor-pointer">
+                <input type="checkbox" id="skip-images" class="size-4 rounded text-blue-600 focus:ring-blue-500" />
+                <span class="text-xs text-zinc-800 dark:text-zinc-200 font-medium">Skip Images (Faster text-only scrape)</span>
+              </label>
+            </div>
+          </div>
         </div>
 
         <div id="form-feedback" class="hidden p-3 rounded-xl text-xs font-medium"></div>
@@ -220,94 +326,7 @@ import Layout from '../layouts/Layout.astro';
       </form>
     </section>
 
-    <!-- 3. Site Connectivity Graph Section (High Performance Canvas) -->
-    <section class="p-6 rounded-2xl border border-zinc-200/80 dark:border-zinc-800/80 bg-white dark:bg-zinc-900/40 shadow-sm">
-      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-4">
-        <div>
-          <h2 class="text-base font-bold text-zinc-900 dark:text-zinc-100 flex items-center gap-2">
-            <span>🕸️</span> Site Connectivity Graph
-          </h2>
-          <p class="text-xs text-zinc-500 dark:text-zinc-400 mt-0.5">
-            Real-time 60 FPS network topology of crawled Target Sites and outbound domain links.
-          </p>
-        </div>
-
-        <!-- Graph Controls & Stats -->
-        <div class="flex items-center gap-2 flex-wrap">
-          <span id="graph-stats-pill" class="text-[11px] font-mono px-2.5 py-1 rounded-lg bg-zinc-100 dark:bg-zinc-800 text-zinc-600 dark:text-zinc-400 border border-zinc-200 dark:border-zinc-700">
-            0 domains • 0 links
-          </span>
-
-          <!-- Filter toggle -->
-          <button
-            type="button"
-            id="graph-filter-btn"
-            class="px-2.5 py-1 rounded-lg border border-zinc-200 dark:border-zinc-800 bg-zinc-50 dark:bg-zinc-900 text-zinc-600 dark:text-zinc-300 hover:border-blue-500 hover:text-blue-600 text-xs font-medium transition-colors cursor-pointer"
-          >
-            Filter: All Domains
-          </button>
-
-          <!-- Zoom / Reset Controls -->
-          <div class="flex items-center rounded-lg border border-zinc-200 dark:border-zinc-800 bg-zinc-50 dark:bg-zinc-900 overflow-hidden text-xs">
-            <button
-              type="button"
-              id="graph-zoom-in"
-              class="px-2.5 py-1 hover:bg-zinc-200 dark:hover:bg-zinc-800 text-zinc-700 dark:text-zinc-300 font-bold cursor-pointer transition-colors"
-              title="Zoom In"
-            >
-              +
-            </button>
-            <div class="w-px h-4 bg-zinc-200 dark:bg-zinc-800"></div>
-            <button
-              type="button"
-              id="graph-zoom-out"
-              class="px-2.5 py-1 hover:bg-zinc-200 dark:hover:bg-zinc-800 text-zinc-700 dark:text-zinc-300 font-bold cursor-pointer transition-colors"
-              title="Zoom Out"
-            >
-              −
-            </button>
-            <div class="w-px h-4 bg-zinc-200 dark:bg-zinc-800"></div>
-            <button
-              type="button"
-              id="graph-reset-view"
-              class="px-2.5 py-1 hover:bg-zinc-200 dark:hover:bg-zinc-800 text-zinc-700 dark:text-zinc-300 text-[11px] cursor-pointer transition-colors"
-              title="Reset View"
-            >
-              Reset
-            </button>
-          </div>
-        </div>
-      </div>
-
-      <!-- Canvas Viewport -->
-      <div class="relative w-full h-[440px] rounded-xl overflow-hidden bg-zinc-950 border border-zinc-800 shadow-inner">
-        <canvas id="site-graph-canvas" class="w-full h-full cursor-grab active:cursor-grabbing block"></canvas>
-
-        <!-- Hover Tooltip -->
-        <div
-          id="graph-tooltip"
-          class="hidden absolute pointer-events-none z-10 px-3 py-2 rounded-xl bg-zinc-900/95 text-white border border-zinc-700 shadow-xl text-xs backdrop-blur-sm max-w-xs transition-opacity duration-150"
-        >
-          <div id="tooltip-title" class="font-bold text-blue-400 truncate"></div>
-          <div id="tooltip-badge" class="text-[10px] text-zinc-400 mt-0.5"></div>
-          <div id="tooltip-links" class="text-[10px] text-zinc-300 mt-1"></div>
-        </div>
-
-        <!-- Legend -->
-        <div class="absolute bottom-3 left-3 pointer-events-none flex items-center gap-3 px-3 py-1.5 rounded-lg bg-zinc-900/80 border border-zinc-800 text-[11px] text-zinc-400 backdrop-blur-xs">
-          <div class="flex items-center gap-1.5">
-            <span class="size-2.5 rounded-full bg-blue-500 ring-2 ring-blue-500/30"></span>
-            <span>Target Site</span>
-          </div>
-          <div class="flex items-center gap-1.5">
-            <span class="size-2 rounded-full bg-emerald-500"></span>
-            <span>Discovered Outbound</span>
-          </div>
-        </div>
-      </div>
-    </section>
-
-    <!-- 4. Crawl Jobs Table Section -->
+    <!-- 3. Crawl Jobs Table Section -->
     <section class="p-6 rounded-2xl border border-zinc-200/80 dark:border-zinc-800/80 bg-white dark:bg-zinc-900/40 shadow-sm">
       <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-5">
         <div>
@@ -334,7 +353,7 @@ import Layout from '../layouts/Layout.astro';
               <th class="py-3 px-3">Status</th>
               <th class="py-3 px-3">Crawl Progress</th>
               <th class="py-3 px-3">Queue</th>
-              <th class="py-3 px-3">Engine Mode</th>
+              <th class="py-3 px-3">Engine Config</th>
               <th class="py-3 px-3">Started</th>
               <th class="py-3 px-3 text-right">Actions</th>
             </tr>
@@ -359,7 +378,7 @@ import Layout from '../layouts/Layout.astro';
     role="dialog"
     aria-modal="true"
   >
-    <div class="relative max-w-lg w-full bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 rounded-2xl shadow-2xl overflow-hidden flex flex-col">
+    <div class="relative max-w-xl w-full bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 rounded-2xl shadow-2xl overflow-hidden flex flex-col max-h-[90vh]">
       <!-- Modal Header -->
       <div class="p-4 sm:p-5 border-b border-zinc-200 dark:border-zinc-800 flex items-center justify-between bg-zinc-50/60 dark:bg-zinc-950/40">
         <div>
@@ -367,7 +386,7 @@ import Layout from '../layouts/Layout.astro';
             <span>🔄</span> Edit &amp; Recrawl
           </h3>
           <p class="text-[11px] text-zinc-500 dark:text-zinc-400 mt-0.5">
-            Adjust parameters before launching a fresh crawl job.
+            Adjust target parameters and advanced options before launching.
           </p>
         </div>
         <button
@@ -384,7 +403,7 @@ import Layout from '../layouts/Layout.astro';
       </div>
 
       <!-- Modal Form -->
-      <form id="recrawl-form" class="p-4 sm:p-5 space-y-4">
+      <form id="recrawl-form" class="p-4 sm:p-5 space-y-4 overflow-y-auto flex-1">
         <div>
           <label for="recrawl-url" class="block text-xs font-semibold text-zinc-700 dark:text-zinc-300 mb-1">
             Target Site URL
@@ -393,7 +412,7 @@ import Layout from '../layouts/Layout.astro';
             type="text"
             id="recrawl-url"
             required
-            class="w-full px-3.5 py-2 text-sm rounded-xl border border-zinc-300 dark:border-zinc-700 bg-zinc-50 dark:bg-zinc-800/80 text-zinc-900 dark:text-zinc-100 focus:outline-none focus:ring-2 focus:ring-blue-500/40 transition-all"
+            class="w-full px-3.5 py-2 text-sm rounded-xl border border-zinc-300 dark:border-zinc-700 bg-zinc-50 dark:bg-zinc-800/80 text-zinc-900 dark:text-zinc-100 focus:outline-none focus:ring-2 focus:ring-blue-500/40"
           />
         </div>
 
@@ -431,7 +450,7 @@ import Layout from '../layouts/Layout.astro';
             <input
               type="number"
               id="recrawl-ratelimit"
-              min="100"
+              min="50"
               max="5000"
               step="50"
               class="w-full px-3 py-2 text-sm rounded-xl border border-zinc-300 dark:border-zinc-700 bg-zinc-50 dark:bg-zinc-800/80 text-zinc-900 dark:text-zinc-100 focus:outline-none focus:ring-2 focus:ring-blue-500/40"
@@ -451,6 +470,97 @@ import Layout from '../layouts/Layout.astro';
               <span class="block text-[10px] text-zinc-500 dark:text-zinc-400">Headless Chrome dynamic SPA execution</span>
             </div>
           </label>
+        </div>
+
+        <!-- Recrawl Advanced Options Accordion -->
+        <div class="border border-zinc-200 dark:border-zinc-700 rounded-xl overflow-hidden bg-zinc-50/50 dark:bg-zinc-800/40">
+          <button
+            type="button"
+            id="toggle-recrawl-advanced-btn"
+            class="w-full px-3.5 py-2 flex items-center justify-between text-xs font-semibold text-zinc-700 dark:text-zinc-300 hover:bg-zinc-100 dark:hover:bg-zinc-750 transition-colors cursor-pointer"
+          >
+            <span>⚙️ Advanced Options (Concurrency, Paths, Subdomains)</span>
+            <span id="recrawl-advanced-arrow">▼</span>
+          </button>
+
+          <div id="recrawl-advanced-container" class="hidden p-3.5 border-t border-zinc-200 dark:border-zinc-700 space-y-3">
+            <div class="grid grid-cols-2 gap-3">
+              <div>
+                <label for="recrawl-concurrency" class="block text-[11px] font-semibold text-zinc-600 dark:text-zinc-300 mb-1">
+                  Concurrency (1-10)
+                </label>
+                <input
+                  type="number"
+                  id="recrawl-concurrency"
+                  min="1"
+                  max="10"
+                  class="w-full px-2.5 py-1.5 text-xs rounded-lg border border-zinc-300 dark:border-zinc-700 bg-white dark:bg-zinc-900 text-zinc-900 dark:text-zinc-100"
+                />
+              </div>
+
+              <div>
+                <label for="recrawl-timeout" class="block text-[11px] font-semibold text-zinc-600 dark:text-zinc-300 mb-1">
+                  Timeout (Seconds)
+                </label>
+                <input
+                  type="number"
+                  id="recrawl-timeout"
+                  min="3"
+                  max="60"
+                  class="w-full px-2.5 py-1.5 text-xs rounded-lg border border-zinc-300 dark:border-zinc-700 bg-white dark:bg-zinc-900 text-zinc-900 dark:text-zinc-100"
+                />
+              </div>
+            </div>
+
+            <div class="grid grid-cols-2 gap-3">
+              <div>
+                <label for="recrawl-include-paths" class="block text-[11px] font-semibold text-zinc-600 dark:text-zinc-300 mb-1">
+                  Include Paths
+                </label>
+                <input
+                  type="text"
+                  id="recrawl-include-paths"
+                  placeholder="/docs/*"
+                  class="w-full px-2.5 py-1.5 text-xs rounded-lg border border-zinc-300 dark:border-zinc-700 bg-white dark:bg-zinc-900 text-zinc-900 dark:text-zinc-100"
+                />
+              </div>
+
+              <div>
+                <label for="recrawl-exclude-paths" class="block text-[11px] font-semibold text-zinc-600 dark:text-zinc-300 mb-1">
+                  Exclude Paths
+                </label>
+                <input
+                  type="text"
+                  id="recrawl-exclude-paths"
+                  placeholder="/tag/*, *.pdf"
+                  class="w-full px-2.5 py-1.5 text-xs rounded-lg border border-zinc-300 dark:border-zinc-700 bg-white dark:bg-zinc-900 text-zinc-900 dark:text-zinc-100"
+                />
+              </div>
+            </div>
+
+            <div>
+              <label for="recrawl-user-agent" class="block text-[11px] font-semibold text-zinc-600 dark:text-zinc-300 mb-1">
+                Custom User Agent
+              </label>
+              <input
+                type="text"
+                id="recrawl-user-agent"
+                class="w-full px-2.5 py-1.5 text-xs rounded-lg border border-zinc-300 dark:border-zinc-700 bg-white dark:bg-zinc-900 text-zinc-900 dark:text-zinc-100"
+              />
+            </div>
+
+            <div class="flex items-center gap-4 pt-1">
+              <label class="flex items-center gap-2 cursor-pointer text-xs text-zinc-700 dark:text-zinc-300">
+                <input type="checkbox" id="recrawl-subdomains" class="size-3.5 rounded text-blue-600" />
+                <span>Follow Subdomains</span>
+              </label>
+
+              <label class="flex items-center gap-2 cursor-pointer text-xs text-zinc-700 dark:text-zinc-300">
+                <input type="checkbox" id="recrawl-skip-images" class="size-3.5 rounded text-blue-600" />
+                <span>Skip Images</span>
+              </label>
+            </div>
+          </div>
         </div>
 
         <div id="recrawl-feedback" class="hidden p-3 rounded-xl text-xs font-medium"></div>
@@ -501,6 +611,19 @@ import Layout from '../layouts/Layout.astro';
   const maxPagesInput = document.getElementById('max-pages') as HTMLInputElement;
   const rateLimitInput = document.getElementById('rate-limit') as HTMLInputElement;
   const renderJsInput = document.getElementById('render-js') as HTMLInputElement;
+
+  // Advanced options inputs
+  const toggleAdvancedBtn = document.getElementById('toggle-advanced-btn') as HTMLButtonElement;
+  const advancedOptionsContainer = document.getElementById('advanced-options-container') as HTMLDivElement;
+  const advancedArrow = document.getElementById('advanced-arrow') as HTMLSpanElement;
+  const concurrencyInput = document.getElementById('concurrency') as HTMLInputElement;
+  const timeoutSecondsInput = document.getElementById('timeout-seconds') as HTMLInputElement;
+  const includePathsInput = document.getElementById('include-paths') as HTMLInputElement;
+  const excludePathsInput = document.getElementById('exclude-paths') as HTMLInputElement;
+  const userAgentInput = document.getElementById('user-agent') as HTMLInputElement;
+  const followSubdomainsInput = document.getElementById('follow-subdomains') as HTMLInputElement;
+  const skipImagesInput = document.getElementById('skip-images') as HTMLInputElement;
+
   const submitBtn = document.getElementById('submit-btn') as HTMLButtonElement;
   const feedback = document.getElementById('form-feedback') as HTMLDivElement;
   const refreshBtn = document.getElementById('refresh-btn') as HTMLButtonElement;
@@ -511,6 +634,18 @@ import Layout from '../layouts/Layout.astro';
   const statTotalImages = document.getElementById('stat-total-images') as HTMLDivElement;
   const statActiveJobs = document.getElementById('stat-active-jobs') as HTMLDivElement;
 
+  // Toggle Advanced Accordion in Main Form
+  toggleAdvancedBtn?.addEventListener('click', () => {
+    const isHidden = advancedOptionsContainer.classList.contains('hidden');
+    if (isHidden) {
+      advancedOptionsContainer.classList.remove('hidden');
+      advancedArrow.textContent = '▲';
+    } else {
+      advancedOptionsContainer.classList.add('hidden');
+      advancedArrow.textContent = '▼';
+    }
+  });
+
   // Presets
   const presetQuick = document.getElementById('preset-quick') as HTMLButtonElement;
   const presetDeep = document.getElementById('preset-deep') as HTMLButtonElement;
@@ -520,24 +655,27 @@ import Layout from '../layouts/Layout.astro';
     maxDepthInput.value = '1';
     maxPagesInput.value = '15';
     rateLimitInput.value = '300';
+    concurrencyInput.value = '2';
     renderJsInput.checked = false;
     siteUrlInput.focus();
-    if (window.showToast) window.showToast('Quick Scan preset loaded (Depth: 1, Pages: 15)', 'info');
+    if (window.showToast) window.showToast('Quick Scan preset loaded (Depth: 1, Pages: 15, 2 workers)', 'info');
   });
 
   presetDeep?.addEventListener('click', () => {
     maxDepthInput.value = '3';
     maxPagesInput.value = '100';
-    rateLimitInput.value = '500';
+    rateLimitInput.value = '400';
+    concurrencyInput.value = '3';
     renderJsInput.checked = false;
     siteUrlInput.focus();
-    if (window.showToast) window.showToast('Deep Crawl preset loaded (Depth: 3, Pages: 100)', 'info');
+    if (window.showToast) window.showToast('Deep Crawl preset loaded (Depth: 3, Pages: 100, 3 workers)', 'info');
   });
 
   presetSpa?.addEventListener('click', () => {
     maxDepthInput.value = '2';
     maxPagesInput.value = '30';
     rateLimitInput.value = '800';
+    concurrencyInput.value = '1';
     renderJsInput.checked = true;
     siteUrlInput.focus();
     if (window.showToast) window.showToast('SPA Chrome preset loaded with JS rendering', 'info');
@@ -551,18 +689,50 @@ import Layout from '../layouts/Layout.astro';
   const recrawlPages = document.getElementById('recrawl-pages') as HTMLInputElement;
   const recrawlRateLimit = document.getElementById('recrawl-ratelimit') as HTMLInputElement;
   const recrawlRenderJs = document.getElementById('recrawl-renderjs') as HTMLInputElement;
+
+  const toggleRecrawlAdvancedBtn = document.getElementById('toggle-recrawl-advanced-btn') as HTMLButtonElement;
+  const recrawlAdvancedContainer = document.getElementById('recrawl-advanced-container') as HTMLDivElement;
+  const recrawlAdvancedArrow = document.getElementById('recrawl-advanced-arrow') as HTMLSpanElement;
+  const recrawlConcurrency = document.getElementById('recrawl-concurrency') as HTMLInputElement;
+  const recrawlTimeout = document.getElementById('recrawl-timeout') as HTMLInputElement;
+  const recrawlIncludePaths = document.getElementById('recrawl-include-paths') as HTMLInputElement;
+  const recrawlExcludePaths = document.getElementById('recrawl-exclude-paths') as HTMLInputElement;
+  const recrawlUserAgent = document.getElementById('recrawl-user-agent') as HTMLInputElement;
+  const recrawlSubdomains = document.getElementById('recrawl-subdomains') as HTMLInputElement;
+  const recrawlSkipImages = document.getElementById('recrawl-skip-images') as HTMLInputElement;
+
   const recrawlFeedback = document.getElementById('recrawl-feedback') as HTMLDivElement;
   const recrawlSubmitBtn = document.getElementById('recrawl-submit-btn') as HTMLButtonElement;
   const recrawlModalClose = document.getElementById('recrawl-modal-close') as HTMLButtonElement;
   const recrawlCancelBtn = document.getElementById('recrawl-cancel-btn') as HTMLButtonElement;
   const recrawlLoadMainBtn = document.getElementById('recrawl-load-main-btn') as HTMLButtonElement;
 
-  function openRecrawlModal(jobData: { url: string; depth: number; pages: number; rateLimit: number; renderJs: boolean }) {
-    recrawlUrl.value = jobData.url;
-    recrawlDepth.value = jobData.depth.toString();
-    recrawlPages.value = jobData.pages.toString();
-    recrawlRateLimit.value = jobData.rateLimit.toString();
-    recrawlRenderJs.checked = jobData.renderJs;
+  toggleRecrawlAdvancedBtn?.addEventListener('click', () => {
+    const isHidden = recrawlAdvancedContainer.classList.contains('hidden');
+    if (isHidden) {
+      recrawlAdvancedContainer.classList.remove('hidden');
+      recrawlAdvancedArrow.textContent = '▲';
+    } else {
+      recrawlAdvancedContainer.classList.add('hidden');
+      recrawlAdvancedArrow.textContent = '▼';
+    }
+  });
+
+  function openRecrawlModal(jobData: any) {
+    recrawlUrl.value = jobData.url || '';
+    recrawlDepth.value = (jobData.depth || 2).toString();
+    recrawlPages.value = (jobData.pages || 50).toString();
+    recrawlRateLimit.value = (jobData.rateLimit || 500).toString();
+    recrawlRenderJs.checked = !!jobData.renderJs;
+
+    recrawlConcurrency.value = (jobData.concurrency || 1).toString();
+    recrawlTimeout.value = (jobData.timeout || 15).toString();
+    recrawlIncludePaths.value = jobData.includePaths || '';
+    recrawlExcludePaths.value = jobData.excludePaths || '';
+    recrawlUserAgent.value = jobData.userAgent || '';
+    recrawlSubdomains.checked = !!jobData.subdomains;
+    recrawlSkipImages.checked = !!jobData.skipImages;
+
     recrawlFeedback.className = 'hidden';
     recrawlModal.classList.remove('hidden');
     document.body.style.overflow = 'hidden';
@@ -591,6 +761,15 @@ import Layout from '../layouts/Layout.astro';
     maxPagesInput.value = recrawlPages.value;
     rateLimitInput.value = recrawlRateLimit.value;
     renderJsInput.checked = recrawlRenderJs.checked;
+
+    concurrencyInput.value = recrawlConcurrency.value;
+    timeoutSecondsInput.value = recrawlTimeout.value;
+    includePathsInput.value = recrawlIncludePaths.value;
+    excludePathsInput.value = recrawlExcludePaths.value;
+    userAgentInput.value = recrawlUserAgent.value;
+    followSubdomainsInput.checked = recrawlSubdomains.checked;
+    skipImagesInput.checked = recrawlSkipImages.checked;
+
     closeRecrawlModal();
     form.scrollIntoView({ behavior: 'smooth' });
     siteUrlInput.focus();
@@ -610,7 +789,14 @@ import Layout from '../layouts/Layout.astro';
       max_depth: parseInt(recrawlDepth.value, 10) || 2,
       max_pages: parseInt(recrawlPages.value, 10) || 50,
       rate_limit_ms: parseInt(recrawlRateLimit.value, 10) || 500,
-      render_js: recrawlRenderJs.checked
+      render_js: recrawlRenderJs.checked,
+      concurrency: parseInt(recrawlConcurrency.value, 10) || 1,
+      include_paths: recrawlIncludePaths.value.trim(),
+      exclude_paths: recrawlExcludePaths.value.trim(),
+      follow_subdomains: recrawlSubdomains.checked,
+      user_agent: recrawlUserAgent.value.trim(),
+      timeout_seconds: parseInt(recrawlTimeout.value, 10) || 15,
+      skip_images: recrawlSkipImages.checked
     };
 
     try {
@@ -628,7 +814,6 @@ import Layout from '../layouts/Layout.astro';
         closeRecrawlModal();
         if (window.showToast) window.showToast(`Recrawl started for ${payload.target_url}!`, 'success');
         loadStatus();
-        loadGraph();
       }
     } catch (err: any) {
       recrawlFeedback.textContent = `Network error: ${err.message}`;
@@ -737,13 +922,17 @@ import Layout from '../layouts/Layout.astro';
               </span>
             </td>
 
-            <!-- Engine Mode -->
+            <!-- Engine Config -->
             <td class="py-3 px-3">
-              ${
-                job.render_js
-                  ? `<span class="px-2 py-0.5 rounded-full text-[10px] font-medium bg-purple-500/10 text-purple-600 dark:text-purple-400 border border-purple-500/20">Chromedp SPA</span>`
-                  : `<span class="px-2 py-0.5 rounded-full text-[10px] font-medium bg-zinc-100 dark:bg-zinc-800 text-zinc-600 dark:text-zinc-400 border border-zinc-200 dark:border-zinc-700">Static HTTP</span>`
-              }
+              <div class="flex items-center gap-1.5 flex-wrap">
+                ${
+                  job.render_js
+                    ? `<span class="px-2 py-0.5 rounded-full text-[10px] font-medium bg-purple-500/10 text-purple-600 dark:text-purple-400 border border-purple-500/20">Chromedp SPA</span>`
+                    : `<span class="px-2 py-0.5 rounded-full text-[10px] font-medium bg-zinc-100 dark:bg-zinc-800 text-zinc-600 dark:text-zinc-400 border border-zinc-200 dark:border-zinc-700">Static HTTP</span>`
+                }
+                ${(job.concurrency && job.concurrency > 1) ? `<span class="px-1.5 py-0.5 rounded text-[9px] font-mono font-bold bg-amber-500/15 text-amber-600 dark:text-amber-400">⚡${job.concurrency}w</span>` : ''}
+                ${job.follow_subdomains ? `<span class="px-1.5 py-0.5 rounded text-[9px] font-mono bg-blue-500/15 text-blue-600 dark:text-blue-400">sub</span>` : ''}
+              </div>
             </td>
 
             <!-- Started Time -->
@@ -761,6 +950,13 @@ import Layout from '../layouts/Layout.astro';
                 data-pages="${job.max_pages || 50}"
                 data-ratelimit="${job.rate_limit_ms || 500}"
                 data-renderjs="${job.render_js ? 'true' : 'false'}"
+                data-concurrency="${job.concurrency || 1}"
+                data-timeout="${job.timeout_seconds || 15}"
+                data-include="${job.include_paths || ''}"
+                data-exclude="${job.exclude_paths || ''}"
+                data-ua="${job.user_agent || ''}"
+                data-subdomains="${job.follow_subdomains ? 'true' : 'false'}"
+                data-skipimages="${job.skip_images ? 'true' : 'false'}"
                 title="Edit options & recrawl"
               >
                 <svg class="size-3" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
@@ -776,13 +972,20 @@ import Layout from '../layouts/Layout.astro';
       document.querySelectorAll('.recrawl-btn').forEach((btn) => {
         btn.addEventListener('click', (e) => {
           e.stopPropagation();
-          const url = btn.getAttribute('data-url') || '';
-          const depth = parseInt(btn.getAttribute('data-depth') || '2', 10);
-          const pages = parseInt(btn.getAttribute('data-pages') || '50', 10);
-          const rateLimit = parseInt(btn.getAttribute('data-ratelimit') || '500', 10);
-          const renderJs = btn.getAttribute('data-renderjs') === 'true';
-
-          openRecrawlModal({ url, depth, pages, rateLimit, renderJs });
+          openRecrawlModal({
+            url: btn.getAttribute('data-url') || '',
+            depth: parseInt(btn.getAttribute('data-depth') || '2', 10),
+            pages: parseInt(btn.getAttribute('data-pages') || '50', 10),
+            rateLimit: parseInt(btn.getAttribute('data-ratelimit') || '500', 10),
+            renderJs: btn.getAttribute('data-renderjs') === 'true',
+            concurrency: parseInt(btn.getAttribute('data-concurrency') || '1', 10),
+            timeout: parseInt(btn.getAttribute('data-timeout') || '15', 10),
+            includePaths: btn.getAttribute('data-include') || '',
+            excludePaths: btn.getAttribute('data-exclude') || '',
+            userAgent: btn.getAttribute('data-ua') || '',
+            subdomains: btn.getAttribute('data-subdomains') === 'true',
+            skipImages: btn.getAttribute('data-skipimages') === 'true'
+          });
         });
       });
     } catch (err) {
@@ -823,7 +1026,14 @@ import Layout from '../layouts/Layout.astro';
       max_depth: parseInt(maxDepthInput.value, 10) || 2,
       max_pages: parseInt(maxPagesInput.value, 10) || 50,
       rate_limit_ms: parseInt(rateLimitInput.value, 10) || 500,
-      render_js: renderJsInput.checked
+      render_js: renderJsInput.checked,
+      concurrency: parseInt(concurrencyInput.value, 10) || 1,
+      include_paths: includePathsInput.value.trim(),
+      exclude_paths: excludePathsInput.value.trim(),
+      follow_subdomains: followSubdomainsInput.checked,
+      user_agent: userAgentInput.value.trim(),
+      timeout_seconds: parseInt(timeoutSecondsInput.value, 10) || 15,
+      skip_images: skipImagesInput.checked
     };
 
     try {
@@ -842,7 +1052,6 @@ import Layout from '../layouts/Layout.astro';
         if (window.showToast) window.showToast(`Crawl job queued for ${payload.target_url}`, 'success');
         siteUrlInput.value = '';
         loadStatus();
-        loadGraph();
       }
     } catch (err: any) {
       showFeedback(`Network error: ${err.message}`, true);
@@ -855,434 +1064,17 @@ import Layout from '../layouts/Layout.astro';
 
   refreshBtn.addEventListener('click', () => {
     loadStatus();
-    loadGraph();
-    if (window.showToast) window.showToast('Metrics & Graph topology refreshed', 'info');
+    if (window.showToast) window.showToast('Metrics refreshed', 'info');
   });
 
-  // =========================================================================
-  // HIGH PERFORMANCE 60 FPS HTML5 CANVAS SITE CONNECTIVITY GRAPH
-  // =========================================================================
-  interface SimNode {
-    id: string;
-    domain: string;
-    is_target: boolean;
-    in_degree: number;
-    out_degree: number;
-    x: number;
-    y: number;
-    vx: number;
-    vy: number;
-    radius: number;
+  // Query param auto-fill
+  const urlParam = new URLSearchParams(window.location.search).get('url');
+  if (urlParam) {
+    siteUrlInput.value = urlParam;
+    siteUrlInput.focus();
   }
 
-  interface SimEdge {
-    source: string;
-    target: string;
-    weight: number;
-    sourceNode?: SimNode;
-    targetNode?: SimNode;
-  }
-
-  const canvas = document.getElementById('site-graph-canvas') as HTMLCanvasElement;
-  const ctx = canvas?.getContext('2d');
-  const graphStatsPill = document.getElementById('graph-stats-pill') as HTMLSpanElement;
-  const graphFilterBtn = document.getElementById('graph-filter-btn') as HTMLButtonElement;
-  const graphZoomIn = document.getElementById('graph-zoom-in') as HTMLButtonElement;
-  const graphZoomOut = document.getElementById('graph-zoom-out') as HTMLButtonElement;
-  const graphResetView = document.getElementById('graph-reset-view') as HTMLButtonElement;
-
-  const tooltip = document.getElementById('graph-tooltip') as HTMLDivElement;
-  const tooltipTitle = document.getElementById('tooltip-title') as HTMLDivElement;
-  const tooltipBadge = document.getElementById('tooltip-badge') as HTMLDivElement;
-  const tooltipLinks = document.getElementById('tooltip-links') as HTMLDivElement;
-
-  let rawNodes: SimNode[] = [];
-  let rawEdges: SimEdge[] = [];
-  let simNodes: SimNode[] = [];
-  let simEdges: SimEdge[] = [];
-
-  let showTargetsOnly = false;
-  let zoom = 1.0;
-  let panX = 0;
-  let panY = 0;
-  let isDraggingCanvas = false;
-  let dragStartX = 0;
-  let dragStartY = 0;
-  let draggedNode: SimNode | null = null;
-  let hoveredNode: SimNode | null = null;
-  let animFrameId: number | null = null;
-
-  function resizeCanvas() {
-    if (!canvas) return;
-    const rect = canvas.getBoundingClientRect();
-    const dpr = window.devicePixelRatio || 1;
-    canvas.width = rect.width * dpr;
-    canvas.height = rect.height * dpr;
-    if (panX === 0 && panY === 0) {
-      panX = (rect.width * dpr) / 2;
-      panY = (rect.height * dpr) / 2;
-    }
-  }
-
-  window.addEventListener('resize', resizeCanvas);
-
-  async function loadGraph() {
-    try {
-      const res = await fetch('/api/graph');
-      if (!res.ok) return;
-      const data = await res.json();
-
-      rawNodes = (data.nodes || []).map((n: any, i: number) => {
-        const angle = (i / Math.max(1, data.nodes.length)) * 2 * Math.PI;
-        const dist = 60 + Math.random() * 80;
-        return {
-          id: n.id,
-          domain: n.domain,
-          is_target: !!n.is_target,
-          in_degree: n.in_degree || 0,
-          out_degree: n.out_degree || 0,
-          x: Math.cos(angle) * dist + (Math.random() - 0.5) * 20,
-          y: Math.sin(angle) * dist + (Math.random() - 0.5) * 20,
-          vx: 0,
-          vy: 0,
-          radius: n.is_target ? 13 : 8
-        };
-      });
-
-      rawEdges = data.edges || [];
-      graphStatsPill.textContent = `${rawNodes.length} domains • ${rawEdges.length} links`;
-
-      applyGraphFilter();
-      startSimulation();
-    } catch (err) {
-      console.error('Failed to load site graph:', err);
-    }
-  }
-
-  function applyGraphFilter() {
-    if (showTargetsOnly) {
-      const targetMap = new Set(rawNodes.filter(n => n.is_target).map(n => n.id));
-      simNodes = rawNodes.filter(n => n.is_target);
-      simEdges = rawEdges.filter(e => targetMap.has(e.source) && targetMap.has(e.target));
-      graphFilterBtn.textContent = 'Filter: Targets Only';
-    } else {
-      simNodes = [...rawNodes];
-      simEdges = [...rawEdges];
-      graphFilterBtn.textContent = 'Filter: All Domains';
-    }
-
-    const nodeMap = new Map<string, SimNode>();
-    simNodes.forEach(n => nodeMap.set(n.id, n));
-
-    simEdges.forEach(e => {
-      e.sourceNode = nodeMap.get(e.source);
-      e.targetNode = nodeMap.get(e.target);
-    });
-  }
-
-  graphFilterBtn?.addEventListener('click', () => {
-    showTargetsOnly = !showTargetsOnly;
-    applyGraphFilter();
-  });
-
-  graphZoomIn?.addEventListener('click', () => {
-    zoom = Math.min(4.0, zoom * 1.25);
-  });
-
-  graphZoomOut?.addEventListener('click', () => {
-    zoom = Math.max(0.25, zoom / 1.25);
-  });
-
-  graphResetView?.addEventListener('click', () => {
-    zoom = 1.0;
-    const rect = canvas.getBoundingClientRect();
-    const dpr = window.devicePixelRatio || 1;
-    panX = (rect.width * dpr) / 2;
-    panY = (rect.height * dpr) / 2;
-  });
-
-  // Force simulation step
-  function stepPhysics() {
-    const kRepulsion = 1600;
-    const kSpring = 0.04;
-    const restLength = 95;
-    const damping = 0.82;
-    const centerGravity = 0.015;
-
-    // 1. Repulsion between all node pairs
-    for (let i = 0; i < simNodes.length; i++) {
-      const a = simNodes[i];
-      for (let j = i + 1; j < simNodes.length; j++) {
-        const b = simNodes[j];
-        const dx = b.x - a.x;
-        const dy = b.y - a.y;
-        const distSq = dx * dx + dy * dy || 1;
-        const dist = Math.sqrt(distSq);
-        const force = kRepulsion / distSq;
-        const fx = (dx / dist) * force;
-        const fy = (dy / dist) * force;
-
-        if (a !== draggedNode) {
-          a.vx -= fx;
-          a.vy -= fy;
-        }
-        if (b !== draggedNode) {
-          b.vx += fx;
-          b.vy += fy;
-        }
-      }
-
-      // Center gravity
-      if (a !== draggedNode) {
-        a.vx -= a.x * centerGravity;
-        a.vy -= a.y * centerGravity;
-      }
-    }
-
-    // 2. Spring attraction along edges
-    for (const edge of simEdges) {
-      if (!edge.sourceNode || !edge.targetNode) continue;
-      const a = edge.sourceNode;
-      const b = edge.targetNode;
-      const dx = b.x - a.x;
-      const dy = b.y - a.y;
-      const dist = Math.sqrt(dx * dx + dy * dy) || 1;
-      const force = (dist - restLength) * kSpring;
-      const fx = (dx / dist) * force;
-      const fy = (dy / dist) * force;
-
-      if (a !== draggedNode) {
-        a.vx += fx;
-        a.vy += fy;
-      }
-      if (b !== draggedNode) {
-        b.vx -= fx;
-        b.vy -= fy;
-      }
-    }
-
-    // 3. Apply velocity & damping
-    for (const n of simNodes) {
-      if (n !== draggedNode) {
-        n.vx *= damping;
-        n.vy *= damping;
-        n.x += n.vx;
-        n.y += n.vy;
-      }
-    }
-  }
-
-  // Draw loop
-  function render() {
-    if (!ctx || !canvas) return;
-    const dpr = window.devicePixelRatio || 1;
-    ctx.clearRect(0, 0, canvas.width, canvas.height);
-
-    ctx.save();
-    ctx.translate(panX, panY);
-    ctx.scale(zoom * dpr, zoom * dpr);
-
-    // Empty state placeholder
-    if (simNodes.length === 0) {
-      ctx.fillStyle = '#71717a';
-      ctx.font = '13px Inter, sans-serif';
-      ctx.textAlign = 'center';
-      ctx.fillText('No site connections detected yet. Run crawl jobs to view network graph.', 0, 0);
-      ctx.restore();
-      return;
-    }
-
-    // 1. Draw Edges
-    for (const edge of simEdges) {
-      if (!edge.sourceNode || !edge.targetNode) continue;
-      const a = edge.sourceNode;
-      const b = edge.targetNode;
-      const isHighlighted = hoveredNode && (hoveredNode.id === a.id || hoveredNode.id === b.id);
-
-      ctx.beginPath();
-      ctx.moveTo(a.x, a.y);
-      ctx.lineTo(b.x, b.y);
-
-      if (isHighlighted) {
-        ctx.strokeStyle = '#38bdf8';
-        ctx.lineWidth = Math.min(3.5, 1.5 + (edge.weight - 1) * 0.4);
-      } else {
-        ctx.strokeStyle = hoveredNode ? 'rgba(75, 85, 99, 0.15)' : 'rgba(100, 116, 139, 0.35)';
-        ctx.lineWidth = Math.min(2.5, 1.0 + (edge.weight - 1) * 0.2);
-      }
-      ctx.stroke();
-
-      // Subtle directional arrowhead
-      const angle = Math.atan2(b.y - a.y, b.x - a.x);
-      const arrowX = b.x - Math.cos(angle) * (b.radius + 3);
-      const arrowY = b.y - Math.sin(angle) * (b.radius + 3);
-      ctx.beginPath();
-      ctx.moveTo(arrowX, arrowY);
-      ctx.lineTo(arrowX - 5 * Math.cos(angle - Math.PI / 6), arrowY - 5 * Math.sin(angle - Math.PI / 6));
-      ctx.lineTo(arrowX - 5 * Math.cos(angle + Math.PI / 6), arrowY - 5 * Math.sin(angle + Math.PI / 6));
-      ctx.fillStyle = isHighlighted ? '#38bdf8' : 'rgba(100, 116, 139, 0.4)';
-      ctx.fill();
-    }
-
-    // 2. Draw Nodes
-    for (const node of simNodes) {
-      const isHovered = hoveredNode && hoveredNode.id === node.id;
-      const isNeighbor = hoveredNode && simEdges.some(e =>
-        (e.source === hoveredNode?.id && e.target === node.id) ||
-        (e.target === hoveredNode?.id && e.source === node.id)
-      );
-
-      // Node shadow / glow
-      if (node.is_target || isHovered) {
-        ctx.beginPath();
-        ctx.arc(node.x, node.y, node.radius + 4, 0, Math.PI * 2);
-        ctx.fillStyle = node.is_target ? 'rgba(59, 130, 246, 0.25)' : 'rgba(56, 189, 248, 0.3)';
-        ctx.fill();
-      }
-
-      // Outer circle
-      ctx.beginPath();
-      ctx.arc(node.x, node.y, node.radius, 0, Math.PI * 2);
-      if (node.is_target) {
-        ctx.fillStyle = isHovered ? '#60a5fa' : '#2563eb';
-      } else {
-        ctx.fillStyle = isHovered ? '#34d399' : (isNeighbor ? '#10b981' : '#475569');
-      }
-      ctx.fill();
-      ctx.strokeStyle = node.is_target ? '#93c5fd' : '#cbd5e1';
-      ctx.lineWidth = node.is_target ? 2.0 : 1.2;
-      ctx.stroke();
-
-      // Node Label
-      const showLabel = node.is_target || isHovered || isNeighbor || zoom > 0.85;
-      if (showLabel) {
-        ctx.font = node.is_target ? 'bold 11px Inter, sans-serif' : '10px Inter, sans-serif';
-        ctx.textAlign = 'center';
-        ctx.textBaseline = 'top';
-
-        // Text pill background
-        const textWidth = ctx.measureText(node.domain).width;
-        ctx.fillStyle = 'rgba(15, 23, 42, 0.85)';
-        ctx.fillRect(node.x - textWidth / 2 - 3, node.y + node.radius + 3, textWidth + 6, 14);
-
-        ctx.fillStyle = node.is_target ? '#93c5fd' : '#e2e8f0';
-        ctx.fillText(node.domain, node.x, node.y + node.radius + 4);
-      }
-    }
-
-    ctx.restore();
-  }
-
-  function loop() {
-    stepPhysics();
-    render();
-    animFrameId = requestAnimationFrame(loop);
-  }
-
-  function startSimulation() {
-    if (animFrameId) cancelAnimationFrame(animFrameId);
-    animFrameId = requestAnimationFrame(loop);
-  }
-
-  // Interactive Mouse Events for Canvas
-  function getCanvasCoords(e: MouseEvent) {
-    const rect = canvas.getBoundingClientRect();
-    const dpr = window.devicePixelRatio || 1;
-    const clientX = (e.clientX - rect.left) * dpr;
-    const clientY = (e.clientY - rect.top) * dpr;
-    const worldX = (clientX - panX) / (zoom * dpr);
-    const worldY = (clientY - panY) / (zoom * dpr);
-    return { worldX, worldY, clientX, clientY };
-  }
-
-  canvas?.addEventListener('mousedown', (e) => {
-    const { worldX, worldY } = getCanvasCoords(e);
-    // Check if clicked a node
-    for (let i = simNodes.length - 1; i >= 0; i--) {
-      const n = simNodes[i];
-      const dist = Math.hypot(n.x - worldX, n.y - worldY);
-      if (dist <= n.radius + 4) {
-        draggedNode = n;
-        return;
-      }
-    }
-    // Else start canvas pan
-    isDraggingCanvas = true;
-    dragStartX = e.clientX - panX;
-    dragStartY = e.clientY - panY;
-  });
-
-  canvas?.addEventListener('mousemove', (e) => {
-    const { worldX, worldY } = getCanvasCoords(e);
-    const rect = canvas.getBoundingClientRect();
-
-    if (draggedNode) {
-      draggedNode.x = worldX;
-      draggedNode.y = worldY;
-      draggedNode.vx = 0;
-      draggedNode.vy = 0;
-      return;
-    }
-
-    if (isDraggingCanvas) {
-      panX = e.clientX - dragStartX;
-      panY = e.clientY - dragStartY;
-      return;
-    }
-
-    // Hover detection
-    let found: SimNode | null = null;
-    for (let i = simNodes.length - 1; i >= 0; i--) {
-      const n = simNodes[i];
-      const dist = Math.hypot(n.x - worldX, n.y - worldY);
-      if (dist <= n.radius + 5) {
-        found = n;
-        break;
-      }
-    }
-
-    hoveredNode = found;
-    if (found && tooltip) {
-      tooltipTitle.textContent = found.domain;
-      tooltipBadge.textContent = found.is_target ? 'Target Crawl Domain' : 'Discovered Outbound Site';
-      tooltipLinks.textContent = `Inbound: ${found.in_degree} • Outbound: ${found.out_degree}`;
-      tooltip.style.left = `${Math.min(rect.width - 180, Math.max(10, e.clientX - rect.left + 15))}px`;
-      tooltip.style.top = `${Math.min(rect.height - 80, Math.max(10, e.clientY - rect.top + 15))}px`;
-      tooltip.classList.remove('hidden');
-    } else {
-      tooltip?.classList.add('hidden');
-    }
-  });
-
-  window.addEventListener('mouseup', () => {
-    draggedNode = null;
-    isDraggingCanvas = false;
-  });
-
-  canvas?.addEventListener('mouseleave', () => {
-    hoveredNode = null;
-    tooltip?.classList.add('hidden');
-  });
-
-  canvas?.addEventListener('wheel', (e) => {
-    e.preventDefault();
-    const dpr = window.devicePixelRatio || 1;
-    const rect = canvas.getBoundingClientRect();
-    const mouseX = (e.clientX - rect.left) * dpr;
-    const mouseY = (e.clientY - rect.top) * dpr;
-
-    const zoomFactor = e.deltaY < 0 ? 1.12 : 0.89;
-    const newZoom = Math.min(4.0, Math.max(0.25, zoom * zoomFactor));
-
-    // Keep point under cursor invariant
-    panX = mouseX - (mouseX - panX) * (newZoom / zoom);
-    panY = mouseY - (mouseY - panY) * (newZoom / zoom);
-    zoom = newZoom;
-  }, { passive: false });
-
-  // Initial loads
-  resizeCanvas();
+  // Initial load & periodic poll
   loadStatus();
-  loadGraph();
   setInterval(loadStatus, 3000);
 </script>

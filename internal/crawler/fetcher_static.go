@@ -31,12 +31,20 @@ func NewStaticFetcher(timeout time.Duration, userAgent string) *StaticFetcher {
 }
 
 func (f *StaticFetcher) Fetch(ctx context.Context, targetURL string) (*FetchResult, error) {
+	return f.FetchWithUserAgent(ctx, targetURL, "")
+}
+
+func (f *StaticFetcher) FetchWithUserAgent(ctx context.Context, targetURL, customUA string) (*FetchResult, error) {
 	req, err := http.NewRequestWithContext(ctx, http.MethodGet, targetURL, nil)
 	if err != nil {
 		return nil, fmt.Errorf("create request: %w", err)
 	}
 
-	req.Header.Set("User-Agent", f.userAgent)
+	ua := f.userAgent
+	if customUA != "" {
+		ua = customUA
+	}
+	req.Header.Set("User-Agent", ua)
 	req.Header.Set("Accept", "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8")
 
 	resp, err := f.client.Do(req)

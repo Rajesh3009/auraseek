@@ -39,18 +39,25 @@ type GraphData struct {
 }
 
 type CrawlJob struct {
-	ID           string    `json:"id"`
-	TargetURL    string    `json:"target_url"`
-	MaxDepth     int       `json:"max_depth"`
-	MaxPages     int       `json:"max_pages"`
-	RateLimitMs  int       `json:"rate_limit_ms"`
-	RenderJS     bool      `json:"render_js"`
-	Status       string    `json:"status"` // "queued", "running", "completed", "failed"
-	PagesVisited int       `json:"pages_visited"`
-	QueueSize    int       `json:"queue_size"`
-	ErrorMessage string    `json:"error_message,omitempty"`
-	CreatedAt    time.Time `json:"created_at"`
-	UpdatedAt    time.Time `json:"updated_at"`
+	ID               string    `json:"id"`
+	TargetURL        string    `json:"target_url"`
+	MaxDepth         int       `json:"max_depth"`
+	MaxPages         int       `json:"max_pages"`
+	RateLimitMs      int       `json:"rate_limit_ms"`
+	RenderJS         bool      `json:"render_js"`
+	Concurrency      int       `json:"concurrency"`
+	IncludePaths     string    `json:"include_paths,omitempty"`
+	ExcludePaths     string    `json:"exclude_paths,omitempty"`
+	FollowSubdomains bool      `json:"follow_subdomains"`
+	UserAgent        string    `json:"user_agent,omitempty"`
+	TimeoutSeconds   int       `json:"timeout_seconds"`
+	SkipImages       bool      `json:"skip_images"`
+	Status           string    `json:"status"` // "queued", "running", "completed", "failed"
+	PagesVisited     int       `json:"pages_visited"`
+	QueueSize        int       `json:"queue_size"`
+	ErrorMessage     string    `json:"error_message,omitempty"`
+	CreatedAt        time.Time `json:"created_at"`
+	UpdatedAt        time.Time `json:"updated_at"`
 }
 
 type QueueItem struct {
