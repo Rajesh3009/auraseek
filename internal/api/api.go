@@ -207,6 +207,15 @@ func (s *Server) handleCrawlStatus(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
+	// Double-check active jobs: any job in store as running or queued that isn't actively executing in memory is interrupted
+	for i := range jobs {
+		if (jobs[i].Status == "running" || jobs[i].Status == "queued") && !s.crawler.IsJobActive(jobs[i].ID) {
+			jobs[i].Status = "interrupted"
+			jobs[i].QueueSize = 0
+			_ = s.store.SaveJob(jobs[i])
+		}
+	}
+
 	totalPages, _ := s.indexer.TotalPages(r.Context())
 	totalImages, _ := s.indexer.TotalImages(r.Context())
 	activeCount := s.crawler.ActiveJobsCount()

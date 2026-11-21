@@ -95,6 +95,12 @@ func main() {
 	<-stop
 	fmt.Println("\nShutting down GoSearch Engine...")
 
+	// Gracefully stop all active crawler jobs before stopping HTTP and closing DB
+	if stoppedCount := crw.StopAllJobs(); stoppedCount > 0 {
+		fmt.Printf("Stopped %d active crawler jobs.\n", stoppedCount)
+		time.Sleep(300 * time.Millisecond) // Allow workers to persist final cancelled state
+	}
+
 	shutdownCtx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
 	defer cancel()
 

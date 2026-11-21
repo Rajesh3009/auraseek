@@ -45,13 +45,15 @@ func New(
 	staticFetcher *StaticFetcher,
 	dynamicFetcher *DynamicFetcher,
 ) *Crawler {
-	return &Crawler{
+	c := &Crawler{
 		store:          store,
 		indexer:        indexer,
 		staticFetcher:  staticFetcher,
 		dynamicFetcher: dynamicFetcher,
 		activeJobIDs:   make(map[string]context.CancelFunc),
 	}
+	c.recoverStaleJobs()
+	return c
 }
 
 func (c *Crawler) StartJob(req CrawlRequest) (*storage.CrawlJob, error) {
@@ -438,6 +440,33 @@ func isAllowedDomain(linkURL, targetBaseHost string, followSubdomains bool) bool
 		return true
 	}
 	return false
+}
+
+func (c *Crawler) IsJobActive(jobID string) bool {
+	c.activeJobsMu.Lock()
+	defer c.activeJobsMu.Unlock()
+	_, exists := c.activeJobIDs[jobID]
+	return exists
+}
+
+func (c *Crawler) recoverStaleJobs() {
+	jobs, err := c.store.ListJobs()
+	if err != nil {
+		return
+	}
+	recovered := 0
+	for _, job := range jobs {
+		if job.Status == "running" || job.Status == "queued" {
+			log.Printf("[crawler] recovered stale job %s (%s) from previous server session -> marking as interrupted", job.ID, job.TargetURL)
+			job.Status = "interrupted"
+			job.QueueSize = 0
+			_ = c.store.SaveJob(job)
+			recovered++
+		}
+	}
+	if recovered > 0 {
+		log.Printf("[crawler] cleaned up %d stale jobs from previous server run", recovered)
+	}
 }
 
 func (c *Crawler) ActiveJobsCount() int {

@@ -1241,7 +1241,7 @@ import Layout from '../layouts/Layout.astro';
         const isQueued = job.status === 'queued';
         const isCompleted = job.status === 'completed';
         const isFailed = job.status === 'failed';
-        const isCancelled = job.status === 'cancelled';
+        const isCancelled = job.status === 'cancelled' || job.status === 'interrupted';
         const canStop = isRunning || isQueued;
 
         let badgeStyle = 'bg-blue-500/10 text-blue-600 dark:text-blue-400 border-blue-500/20';
