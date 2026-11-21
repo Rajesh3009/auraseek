@@ -15,19 +15,56 @@ import (
 )
 
 type CrawlRequest struct {
-	TargetURL        string `json:"target_url"`
-	MaxDepth         int    `json:"max_depth"`
-	MaxPages         *int   `json:"max_pages"`
-	UnlimitedPages   bool   `json:"unlimited_pages"`
-	RateLimitMs      int    `json:"rate_limit_ms"`
-	RenderJS         bool   `json:"render_js"`
-	Concurrency      int    `json:"concurrency"`
-	IncludePaths     string `json:"include_paths"`
-	ExcludePaths     string `json:"exclude_paths"`
-	FollowSubdomains bool   `json:"follow_subdomains"`
-	UserAgent        string `json:"user_agent"`
-	TimeoutSeconds   int    `json:"timeout_seconds"`
-	SkipImages       bool   `json:"skip_images"`
+	TargetURL            string `json:"target_url"`
+	MaxDepth             int    `json:"max_depth"`
+	MaxPages             *int   `json:"max_pages"`
+	UnlimitedPages       bool   `json:"unlimited_pages"`
+	RateLimitMs          int    `json:"rate_limit_ms"`
+	RenderJS             bool   `json:"render_js"`
+	Concurrency          int    `json:"concurrency"`
+	IncludePaths         string `json:"include_paths"`
+	ExcludePaths         string `json:"exclude_paths"`
+	FollowSubdomains     bool   `json:"follow_subdomains"`
+	UserAgent            string `json:"user_agent"`
+	TimeoutSeconds       int    `json:"timeout_seconds"`
+	SkipImages           bool   `json:"skip_images"`
+	AutoCrawlDiscovered  bool   `json:"auto_crawl_discovered"`
+	MaxDiscoveredDomains int    `json:"max_discovered_domains"`
+	IsChildDiscovery     bool   `json:"is_child_discovery"`
+}
+
+var ignoredDiscoveryDomains = map[string]bool{
+	"facebook.com":   true,
+	"twitter.com":    true,
+	"x.com":          true,
+	"instagram.com":  true,
+	"youtube.com":    true,
+	"youtu.be":       true,
+	"linkedin.com":   true,
+	"google.com":     true,
+	"apple.com":      true,
+	"tiktok.com":     true,
+	"pinterest.com":  true,
+	"reddit.com":     true,
+	"schema.org":     true,
+	"w3.org":         true,
+	"cloudflare.com": true,
+}
+
+func isIgnoredDiscoveryDomain(domain string) bool {
+	domain = strings.ToLower(strings.TrimSpace(domain))
+	if domain == "" {
+		return true
+	}
+	if ignoredDiscoveryDomains[domain] {
+		return true
+	}
+	for blocked := range ignoredDiscoveryDomains {
+		if strings.HasSuffix(domain, "."+blocked) {
+			return true
+		}
+	}
+	return false
 }
 
 type Crawler struct {
@@ -96,32 +133,43 @@ func (c *Crawler) StartJob(req CrawlRequest) (*storage.CrawlJob, error) {
 	if req.TimeoutSeconds > 60 {
 		req.TimeoutSeconds = 60
 	}
+	if req.MaxDiscoveredDomains <= 0 {
+		req.MaxDiscoveredDomains = 10
+	}
+	if req.MaxDiscoveredDomains > 50 {
+		req.MaxDiscoveredDomains = 50
+	}
 
 	jobID := fmt.Sprintf("job_%d", time.Now().UnixNano())
 	job := &storage.CrawlJob{
-		ID:               jobID,
-		TargetURL:        req.TargetURL,
-		MaxDepth:         req.MaxDepth,
-		MaxPages:         maxPages,
-		RateLimitMs:      req.RateLimitMs,
-		RenderJS:         req.RenderJS,
-		Concurrency:      req.Concurrency,
-		IncludePaths:     strings.TrimSpace(req.IncludePaths),
-		ExcludePaths:     strings.TrimSpace(req.ExcludePaths),
-		FollowSubdomains: req.FollowSubdomains,
-		UserAgent:        strings.TrimSpace(req.UserAgent),
-		TimeoutSeconds:   req.TimeoutSeconds,
-		SkipImages:       req.SkipImages,
-		Status:           "queued",
-		PagesVisited:     0,
-		QueueSize:        1,
-		CreatedAt:        time.Now(),
-		UpdatedAt:        time.Now(),
+		ID:                   jobID,
+		TargetURL:            req.TargetURL,
+		MaxDepth:             req.MaxDepth,
+		MaxPages:             maxPages,
+		RateLimitMs:          req.RateLimitMs,
+		RenderJS:             req.RenderJS,
+		Concurrency:          req.Concurrency,
+		IncludePaths:         strings.TrimSpace(req.IncludePaths),
+		ExcludePaths:         strings.TrimSpace(req.ExcludePaths),
+		FollowSubdomains:     req.FollowSubdomains,
+		UserAgent:            strings.TrimSpace(req.UserAgent),
+		TimeoutSeconds:       req.TimeoutSeconds,
+		SkipImages:           req.SkipImages,
+		AutoCrawlDiscovered:  req.AutoCrawlDiscovered,
+		MaxDiscoveredDomains: req.MaxDiscoveredDomains,
+		Status:               "queued",
+		PagesVisited:         0,
+		QueueSize:            1,
+		CreatedAt:            time.Now(),
+		UpdatedAt:            time.Now(),
 	}
 
 	if err := c.store.SaveJob(job); err != nil {
 		return nil, fmt.Errorf("save job: %w", err)
 	}
+
+	// Update domain status in discovered domains catalog if present
+	_ = c.store.UpdateDiscoveredDomainStatus(parsed.Hostname(), "crawled")
 
 	// Enqueue root item
 	if err := c.store.Enqueue(storage.QueueItem{
@@ -138,12 +186,12 @@ func (c *Crawler) StartJob(req CrawlRequest) (*storage.CrawlJob, error) {
 	c.activeJobIDs[jobID] = cancel
 	c.activeJobsMu.Unlock()
 
-	go c.runJob(jobCtx, jobID)
+	go c.runJob(jobCtx, jobID, req.IsChildDiscovery)
 
 	return job, nil
 }
 
-func (c *Crawler) runJob(ctx context.Context, jobID string) {
+func (c *Crawler) runJob(ctx context.Context, jobID string, isChildDiscovery bool) {
 	defer func() {
 		c.activeJobsMu.Lock()
 		delete(c.activeJobIDs, jobID)
@@ -188,6 +236,12 @@ func (c *Crawler) runJob(ctx context.Context, jobID string) {
 
 	var wg sync.WaitGroup
 	var mu sync.Mutex
+	var spawnedChildMu sync.Mutex
+	spawnedChildCount := 0
+	maxChildDomains := job.MaxDiscoveredDomains
+	if maxChildDomains <= 0 {
+		maxChildDomains = 10
+	}
 	stopSignal := make(chan struct{})
 	var stopOnce sync.Once
 	stop := func() {
@@ -318,9 +372,49 @@ func (c *Crawler) runJob(ctx context.Context, jobID string) {
 				}
 			}
 
-			// Record outbound domain connectivity graph edges
+			// Record outbound domain connectivity graph edges and discovered domains
 			for _, outDomain := range content.OutboundDomains {
 				_ = c.store.RecordEdge(parsedURL.Hostname(), outDomain)
+
+				// Skip noise/social/tracker platforms and current site's own host / subdomains
+				if isIgnoredDiscoveryDomain(outDomain) || strings.EqualFold(outDomain, targetBaseHost) || (job.FollowSubdomains && strings.HasSuffix(strings.ToLower(outDomain), "."+targetBaseHost)) {
+					continue
+				}
+
+				// Record discovered domain in persistent catalog
+				rec, _ := c.store.RecordDiscoveredDomain(outDomain, parsedURL.Hostname(), "uncrawled")
+
+				// If AutoCrawlDiscovered is enabled on this job and not a child cascade, auto-spawn child job
+				if job.AutoCrawlDiscovered && !isChildDiscovery && rec != nil && rec.Status == "uncrawled" {
+					spawnedChildMu.Lock()
+					canSpawn := spawnedChildCount < maxChildDomains
+					if canSpawn {
+						spawnedChildCount++
+					}
+					spawnedChildMu.Unlock()
+
+					if canSpawn {
+						pagesCap := 25
+						childReq := CrawlRequest{
+							TargetURL:            fmt.Sprintf("https://%s", outDomain),
+							MaxDepth:             1,
+							MaxPages:             &pagesCap,
+							RateLimitMs:          job.RateLimitMs,
+							RenderJS:             job.RenderJS,
+							Concurrency:          1,
+							UserAgent:            job.UserAgent,
+							TimeoutSeconds:       job.TimeoutSeconds,
+							SkipImages:           job.SkipImages,
+							AutoCrawlDiscovered:  false,
+							IsChildDiscovery:     true, // Prevent cascading discovery
+						}
+						childJob, err := c.StartJob(childReq)
+						if err == nil && childJob != nil {
+							_ = c.store.UpdateDiscoveredDomainStatus(outDomain, "queued")
+							log.Printf("[crawler] auto-spawned child crawl job %s for discovered domain %s (spawned %d/%d)", childJob.ID, outDomain, spawnedChildCount, maxChildDomains)
+						}
+					}
+				}
 			}
 
 			mu.Lock()

@@ -372,6 +372,36 @@ import Layout from '../layouts/Layout.astro';
                 <span class="text-xs text-zinc-800 dark:text-zinc-200 font-medium">Skip Images (Faster text-only scrape)</span>
               </label>
             </div>
+
+            <!-- Auto-Crawl Discovered Domains Toggle -->
+            <div class="p-3.5 rounded-xl border border-blue-200/80 dark:border-blue-900/40 bg-blue-50/40 dark:bg-blue-950/20 space-y-2.5">
+              <label class="flex items-start gap-2.5 cursor-pointer">
+                <input type="checkbox" id="auto-crawl-discovered" class="size-4 mt-0.5 rounded text-blue-600 focus:ring-blue-500" />
+                <div class="text-left">
+                  <span class="block text-xs font-semibold text-zinc-900 dark:text-zinc-100 flex items-center gap-1.5">
+                    <span>🌐</span>
+                    <span>Auto-crawl Discovered Domains</span>
+                    <span class="px-1.5 py-0.2 rounded text-[9px] font-mono font-bold bg-blue-500/15 text-blue-600 dark:text-blue-400">new</span>
+                  </span>
+                  <span class="block text-[11px] text-zinc-500 dark:text-zinc-400 mt-0.5">
+                    Automatically spawn independent child jobs (depth 1, max 25 pages, non-cascading) for external domains discovered in outbound links.
+                  </span>
+                </div>
+              </label>
+              <div id="max-discovered-container" class="hidden pl-6.5 pt-1">
+                <label for="max-discovered-domains" class="block text-[11px] font-semibold text-zinc-700 dark:text-zinc-300 mb-1">
+                  Max Auto-crawled Domains per Site <span class="text-zinc-400 font-normal">(1 - 50 domains, default 10)</span>
+                </label>
+                <input
+                  type="number"
+                  id="max-discovered-domains"
+                  value="10"
+                  min="1"
+                  max="50"
+                  class="w-36 px-2.5 py-1 text-xs rounded-lg border border-zinc-300 dark:border-zinc-700 bg-white dark:bg-zinc-900 text-zinc-900 dark:text-zinc-100 focus:outline-none focus:ring-2 focus:ring-blue-500/40"
+                />
+              </div>
+            </div>
           </div>
         </div>
 
@@ -436,6 +466,59 @@ import Layout from '../layouts/Layout.astro';
               <td colspan="7" class="text-center py-10 text-zinc-400 dark:text-zinc-500">
                 <div class="size-6 border-2 border-zinc-300 dark:border-zinc-700 border-t-blue-500 rounded-full animate-spin mx-auto mb-2"></div>
                 Loading crawl pipeline...
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- 4. Discovered Domains Catalog Section -->
+    <section class="p-6 rounded-2xl border border-zinc-200/80 dark:border-zinc-800/80 bg-white dark:bg-zinc-900/40 shadow-sm">
+      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-5">
+        <div>
+          <div class="flex items-center gap-2">
+            <h2 class="text-base font-bold text-zinc-900 dark:text-zinc-100 flex items-center gap-2">
+              <span>🌐</span> Discovered External Domains
+            </h2>
+            <span id="discovered-count-badge" class="px-2 py-0.5 rounded-full text-[11px] font-mono font-semibold bg-blue-500/10 text-blue-600 dark:text-blue-400 border border-blue-500/20">
+              0 domains
+            </span>
+          </div>
+          <p class="text-xs text-zinc-500 dark:text-zinc-400 mt-0.5">
+            External domains discovered in outbound links during target crawls. 1-click queue them for indexing or dismiss unwanted targets.
+          </p>
+        </div>
+
+        <div class="flex items-center gap-2 flex-wrap">
+          <button
+            type="button"
+            id="queue-all-uncrawled-btn"
+            class="px-3 py-1.5 rounded-xl bg-blue-600 hover:bg-blue-700 active:bg-blue-800 text-white font-semibold text-xs shadow-xs transition-all cursor-pointer flex items-center gap-1.5"
+            title="Queue all uncrawled discovered domains"
+          >
+            <span>⚡</span>
+            <span>Queue All Uncrawled</span>
+          </button>
+        </div>
+      </div>
+
+      <div class="overflow-x-auto">
+        <table class="w-full text-left border-collapse text-xs">
+          <thead>
+            <tr class="border-b border-zinc-200 dark:border-zinc-800 text-zinc-400 dark:text-zinc-500 uppercase tracking-wider text-[10px]">
+              <th class="py-3 px-3">Discovered Domain</th>
+              <th class="py-3 px-3">Source Site</th>
+              <th class="py-3 px-3">Inbound References</th>
+              <th class="py-3 px-3">Status</th>
+              <th class="py-3 px-3">Last Seen</th>
+              <th class="py-3 px-3 text-right">Actions</th>
+            </tr>
+          </thead>
+          <tbody id="discovered-table-body" class="divide-y divide-zinc-100 dark:divide-zinc-800/60">
+            <tr>
+              <td colspan="6" class="text-center py-8 text-zinc-400 dark:text-zinc-500">
+                No external domains discovered yet.
               </td>
             </tr>
           </tbody>
@@ -715,6 +798,14 @@ import Layout from '../layouts/Layout.astro';
   const userAgentInput = document.getElementById('user-agent') as HTMLInputElement;
   const followSubdomainsInput = document.getElementById('follow-subdomains') as HTMLInputElement;
   const skipImagesInput = document.getElementById('skip-images') as HTMLInputElement;
+  const autoCrawlDiscoveredInput = document.getElementById('auto-crawl-discovered') as HTMLInputElement;
+  const maxDiscoveredDomainsInput = document.getElementById('max-discovered-domains') as HTMLInputElement;
+  const maxDiscoveredContainer = document.getElementById('max-discovered-container') as HTMLDivElement;
+
+  // Discovered Domains table elements
+  const discoveredTableBody = document.getElementById('discovered-table-body') as HTMLTableSectionElement;
+  const discoveredCountBadge = document.getElementById('discovered-count-badge') as HTMLSpanElement;
+  const queueAllUncrawledBtn = document.getElementById('queue-all-uncrawled-btn') as HTMLButtonElement;
 
   // Options controls
   const resetDefaultsBtn = document.getElementById('reset-defaults-btn') as HTMLButtonElement;
@@ -847,7 +938,9 @@ import Layout from '../layouts/Layout.astro';
         exclude_paths: excludePathsInput.value.trim(),
         user_agent: userAgentInput.value.trim(),
         follow_subdomains: followSubdomainsInput.checked,
-        skip_images: skipImagesInput.checked
+        skip_images: skipImagesInput.checked,
+        auto_crawl_discovered: autoCrawlDiscoveredInput.checked,
+        max_discovered_domains: parseInt(maxDiscoveredDomainsInput.value, 10) || 10
       };
       localStorage.setItem(OPTIONS_STORAGE_KEY, JSON.stringify(opts));
 
@@ -892,6 +985,15 @@ import Layout from '../layouts/Layout.astro';
       if (typeof opts.user_agent === 'string') userAgentInput.value = opts.user_agent;
       if (typeof opts.follow_subdomains === 'boolean') followSubdomainsInput.checked = opts.follow_subdomains;
       if (typeof opts.skip_images === 'boolean') skipImagesInput.checked = opts.skip_images;
+      if (typeof opts.auto_crawl_discovered === 'boolean') {
+        autoCrawlDiscoveredInput.checked = opts.auto_crawl_discovered;
+        if (opts.auto_crawl_discovered) {
+          maxDiscoveredContainer?.classList.remove('hidden');
+        }
+      }
+      if (typeof opts.max_discovered_domains === 'number') {
+        maxDiscoveredDomainsInput.value = opts.max_discovered_domains.toString();
+      }
 
       // If user customized advanced options, expand accordion automatically
       const hasCustomAdvanced =
@@ -901,7 +1003,8 @@ import Layout from '../layouts/Layout.astro';
         opts.exclude_paths ||
         opts.user_agent ||
         opts.follow_subdomains ||
-        opts.skip_images;
+        opts.skip_images ||
+        opts.auto_crawl_discovered;
 
       if (hasCustomAdvanced) {
         advancedOptionsContainer?.classList.remove('hidden');
@@ -934,6 +1037,9 @@ import Layout from '../layouts/Layout.astro';
     userAgentInput.value = '';
     followSubdomainsInput.checked = false;
     skipImagesInput.checked = false;
+    autoCrawlDiscoveredInput.checked = false;
+    maxDiscoveredDomainsInput.value = '10';
+    maxDiscoveredContainer?.classList.add('hidden');
 
     advancedOptionsContainer.classList.add('hidden');
     advancedArrow.textContent = '▼';
@@ -944,6 +1050,17 @@ import Layout from '../layouts/Layout.astro';
   }
 
   resetDefaultsBtn?.addEventListener('click', resetToDefaults);
+
+  // Wire auto-crawl toggle listener
+  autoCrawlDiscoveredInput?.addEventListener('change', () => {
+    if (autoCrawlDiscoveredInput.checked) {
+      maxDiscoveredContainer?.classList.remove('hidden');
+    } else {
+      maxDiscoveredContainer?.classList.add('hidden');
+    }
+    saveOptions();
+  });
+  maxDiscoveredDomainsInput?.addEventListener('change', saveOptions);
 
   // Wire auto-save to changes on all inputs
   [
@@ -957,7 +1074,9 @@ import Layout from '../layouts/Layout.astro';
     excludePathsInput,
     userAgentInput,
     followSubdomainsInput,
-    skipImagesInput
+    skipImagesInput,
+    autoCrawlDiscoveredInput,
+    maxDiscoveredDomainsInput
   ].forEach((el) => {
     el?.addEventListener('change', saveOptions);
   });
@@ -1467,7 +1586,9 @@ import Layout from '../layouts/Layout.astro';
       follow_subdomains: followSubdomainsInput.checked,
       user_agent: userAgentInput.value.trim(),
       timeout_seconds: parseInt(timeoutSecondsInput.value, 10) || 15,
-      skip_images: skipImagesInput.checked
+      skip_images: skipImagesInput.checked,
+      auto_crawl_discovered: autoCrawlDiscoveredInput.checked,
+      max_discovered_domains: parseInt(maxDiscoveredDomainsInput.value, 10) || 10
     };
 
     if (activeMode === 'single') {
@@ -1560,7 +1681,8 @@ import Layout from '../layouts/Layout.astro';
 
   refreshBtn.addEventListener('click', () => {
     loadStatus();
-    if (window.showToast) window.showToast('Metrics refreshed', 'info');
+    loadDiscoveredDomains();
+    if (window.showToast) window.showToast('Metrics & domains refreshed', 'info');
   });
 
   stopAllBtn?.addEventListener('click', async () => {
@@ -1582,6 +1704,227 @@ import Layout from '../layouts/Layout.astro';
     }
   });
 
+  // Discovered Domains Logic
+  let discoveredDomainsCache: any[] = [];
+
+  async function loadDiscoveredDomains() {
+    try {
+      const res = await fetch('/api/domains/discovered');
+      if (!res.ok) return;
+      const data = await res.json();
+      discoveredDomainsCache = data.domains || [];
+
+      if (discoveredCountBadge) {
+        discoveredCountBadge.textContent = `${discoveredDomainsCache.length} domain${discoveredDomainsCache.length === 1 ? '' : 's'}`;
+      }
+
+      if (discoveredDomainsCache.length === 0) {
+        discoveredTableBody.innerHTML = `
+          <tr>
+            <td colspan="6" class="text-center py-8 text-zinc-400 dark:text-zinc-500">
+              <div class="text-xl mb-1">🌐</div>
+              No external domains discovered yet. Crawl websites with outbound links to populate.
+            </td>
+          </tr>
+        `;
+        return;
+      }
+
+      discoveredTableBody.innerHTML = discoveredDomainsCache.map((d: any) => {
+        const isUncrawled = d.status === 'uncrawled';
+        const isQueued = d.status === 'queued';
+        const isCrawled = d.status === 'crawled';
+        const isDismissed = d.status === 'dismissed';
+
+        let badgeStyle = 'bg-amber-500/10 text-amber-600 dark:text-amber-400 border-amber-500/20';
+        let statusIcon = '<span class="size-1.5 rounded-full bg-amber-500 inline-block mr-1"></span>';
+
+        if (isCrawled) {
+          badgeStyle = 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border-emerald-500/20';
+          statusIcon = '<span class="text-emerald-500 mr-1 font-bold">✓</span>';
+        } else if (isQueued) {
+          badgeStyle = 'bg-blue-500/10 text-blue-600 dark:text-blue-400 border-blue-500/20';
+          statusIcon = '<span class="size-1.5 rounded-full bg-blue-500 animate-ping inline-block mr-1"></span>';
+        } else if (isDismissed) {
+          badgeStyle = 'bg-zinc-500/10 text-zinc-500 dark:text-zinc-400 border-zinc-500/20';
+          statusIcon = '<span class="mr-1">✕</span>';
+        }
+
+        const lastSeen = d.last_seen_at ? new Date(d.last_seen_at).toLocaleTimeString() : '-';
+
+        return `
+          <tr class="hover:bg-zinc-50 dark:hover:bg-zinc-800/40 transition-colors">
+            <!-- Domain -->
+            <td class="py-3 px-3">
+              <div class="flex items-center gap-1.5 font-medium text-zinc-900 dark:text-zinc-100">
+                <span class="font-mono text-xs">${d.domain}</span>
+                <a href="https://${d.domain}" target="_blank" rel="noopener noreferrer" class="text-zinc-400 hover:text-blue-500 text-[10px]" title="Visit domain in new tab">
+                  ↗
+                </a>
+              </div>
+            </td>
+
+            <!-- Source Domain -->
+            <td class="py-3 px-3 text-zinc-600 dark:text-zinc-400 font-mono text-[11px]">
+              ${d.source_domain || '-'}
+            </td>
+
+            <!-- Inbound Links -->
+            <td class="py-3 px-3">
+              <span class="inline-flex items-center px-2 py-0.5 rounded-md text-[10px] font-mono font-medium bg-zinc-100 dark:bg-zinc-800 text-zinc-700 dark:text-zinc-300">
+                🔗 ${d.inbound_count || 1} refs
+              </span>
+            </td>
+
+            <!-- Status -->
+            <td class="py-3 px-3 whitespace-nowrap">
+              <span class="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-semibold uppercase tracking-wider border ${badgeStyle}">
+                ${statusIcon}
+                ${d.status}
+              </span>
+            </td>
+
+            <!-- Last Seen -->
+            <td class="py-3 px-3 text-zinc-400 dark:text-zinc-500 whitespace-nowrap text-[11px] font-mono">
+              ${lastSeen}
+            </td>
+
+            <!-- Actions -->
+            <td class="py-3 px-3 text-right whitespace-nowrap">
+              <div class="inline-flex items-center gap-1.5 justify-end">
+                ${(isUncrawled || isDismissed) ? `
+                  <button
+                    type="button"
+                    class="crawl-domain-btn inline-flex items-center gap-1 px-2.5 py-1 text-[11px] font-semibold rounded-lg border border-blue-200 dark:border-blue-900/40 bg-blue-50 dark:bg-blue-950/30 text-blue-600 dark:text-blue-400 hover:bg-blue-100 dark:hover:bg-blue-900/60 transition-all cursor-pointer shadow-xs"
+                    data-domain="${d.domain}"
+                    title="Queue crawl for ${d.domain}"
+                  >
+                    <span>+</span>
+                    <span>Crawl Domain</span>
+                  </button>
+                ` : ''}
+
+                ${isUncrawled ? `
+                  <button
+                    type="button"
+                    class="dismiss-domain-btn inline-flex items-center gap-1 px-2 py-1 text-[11px] font-medium rounded-lg border border-zinc-200 dark:border-zinc-700 bg-white dark:bg-zinc-800 text-zinc-500 hover:text-zinc-800 dark:hover:text-zinc-200 hover:bg-zinc-100 dark:hover:bg-zinc-700 transition-all cursor-pointer shadow-xs"
+                    data-domain="${d.domain}"
+                    title="Dismiss / ignore this domain"
+                  >
+                    <span>✕</span>
+                  </button>
+                ` : ''}
+
+                ${isCrawled ? `
+                  <button
+                    type="button"
+                    class="crawl-domain-btn inline-flex items-center gap-1 px-2.5 py-1 text-[11px] font-medium rounded-lg border border-zinc-200 dark:border-zinc-700 bg-white dark:bg-zinc-800 text-zinc-600 dark:text-zinc-300 hover:text-blue-600 hover:border-blue-500 transition-all cursor-pointer shadow-xs"
+                    data-domain="${d.domain}"
+                    title="Recrawl ${d.domain}"
+                  >
+                    <span>↻</span>
+                    <span>Recrawl</span>
+                  </button>
+                ` : ''}
+              </div>
+            </td>
+          </tr>
+        `;
+      }).join('');
+
+      // Wire individual crawl-domain-btn
+      document.querySelectorAll('.crawl-domain-btn').forEach((btn) => {
+        btn.addEventListener('click', async (e) => {
+          e.stopPropagation();
+          const targetBtn = btn as HTMLButtonElement;
+          const domain = targetBtn.getAttribute('data-domain');
+          if (!domain) return;
+
+          targetBtn.disabled = true;
+          targetBtn.textContent = 'Queueing...';
+
+          try {
+            const res = await fetch('/api/domains/queue', {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({ domain: domain })
+            });
+            const data = await res.json();
+            if (res.ok) {
+              if (window.showToast) window.showToast(`Crawl queued for ${domain}!`, 'success');
+              loadDiscoveredDomains();
+              loadStatus();
+            } else {
+              if (window.showToast) window.showToast(data.error || 'Failed to queue domain', 'error');
+            }
+          } catch (err: any) {
+            if (window.showToast) window.showToast(`Network error: ${err.message}`, 'error');
+          } finally {
+            targetBtn.disabled = false;
+          }
+        });
+      });
+
+      // Wire dismiss-domain-btn
+      document.querySelectorAll('.dismiss-domain-btn').forEach((btn) => {
+        btn.addEventListener('click', async (e) => {
+          e.stopPropagation();
+          const domain = btn.getAttribute('data-domain');
+          if (!domain) return;
+
+          try {
+            const res = await fetch('/api/domains/dismiss', {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({ domain: domain })
+            });
+            if (res.ok) {
+              if (window.showToast) window.showToast(`Dismissed ${domain}`, 'info');
+              loadDiscoveredDomains();
+            }
+          } catch (_) {}
+        });
+      });
+    } catch (err) {
+      console.error('Failed to load discovered domains:', err);
+    }
+  }
+
+  // Wire Queue All Uncrawled button
+  queueAllUncrawledBtn?.addEventListener('click', async () => {
+    const uncrawled = discoveredDomainsCache.filter((d: any) => d.status === 'uncrawled').map((d: any) => d.domain);
+    if (uncrawled.length === 0) {
+      if (window.showToast) window.showToast('No uncrawled domains available to queue', 'info');
+      return;
+    }
+
+    if (!confirm(`Queue all ${uncrawled.length} uncrawled domains for indexing?`)) return;
+
+    queueAllUncrawledBtn.disabled = true;
+    queueAllUncrawledBtn.innerHTML = '<span class="size-2 border border-white border-t-transparent rounded-full animate-spin"></span> Queueing...';
+
+    try {
+      const res = await fetch('/api/domains/queue', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ domains: uncrawled })
+      });
+      const data = await res.json();
+      if (res.ok) {
+        if (window.showToast) window.showToast(`Queued ${data.queued ?? uncrawled.length} discovered domains!`, 'success');
+        loadDiscoveredDomains();
+        loadStatus();
+      } else {
+        if (window.showToast) window.showToast(data.error || 'Failed to queue domains', 'error');
+      }
+    } catch (err: any) {
+      if (window.showToast) window.showToast(`Network error: ${err.message}`, 'error');
+    } finally {
+      queueAllUncrawledBtn.disabled = false;
+      queueAllUncrawledBtn.innerHTML = '<span>⚡</span> <span>Queue All Uncrawled</span>';
+    }
+  });
+
   // Query param auto-fill
   const urlParam = new URLSearchParams(window.location.search).get('url');
   if (urlParam) {
@@ -1592,5 +1935,9 @@ import Layout from '../layouts/Layout.astro';
   // Initial load: saved options, status & periodic poll
   loadSavedOptions();
   loadStatus();
-  setInterval(loadStatus, 3000);
+  loadDiscoveredDomains();
+  setInterval(() => {
+    loadStatus();
+    loadDiscoveredDomains();
+  }, 3000);
 </script>

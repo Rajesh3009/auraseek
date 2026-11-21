@@ -63,3 +63,7 @@ _Avoid_: Site bubble, host circle, point
 **Link Edge**:
 A directed hyperlink connection between a source domain and target domain with reference frequency weight.
 _Avoid_: Line, connection pointer, link arrow
+
+**Discovered Domain**:
+An external domain identified from outbound links during target site crawling, recorded for review, connectivity tracking, or autonomous child crawl queueing.
+_Avoid_: Found site, external link target, foreign url

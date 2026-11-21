@@ -35,6 +35,9 @@ func (s *Server) RegisterRoutes(mux *http.ServeMux) {
 	mux.HandleFunc("GET /api/stats", s.handleStats)
 	mux.HandleFunc("GET /api/graph", s.handleGraph)
 	mux.HandleFunc("GET /api/recent", s.handleRecent)
+	mux.HandleFunc("GET /api/domains/discovered", s.handleDiscoveredDomains)
+	mux.HandleFunc("POST /api/domains/queue", s.handleQueueDiscoveredDomain)
+	mux.HandleFunc("POST /api/domains/dismiss", s.handleDismissDiscoveredDomain)
 }
 
 func (s *Server) handleSearch(w http.ResponseWriter, r *http.Request) {
@@ -77,19 +80,21 @@ func (s *Server) handleStartCrawl(w http.ResponseWriter, r *http.Request) {
 }
 
 type BatchCrawlRequest struct {
-	TargetURLs       []string `json:"target_urls"`
-	MaxDepth         int      `json:"max_depth"`
-	MaxPages         *int     `json:"max_pages"`
-	UnlimitedPages   bool     `json:"unlimited_pages"`
-	RateLimitMs      int      `json:"rate_limit_ms"`
-	RenderJS         bool     `json:"render_js"`
-	Concurrency      int      `json:"concurrency"`
-	IncludePaths     string   `json:"include_paths"`
-	ExcludePaths     string   `json:"exclude_paths"`
-	FollowSubdomains bool     `json:"follow_subdomains"`
-	UserAgent        string   `json:"user_agent"`
-	TimeoutSeconds   int      `json:"timeout_seconds"`
-	SkipImages       bool     `json:"skip_images"`
+	TargetURLs           []string `json:"target_urls"`
+	MaxDepth             int      `json:"max_depth"`
+	MaxPages             *int     `json:"max_pages"`
+	UnlimitedPages       bool     `json:"unlimited_pages"`
+	RateLimitMs          int      `json:"rate_limit_ms"`
+	RenderJS             bool     `json:"render_js"`
+	Concurrency          int      `json:"concurrency"`
+	IncludePaths         string   `json:"include_paths"`
+	ExcludePaths         string   `json:"exclude_paths"`
+	FollowSubdomains     bool     `json:"follow_subdomains"`
+	UserAgent            string   `json:"user_agent"`
+	TimeoutSeconds       int      `json:"timeout_seconds"`
+	SkipImages           bool     `json:"skip_images"`
+	AutoCrawlDiscovered  bool     `json:"auto_crawl_discovered"`
+	MaxDiscoveredDomains int      `json:"max_discovered_domains"`
 }
 
 func (s *Server) handleStartCrawlBatch(w http.ResponseWriter, r *http.Request) {
@@ -113,19 +118,21 @@ func (s *Server) handleStartCrawlBatch(w http.ResponseWriter, r *http.Request) {
 			continue
 		}
 		req := crawler.CrawlRequest{
-			TargetURL:        target,
-			MaxDepth:         batchReq.MaxDepth,
-			MaxPages:         batchReq.MaxPages,
-			UnlimitedPages:   batchReq.UnlimitedPages,
-			RateLimitMs:      batchReq.RateLimitMs,
-			RenderJS:         batchReq.RenderJS,
-			Concurrency:      batchReq.Concurrency,
-			IncludePaths:     batchReq.IncludePaths,
-			ExcludePaths:     batchReq.ExcludePaths,
-			FollowSubdomains: batchReq.FollowSubdomains,
-			UserAgent:        batchReq.UserAgent,
-			TimeoutSeconds:   batchReq.TimeoutSeconds,
-			SkipImages:       batchReq.SkipImages,
+			TargetURL:            target,
+			MaxDepth:             batchReq.MaxDepth,
+			MaxPages:             batchReq.MaxPages,
+			UnlimitedPages:       batchReq.UnlimitedPages,
+			RateLimitMs:          batchReq.RateLimitMs,
+			RenderJS:             batchReq.RenderJS,
+			Concurrency:          batchReq.Concurrency,
+			IncludePaths:         batchReq.IncludePaths,
+			ExcludePaths:         batchReq.ExcludePaths,
+			FollowSubdomains:     batchReq.FollowSubdomains,
+			UserAgent:            batchReq.UserAgent,
+			TimeoutSeconds:       batchReq.TimeoutSeconds,
+			SkipImages:           batchReq.SkipImages,
+			AutoCrawlDiscovered:  batchReq.AutoCrawlDiscovered,
+			MaxDiscoveredDomains: batchReq.MaxDiscoveredDomains,
 		}
 		job, err := s.crawler.StartJob(req)
 		if err != nil {
@@ -277,6 +284,120 @@ func (s *Server) handleRecent(w http.ResponseWriter, r *http.Request) {
 	writeJSON(w, http.StatusOK, map[string]any{
 		"pages":  pages,
 		"images": images,
+	})
+}
+
+func (s *Server) handleDiscoveredDomains(w http.ResponseWriter, r *http.Request) {
+	domains, err := s.store.ListDiscoveredDomains()
+	if err != nil {
+		writeJSON(w, http.StatusInternalServerError, map[string]string{"error": err.Error()})
+		return
+	}
+	writeJSON(w, http.StatusOK, map[string]any{
+		"domains": domains,
+		"count":   len(domains),
+	})
+}
+
+type QueueDiscoveredRequest struct {
+	Domain      string   `json:"domain"`
+	Domains     []string `json:"domains"`
+	MaxDepth    int      `json:"max_depth"`
+	MaxPages    *int     `json:"max_pages"`
+	Concurrency int      `json:"concurrency"`
+	RenderJS    bool     `json:"render_js"`
+}
+
+func (s *Server) handleQueueDiscoveredDomain(w http.ResponseWriter, r *http.Request) {
+	var req QueueDiscoveredRequest
+	if r.Body != nil {
+		_ = json.NewDecoder(r.Body).Decode(&req)
+	}
+
+	targets := req.Domains
+	if len(targets) == 0 && req.Domain != "" {
+		targets = append(targets, req.Domain)
+	}
+	if len(targets) == 0 {
+		if d := r.URL.Query().Get("domain"); d != "" {
+			targets = append(targets, d)
+		}
+	}
+
+	if len(targets) == 0 {
+		writeJSON(w, http.StatusBadRequest, map[string]string{"error": "domain or domains parameter required"})
+		return
+	}
+
+	depth := req.MaxDepth
+	if depth <= 0 {
+		depth = 2
+	}
+	pages := 50
+	if req.MaxPages != nil && *req.MaxPages > 0 {
+		pages = *req.MaxPages
+	}
+
+	var jobs []*storage.CrawlJob
+	var errs []string
+
+	for _, d := range targets {
+		domain := strings.TrimSpace(d)
+		if domain == "" {
+			continue
+		}
+		targetURL := domain
+		if !strings.HasPrefix(strings.ToLower(targetURL), "http://") && !strings.HasPrefix(strings.ToLower(targetURL), "https://") {
+			targetURL = "https://" + targetURL
+		}
+
+		crawlReq := crawler.CrawlRequest{
+			TargetURL:   targetURL,
+			MaxDepth:    depth,
+			MaxPages:    &pages,
+			Concurrency: req.Concurrency,
+			RenderJS:    req.RenderJS,
+		}
+		job, err := s.crawler.StartJob(crawlReq)
+		if err != nil {
+			errs = append(errs, fmt.Sprintf("%s: %s", domain, err.Error()))
+		} else {
+			jobs = append(jobs, job)
+			_ = s.store.UpdateDiscoveredDomainStatus(domain, "queued")
+		}
+	}
+
+	writeJSON(w, http.StatusAccepted, map[string]any{
+		"queued": len(jobs),
+		"jobs":   jobs,
+		"errors": errs,
+	})
+}
+
+func (s *Server) handleDismissDiscoveredDomain(w http.ResponseWriter, r *http.Request) {
+	domain := r.URL.Query().Get("domain")
+	if domain == "" && r.Body != nil {
+		var req struct {
+			Domain string `json:"domain"`
+		}
+		_ = json.NewDecoder(r.Body).Decode(&req)
+		domain = req.Domain
+	}
+
+	domain = strings.TrimSpace(domain)
+	if domain == "" {
+		writeJSON(w, http.StatusBadRequest, map[string]string{"error": "domain is required"})
+		return
+	}
+
+	if err := s.store.DismissDiscoveredDomain(domain); err != nil {
+		writeJSON(w, http.StatusInternalServerError, map[string]string{"error": err.Error()})
+		return
+	}
+
+	writeJSON(w, http.StatusOK, map[string]any{
+		"dismissed": true,
+		"domain":    domain,
 	})
 }
 

@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"net/url"
+	"sort"
 	"strconv"
 	"strings"
 	"time"
@@ -13,11 +14,21 @@ import (
 )
 
 var (
-	bucketJobs    = []byte("crawl_jobs")
-	bucketVisited = []byte("visited_urls")
-	bucketQueue   = []byte("crawl_queue")
-	bucketEdges   = []byte("site_edges")
+	bucketJobs       = []byte("crawl_jobs")
+	bucketVisited    = []byte("visited_urls")
+	bucketQueue      = []byte("crawl_queue")
+	bucketEdges      = []byte("site_edges")
+	bucketDiscovered = []byte("discovered_domains")
 )
+
+type DiscoveredDomain struct {
+	Domain       string    `json:"domain"`
+	SourceDomain string    `json:"source_domain"`
+	InboundCount int       `json:"inbound_count"`
+	Status       string    `json:"status"` // "uncrawled", "queued", "crawled", "dismissed"
+	FirstSeenAt  time.Time `json:"first_seen_at"`
+	LastSeenAt   time.Time `json:"last_seen_at"`
+}
 
 type GraphNode struct {
 	ID        string `json:"id"`
@@ -51,8 +62,10 @@ type CrawlJob struct {
 	FollowSubdomains bool      `json:"follow_subdomains"`
 	UserAgent        string    `json:"user_agent,omitempty"`
 	TimeoutSeconds   int       `json:"timeout_seconds"`
-	SkipImages       bool      `json:"skip_images"`
-	Status           string    `json:"status"` // "queued", "running", "completed", "failed"
+	SkipImages           bool      `json:"skip_images"`
+	AutoCrawlDiscovered  bool      `json:"auto_crawl_discovered"`
+	MaxDiscoveredDomains int       `json:"max_discovered_domains,omitempty"`
+	Status               string    `json:"status"` // "queued", "running", "completed", "failed", "cancelled", "interrupted"
 	PagesVisited     int       `json:"pages_visited"`
 	QueueSize        int       `json:"queue_size"`
 	ErrorMessage     string    `json:"error_message,omitempty"`
@@ -77,7 +90,7 @@ func Open(dbPath string) (*Store, error) {
 	}
 
 	err = db.Update(func(tx *bolt.Tx) error {
-		for _, b := range [][]byte{bucketJobs, bucketVisited, bucketQueue, bucketEdges} {
+		for _, b := range [][]byte{bucketJobs, bucketVisited, bucketQueue, bucketEdges, bucketDiscovered} {
 			if _, err := tx.CreateBucketIfNotExists(b); err != nil {
 				return fmt.Errorf("create bucket %s: %w", string(b), err)
 			}
@@ -316,4 +329,113 @@ func (s *Store) GetGraph() (*GraphData, error) {
 		Nodes: nodes,
 		Edges: edges,
 	}, nil
+}
+
+func (s *Store) RecordDiscoveredDomain(domain, sourceDomain string, defaultStatus string) (*DiscoveredDomain, error) {
+	domain = strings.ToLower(strings.TrimSpace(domain))
+	sourceDomain = strings.ToLower(strings.TrimSpace(sourceDomain))
+	if domain == "" {
+		return nil, nil
+	}
+
+	var result *DiscoveredDomain
+	err := s.db.Update(func(tx *bolt.Tx) error {
+		b := tx.Bucket(bucketDiscovered)
+		if b == nil {
+			return nil
+		}
+
+		key := []byte(domain)
+		data := b.Get(key)
+		if data != nil {
+			var d DiscoveredDomain
+			if err := json.Unmarshal(data, &d); err == nil {
+				d.InboundCount++
+				d.LastSeenAt = time.Now()
+				if defaultStatus != "" && d.Status == "uncrawled" {
+					d.Status = defaultStatus
+				}
+				buf, _ := json.Marshal(d)
+				result = &d
+				return b.Put(key, buf)
+			}
+		}
+
+		if defaultStatus == "" {
+			defaultStatus = "uncrawled"
+		}
+
+		d := DiscoveredDomain{
+			Domain:       domain,
+			SourceDomain: sourceDomain,
+			InboundCount: 1,
+			Status:       defaultStatus,
+			FirstSeenAt:  time.Now(),
+			LastSeenAt:   time.Now(),
+		}
+		buf, err := json.Marshal(d)
+		if err != nil {
+			return err
+		}
+		result = &d
+		return b.Put(key, buf)
+	})
+	return result, err
+}
+
+func (s *Store) ListDiscoveredDomains() ([]DiscoveredDomain, error) {
+	var list []DiscoveredDomain
+	err := s.db.View(func(tx *bolt.Tx) error {
+		b := tx.Bucket(bucketDiscovered)
+		if b == nil {
+			return nil
+		}
+		return b.ForEach(func(k, v []byte) error {
+			var d DiscoveredDomain
+			if err := json.Unmarshal(v, &d); err == nil {
+				list = append(list, d)
+			}
+			return nil
+		})
+	})
+	if err != nil {
+		return nil, err
+	}
+	sort.Slice(list, func(i, j int) bool {
+		if list[i].InboundCount != list[j].InboundCount {
+			return list[i].InboundCount > list[j].InboundCount
+		}
+		return list[i].LastSeenAt.After(list[j].LastSeenAt)
+	})
+	return list, nil
+}
+
+func (s *Store) UpdateDiscoveredDomainStatus(domain string, status string) error {
+	domain = strings.ToLower(strings.TrimSpace(domain))
+	return s.db.Update(func(tx *bolt.Tx) error {
+		b := tx.Bucket(bucketDiscovered)
+		if b == nil {
+			return nil
+		}
+		key := []byte(domain)
+		data := b.Get(key)
+		if data == nil {
+			return nil
+		}
+		var d DiscoveredDomain
+		if err := json.Unmarshal(data, &d); err != nil {
+			return err
+		}
+		d.Status = status
+		d.LastSeenAt = time.Now()
+		buf, err := json.Marshal(d)
+		if err != nil {
+			return err
+		}
+		return b.Put(key, buf)
+	})
+}
+
+func (s *Store) DismissDiscoveredDomain(domain string) error {
+	return s.UpdateDiscoveredDomainStatus(domain, "dismissed")
 }
