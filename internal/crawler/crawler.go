@@ -17,7 +17,8 @@ import (
 type CrawlRequest struct {
 	TargetURL        string `json:"target_url"`
 	MaxDepth         int    `json:"max_depth"`
-	MaxPages         int    `json:"max_pages"`
+	MaxPages         *int   `json:"max_pages"`
+	UnlimitedPages   bool   `json:"unlimited_pages"`
 	RateLimitMs      int    `json:"rate_limit_ms"`
 	RenderJS         bool   `json:"render_js"`
 	Concurrency      int    `json:"concurrency"`
@@ -68,8 +69,15 @@ func (c *Crawler) StartJob(req CrawlRequest) (*storage.CrawlJob, error) {
 	if req.MaxDepth <= 0 {
 		req.MaxDepth = 2
 	}
-	if req.MaxPages <= 0 {
-		req.MaxPages = 50
+	maxPages := 50
+	if req.UnlimitedPages {
+		maxPages = 0 // 0 indicates unlimited pages
+	} else if req.MaxPages != nil {
+		if *req.MaxPages <= 0 {
+			maxPages = 0 // 0 indicates unlimited pages
+		} else {
+			maxPages = *req.MaxPages
+		}
 	}
 	if req.RateLimitMs <= 0 {
 		req.RateLimitMs = 500
@@ -92,7 +100,7 @@ func (c *Crawler) StartJob(req CrawlRequest) (*storage.CrawlJob, error) {
 		ID:               jobID,
 		TargetURL:        req.TargetURL,
 		MaxDepth:         req.MaxDepth,
-		MaxPages:         req.MaxPages,
+		MaxPages:         maxPages,
 		RateLimitMs:      req.RateLimitMs,
 		RenderJS:         req.RenderJS,
 		Concurrency:      req.Concurrency,
@@ -198,7 +206,7 @@ func (c *Crawler) runJob(ctx context.Context, jobID string) {
 			}
 
 			mu.Lock()
-			if job.PagesVisited >= job.MaxPages {
+			if job.MaxPages > 0 && job.PagesVisited >= job.MaxPages {
 				mu.Unlock()
 				stop()
 				return
@@ -315,7 +323,11 @@ func (c *Crawler) runJob(ctx context.Context, jobID string) {
 
 			mu.Lock()
 			job.PagesVisited++
-			log.Printf("[crawler] [%d/%d] indexed: %s (%s)", job.PagesVisited, job.MaxPages, content.Title, content.URL)
+			if job.MaxPages > 0 {
+				log.Printf("[crawler] [%d/%d] indexed: %s (%s)", job.PagesVisited, job.MaxPages, content.Title, content.URL)
+			} else {
+				log.Printf("[crawler] [%d/∞] indexed: %s (%s)", job.PagesVisited, content.Title, content.URL)
+			}
 
 			// Discover and enqueue internal / subdomain links
 			if item.Depth < job.MaxDepth {
@@ -432,4 +444,31 @@ func (c *Crawler) ActiveJobsCount() int {
 	c.activeJobsMu.Lock()
 	defer c.activeJobsMu.Unlock()
 	return len(c.activeJobIDs)
+}
+
+func (c *Crawler) StopJob(jobID string) bool {
+	c.activeJobsMu.Lock()
+	cancel, exists := c.activeJobIDs[jobID]
+	c.activeJobsMu.Unlock()
+	if exists && cancel != nil {
+		cancel()
+		return true
+	}
+	return false
+}
+
+func (c *Crawler) StopAllJobs() int {
+	c.activeJobsMu.Lock()
+	cancels := make([]context.CancelFunc, 0, len(c.activeJobIDs))
+	for _, cancel := range c.activeJobIDs {
+		cancels = append(cancels, cancel)
+	}
+	c.activeJobsMu.Unlock()
+
+	for _, cancel := range cancels {
+		if cancel != nil {
+			cancel()
+		}
+	}
+	return len(cancels)
 }

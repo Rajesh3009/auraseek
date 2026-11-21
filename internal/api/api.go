@@ -2,6 +2,7 @@ package api
 
 import (
 	"encoding/json"
+	"fmt"
 	"net/http"
 	"strconv"
 	"strings"
@@ -28,6 +29,8 @@ func NewServer(idx *indexer.Indexer, crw *crawler.Crawler, st *storage.Store) *S
 func (s *Server) RegisterRoutes(mux *http.ServeMux) {
 	mux.HandleFunc("GET /api/search", s.handleSearch)
 	mux.HandleFunc("POST /api/crawl", s.handleStartCrawl)
+	mux.HandleFunc("POST /api/crawl/batch", s.handleStartCrawlBatch)
+	mux.HandleFunc("POST /api/crawl/stop", s.handleStopCrawl)
 	mux.HandleFunc("GET /api/crawl/status", s.handleCrawlStatus)
 	mux.HandleFunc("GET /api/stats", s.handleStats)
 	mux.HandleFunc("GET /api/graph", s.handleGraph)
@@ -71,6 +74,130 @@ func (s *Server) handleStartCrawl(w http.ResponseWriter, r *http.Request) {
 	}
 
 	writeJSON(w, http.StatusAccepted, job)
+}
+
+type BatchCrawlRequest struct {
+	TargetURLs       []string `json:"target_urls"`
+	MaxDepth         int      `json:"max_depth"`
+	MaxPages         *int     `json:"max_pages"`
+	UnlimitedPages   bool     `json:"unlimited_pages"`
+	RateLimitMs      int      `json:"rate_limit_ms"`
+	RenderJS         bool     `json:"render_js"`
+	Concurrency      int      `json:"concurrency"`
+	IncludePaths     string   `json:"include_paths"`
+	ExcludePaths     string   `json:"exclude_paths"`
+	FollowSubdomains bool     `json:"follow_subdomains"`
+	UserAgent        string   `json:"user_agent"`
+	TimeoutSeconds   int      `json:"timeout_seconds"`
+	SkipImages       bool     `json:"skip_images"`
+}
+
+func (s *Server) handleStartCrawlBatch(w http.ResponseWriter, r *http.Request) {
+	var batchReq BatchCrawlRequest
+	if err := json.NewDecoder(r.Body).Decode(&batchReq); err != nil {
+		writeJSON(w, http.StatusBadRequest, map[string]string{"error": "invalid request body"})
+		return
+	}
+
+	if len(batchReq.TargetURLs) == 0 {
+		writeJSON(w, http.StatusBadRequest, map[string]string{"error": "target_urls cannot be empty"})
+		return
+	}
+
+	var jobs []*storage.CrawlJob
+	var errs []string
+
+	for _, rawURL := range batchReq.TargetURLs {
+		target := strings.TrimSpace(rawURL)
+		if target == "" {
+			continue
+		}
+		req := crawler.CrawlRequest{
+			TargetURL:        target,
+			MaxDepth:         batchReq.MaxDepth,
+			MaxPages:         batchReq.MaxPages,
+			UnlimitedPages:   batchReq.UnlimitedPages,
+			RateLimitMs:      batchReq.RateLimitMs,
+			RenderJS:         batchReq.RenderJS,
+			Concurrency:      batchReq.Concurrency,
+			IncludePaths:     batchReq.IncludePaths,
+			ExcludePaths:     batchReq.ExcludePaths,
+			FollowSubdomains: batchReq.FollowSubdomains,
+			UserAgent:        batchReq.UserAgent,
+			TimeoutSeconds:   batchReq.TimeoutSeconds,
+			SkipImages:       batchReq.SkipImages,
+		}
+		job, err := s.crawler.StartJob(req)
+		if err != nil {
+			errs = append(errs, fmt.Sprintf("%s: %s", target, err.Error()))
+		} else {
+			jobs = append(jobs, job)
+		}
+	}
+
+	if len(jobs) == 0 && len(errs) > 0 {
+		writeJSON(w, http.StatusBadRequest, map[string]any{
+			"error":  "failed to queue any target URLs",
+			"errors": errs,
+		})
+		return
+	}
+
+	writeJSON(w, http.StatusAccepted, map[string]any{
+		"queued": len(jobs),
+		"jobs":   jobs,
+		"errors": errs,
+	})
+}
+
+func (s *Server) handleStopCrawl(w http.ResponseWriter, r *http.Request) {
+	jobID := r.URL.Query().Get("id")
+	if jobID == "" {
+		jobID = r.URL.Query().Get("job_id")
+	}
+
+	if jobID == "" && r.Body != nil {
+		var req struct {
+			JobID string `json:"job_id"`
+		}
+		_ = json.NewDecoder(r.Body).Decode(&req)
+		jobID = req.JobID
+	}
+
+	jobID = strings.TrimSpace(jobID)
+
+	// If jobID is "all", stop all active jobs
+	if strings.EqualFold(jobID, "all") {
+		stoppedCount := s.crawler.StopAllJobs()
+		writeJSON(w, http.StatusOK, map[string]any{
+			"stopped":       true,
+			"stopped_count": stoppedCount,
+			"message":       fmt.Sprintf("Stopped %d active crawler jobs", stoppedCount),
+		})
+		return
+	}
+
+	if jobID == "" {
+		writeJSON(w, http.StatusBadRequest, map[string]string{"error": "job_id is required"})
+		return
+	}
+
+	stopped := s.crawler.StopJob(jobID)
+	if !stopped {
+		// Job might be in queued state or already stopped in memory; ensure store reflects cancellation
+		job, err := s.store.GetJob(jobID)
+		if err == nil && job != nil && (job.Status == "running" || job.Status == "queued") {
+			job.Status = "cancelled"
+			job.QueueSize = 0
+			_ = s.store.SaveJob(job)
+			writeJSON(w, http.StatusOK, map[string]any{"stopped": true, "job_id": jobID, "status": "cancelled"})
+			return
+		}
+		writeJSON(w, http.StatusOK, map[string]any{"stopped": false, "message": "job was not actively running or already completed"})
+		return
+	}
+
+	writeJSON(w, http.StatusOK, map[string]any{"stopped": true, "job_id": jobID, "status": "cancelled"})
 }
 
 func (s *Server) handleCrawlStatus(w http.ResponseWriter, r *http.Request) {

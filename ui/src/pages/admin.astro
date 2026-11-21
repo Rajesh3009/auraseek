@@ -109,7 +109,7 @@ import Layout from '../layouts/Layout.astro';
           </p>
         </div>
 
-        <!-- Quick Presets -->
+        <!-- Quick Presets & Options Controls -->
         <div class="flex items-center gap-1.5 flex-wrap">
           <span class="text-[11px] text-zinc-400 dark:text-zinc-500 mr-1">Presets:</span>
           <button
@@ -133,22 +133,77 @@ import Layout from '../layouts/Layout.astro';
           >
             ✨ SPA (Chrome)
           </button>
+
+          <span class="text-zinc-300 dark:text-zinc-700 mx-0.5">|</span>
+
+          <button
+            type="button"
+            id="reset-defaults-btn"
+            class="px-2.5 py-1 rounded-lg border border-zinc-200 dark:border-zinc-800 bg-zinc-50 dark:bg-zinc-900 text-zinc-500 dark:text-zinc-400 hover:text-rose-600 dark:hover:text-rose-400 hover:border-rose-300 dark:hover:border-rose-800 text-[11px] font-medium transition-colors cursor-pointer flex items-center gap-1"
+            title="Clear all inputs and reset to default options"
+          >
+            <span>↺</span>
+            <span>Reset to Defaults</span>
+          </button>
+
+          <span id="saved-indicator" class="hidden items-center gap-1 text-[11px] text-emerald-600 dark:text-emerald-400 font-medium ml-1">
+            <span class="size-1.5 rounded-full bg-emerald-500 animate-pulse"></span>
+            <span>Options saved</span>
+          </span>
         </div>
       </div>
 
       <form id="crawl-form" class="space-y-4">
-        <!-- Target URL -->
-        <div>
-          <label for="site-url" class="block text-xs font-semibold text-zinc-700 dark:text-zinc-300 mb-1.5">
-            Target Site URL
-          </label>
-          <input
-            type="text"
-            id="site-url"
-            placeholder="https://golang.org or https://news.ycombinator.com"
-            required
-            class="w-full px-4 py-2.5 text-sm rounded-xl border border-zinc-300 dark:border-zinc-800 bg-zinc-50 dark:bg-zinc-900/70 text-zinc-900 dark:text-zinc-100 placeholder-zinc-400 focus:outline-none focus:ring-2 focus:ring-blue-500/40 focus:border-blue-500 transition-all"
-          />
+        <!-- Target Site Section (Single vs Queue Multiple Sites) -->
+        <div class="space-y-2">
+          <div class="flex items-center justify-between">
+            <div class="flex items-center gap-2">
+              <span class="text-xs font-semibold text-zinc-700 dark:text-zinc-300">Target Site URL(s)</span>
+              <div class="inline-flex p-0.5 rounded-lg bg-zinc-100 dark:bg-zinc-800/80 border border-zinc-200 dark:border-zinc-700/80 text-[11px]">
+                <button
+                  type="button"
+                  id="tab-single-btn"
+                  class="px-2.5 py-0.5 rounded-md font-medium transition-all cursor-pointer bg-white dark:bg-zinc-900 text-zinc-900 dark:text-zinc-100 shadow-xs"
+                >
+                  Single Site
+                </button>
+                <button
+                  type="button"
+                  id="tab-batch-btn"
+                  class="px-2.5 py-0.5 rounded-md font-medium transition-all cursor-pointer text-zinc-500 dark:text-zinc-400 hover:text-zinc-800 dark:hover:text-zinc-200"
+                >
+                  Queue Multiple Sites
+                </button>
+              </div>
+            </div>
+
+            <span id="batch-counter-badge" class="hidden text-[11px] font-mono font-medium text-blue-600 dark:text-blue-400 bg-blue-500/10 px-2 py-0.5 rounded-md border border-blue-500/20">
+              0 sites
+            </span>
+          </div>
+
+          <!-- Single Site Input -->
+          <div id="single-url-wrapper">
+            <input
+              type="text"
+              id="site-url"
+              placeholder="https://golang.org or https://news.ycombinator.com"
+              class="w-full px-4 py-2.5 text-sm rounded-xl border border-zinc-300 dark:border-zinc-800 bg-zinc-50 dark:bg-zinc-900/70 text-zinc-900 dark:text-zinc-100 placeholder-zinc-400 focus:outline-none focus:ring-2 focus:ring-blue-500/40 focus:border-blue-500 transition-all"
+            />
+          </div>
+
+          <!-- Batch Queue Textarea -->
+          <div id="batch-url-wrapper" class="hidden space-y-1">
+            <textarea
+              id="site-urls-batch"
+              rows="4"
+              placeholder="Paste or type multiple URLs (one per line):&#10;https://golang.org&#10;https://news.ycombinator.com&#10;https://astro.build"
+              class="w-full px-4 py-2.5 text-xs font-mono rounded-xl border border-zinc-300 dark:border-zinc-800 bg-zinc-50 dark:bg-zinc-900/70 text-zinc-900 dark:text-zinc-100 placeholder-zinc-400 focus:outline-none focus:ring-2 focus:ring-blue-500/40 focus:border-blue-500 transition-all"
+            ></textarea>
+            <p class="text-[11px] text-zinc-400 dark:text-zinc-500">
+              Enter one URL per line, comma or space-separated. All URLs will be queued as separate jobs with the options below.
+            </p>
+          </div>
         </div>
 
         <!-- Basic Configuration Grid -->
@@ -168,15 +223,22 @@ import Layout from '../layouts/Layout.astro';
           </div>
 
           <div>
-            <label for="max-pages" class="block text-xs font-semibold text-zinc-700 dark:text-zinc-300 mb-1.5">
-              Max Pages <span class="text-zinc-400 font-normal">(Limit)</span>
-            </label>
+            <div class="flex items-center justify-between mb-1.5">
+              <label for="max-pages" class="block text-xs font-semibold text-zinc-700 dark:text-zinc-300">
+                Max Pages <span class="text-zinc-400 font-normal">(Limit)</span>
+              </label>
+              <label class="inline-flex items-center gap-1.5 text-[11px] text-zinc-500 dark:text-zinc-400 cursor-pointer select-none">
+                <input type="checkbox" id="unlimited-pages" class="size-3.5 rounded text-blue-600 focus:ring-blue-500" />
+                <span class="font-medium">Unlimited (∞)</span>
+              </label>
+            </div>
             <input
               type="number"
               id="max-pages"
               value="50"
-              min="1"
-              max="1000"
+              min="0"
+              max="50000"
+              placeholder="0 for unlimited"
               class="w-full px-3.5 py-2 text-sm rounded-xl border border-zinc-300 dark:border-zinc-800 bg-zinc-50 dark:bg-zinc-900/70 text-zinc-900 dark:text-zinc-100 focus:outline-none focus:ring-2 focus:ring-blue-500/40"
             />
           </div>
@@ -338,6 +400,17 @@ import Layout from '../layouts/Layout.astro';
           </p>
         </div>
         <div class="flex items-center gap-2">
+          <!-- Stop All Active Crawlers Button (Visible when active_jobs > 0) -->
+          <button
+            type="button"
+            id="stop-all-btn"
+            class="hidden px-2.5 py-1 rounded-full text-[11px] font-semibold bg-rose-50 dark:bg-rose-950/40 text-rose-600 dark:text-rose-400 border border-rose-200 dark:border-rose-900/60 hover:bg-rose-100 dark:hover:bg-rose-900/80 transition-colors cursor-pointer items-center gap-1.5 shadow-xs"
+            title="Stop all currently running crawler workers"
+          >
+            <span class="size-2 rounded-xs bg-rose-500"></span>
+            <span>Stop All Active (<span id="stop-all-count">0</span>)</span>
+          </button>
+
           <span class="inline-flex items-center gap-1.5 text-[11px] font-medium px-3 py-1 rounded-full bg-zinc-100 dark:bg-zinc-800 text-zinc-600 dark:text-zinc-400 border border-zinc-200 dark:border-zinc-700">
             <span class="size-1.5 rounded-full bg-emerald-500 animate-pulse"></span>
             Auto-refreshing (3s)
@@ -431,14 +504,22 @@ import Layout from '../layouts/Layout.astro';
           </div>
 
           <div>
-            <label for="recrawl-pages" class="block text-xs font-semibold text-zinc-700 dark:text-zinc-300 mb-1">
-              Max Pages
-            </label>
+            <div class="flex items-center justify-between mb-1">
+              <label for="recrawl-pages" class="block text-xs font-semibold text-zinc-700 dark:text-zinc-300">
+                Max Pages
+              </label>
+              <label class="inline-flex items-center gap-1 text-[10px] text-zinc-500 dark:text-zinc-400 cursor-pointer select-none">
+                <input type="checkbox" id="recrawl-unlimited" class="size-3 rounded text-blue-600 focus:ring-blue-500" />
+                <span>Unlimited (∞)</span>
+              </label>
+            </div>
             <input
               type="number"
               id="recrawl-pages"
-              min="1"
-              max="1000"
+              value="50"
+              min="0"
+              max="50000"
+              placeholder="0 for unlimited"
               class="w-full px-3 py-2 text-sm rounded-xl border border-zinc-300 dark:border-zinc-700 bg-zinc-50 dark:bg-zinc-800/80 text-zinc-900 dark:text-zinc-100 focus:outline-none focus:ring-2 focus:ring-blue-500/40"
             />
           </div>
@@ -605,10 +686,21 @@ import Layout from '../layouts/Layout.astro';
     }
   }
 
+  // Storage key for options persistence
+  const OPTIONS_STORAGE_KEY = 'gosearch_crawl_options_v1';
+
   const form = document.getElementById('crawl-form') as HTMLFormElement;
   const siteUrlInput = document.getElementById('site-url') as HTMLInputElement;
+  const siteUrlsBatchInput = document.getElementById('site-urls-batch') as HTMLTextAreaElement;
+  const singleUrlWrapper = document.getElementById('single-url-wrapper') as HTMLDivElement;
+  const batchUrlWrapper = document.getElementById('batch-url-wrapper') as HTMLDivElement;
+  const tabSingleBtn = document.getElementById('tab-single-btn') as HTMLButtonElement;
+  const tabBatchBtn = document.getElementById('tab-batch-btn') as HTMLButtonElement;
+  const batchCounterBadge = document.getElementById('batch-counter-badge') as HTMLSpanElement;
+
   const maxDepthInput = document.getElementById('max-depth') as HTMLInputElement;
   const maxPagesInput = document.getElementById('max-pages') as HTMLInputElement;
+  const unlimitedPagesCheckbox = document.getElementById('unlimited-pages') as HTMLInputElement;
   const rateLimitInput = document.getElementById('rate-limit') as HTMLInputElement;
   const renderJsInput = document.getElementById('render-js') as HTMLInputElement;
 
@@ -624,6 +716,10 @@ import Layout from '../layouts/Layout.astro';
   const followSubdomainsInput = document.getElementById('follow-subdomains') as HTMLInputElement;
   const skipImagesInput = document.getElementById('skip-images') as HTMLInputElement;
 
+  // Options controls
+  const resetDefaultsBtn = document.getElementById('reset-defaults-btn') as HTMLButtonElement;
+  const savedIndicator = document.getElementById('saved-indicator') as HTMLSpanElement;
+
   const submitBtn = document.getElementById('submit-btn') as HTMLButtonElement;
   const feedback = document.getElementById('form-feedback') as HTMLDivElement;
   const refreshBtn = document.getElementById('refresh-btn') as HTMLButtonElement;
@@ -633,6 +729,68 @@ import Layout from '../layouts/Layout.astro';
   const statTotalPages = document.getElementById('stat-total-pages') as HTMLDivElement;
   const statTotalImages = document.getElementById('stat-total-images') as HTMLDivElement;
   const statActiveJobs = document.getElementById('stat-active-jobs') as HTMLDivElement;
+
+  const stopAllBtn = document.getElementById('stop-all-btn') as HTMLButtonElement;
+  const stopAllCount = document.getElementById('stop-all-count') as HTMLSpanElement;
+
+  // Presets
+  const presetQuick = document.getElementById('preset-quick') as HTMLButtonElement;
+  const presetDeep = document.getElementById('preset-deep') as HTMLButtonElement;
+  const presetSpa = document.getElementById('preset-spa') as HTMLButtonElement;
+
+  // Target Mode state (single vs batch)
+  let activeMode: 'single' | 'batch' = 'single';
+
+  function setMode(mode: 'single' | 'batch') {
+    activeMode = mode;
+    if (mode === 'single') {
+      tabSingleBtn.className = 'px-2.5 py-0.5 rounded-md font-medium transition-all cursor-pointer bg-white dark:bg-zinc-900 text-zinc-900 dark:text-zinc-100 shadow-xs';
+      tabBatchBtn.className = 'px-2.5 py-0.5 rounded-md font-medium transition-all cursor-pointer text-zinc-500 dark:text-zinc-400 hover:text-zinc-800 dark:hover:text-zinc-200';
+      singleUrlWrapper.classList.remove('hidden');
+      batchUrlWrapper.classList.add('hidden');
+      batchCounterBadge.classList.add('hidden');
+      siteUrlInput.focus();
+    } else {
+      tabBatchBtn.className = 'px-2.5 py-0.5 rounded-md font-medium transition-all cursor-pointer bg-white dark:bg-zinc-900 text-zinc-900 dark:text-zinc-100 shadow-xs';
+      tabSingleBtn.className = 'px-2.5 py-0.5 rounded-md font-medium transition-all cursor-pointer text-zinc-500 dark:text-zinc-400 hover:text-zinc-800 dark:hover:text-zinc-200';
+      singleUrlWrapper.classList.add('hidden');
+      batchUrlWrapper.classList.remove('hidden');
+      updateBatchCounter();
+      siteUrlsBatchInput.focus();
+    }
+  }
+
+  tabSingleBtn?.addEventListener('click', () => setMode('single'));
+  tabBatchBtn?.addEventListener('click', () => setMode('batch'));
+
+  function parseBatchUrls(raw: string): string[] {
+    if (!raw) return [];
+    const lines = raw.split(/[\r\n,]+/);
+    const result: string[] = [];
+    const seen = new Set<string>();
+
+    for (const line of lines) {
+      const trimmed = line.trim();
+      if (!trimmed) continue;
+      const normalized = normalizeUrl(trimmed);
+      if (normalized && !seen.has(normalized)) {
+        seen.add(normalized);
+        result.push(normalized);
+      }
+    }
+    return result;
+  }
+
+  function updateBatchCounter() {
+    const urls = parseBatchUrls(siteUrlsBatchInput.value);
+    const count = urls.length;
+    batchCounterBadge.textContent = `${count} site${count === 1 ? '' : 's'}`;
+    if (activeMode === 'batch') {
+      batchCounterBadge.classList.remove('hidden');
+    }
+  }
+
+  siteUrlsBatchInput?.addEventListener('input', updateBatchCounter);
 
   // Toggle Advanced Accordion in Main Form
   toggleAdvancedBtn?.addEventListener('click', () => {
@@ -646,38 +804,207 @@ import Layout from '../layouts/Layout.astro';
     }
   });
 
-  // Presets
-  const presetQuick = document.getElementById('preset-quick') as HTMLButtonElement;
-  const presetDeep = document.getElementById('preset-deep') as HTMLButtonElement;
-  const presetSpa = document.getElementById('preset-spa') as HTMLButtonElement;
+  // Unlimited Pages toggle handler for Main Form
+  function handleUnlimitedToggle() {
+    if (unlimitedPagesCheckbox.checked) {
+      maxPagesInput.value = '0';
+      maxPagesInput.disabled = true;
+      maxPagesInput.classList.add('opacity-50');
+    } else {
+      maxPagesInput.disabled = false;
+      maxPagesInput.classList.remove('opacity-50');
+      if (maxPagesInput.value === '0') {
+        maxPagesInput.value = '50';
+      }
+    }
+    saveOptions();
+  }
 
+  unlimitedPagesCheckbox?.addEventListener('change', handleUnlimitedToggle);
+
+  maxPagesInput?.addEventListener('input', () => {
+    const val = parseInt(maxPagesInput.value, 10);
+    if (val === 0) {
+      unlimitedPagesCheckbox.checked = true;
+      maxPagesInput.disabled = true;
+      maxPagesInput.classList.add('opacity-50');
+    }
+  });
+
+  // Options Persistence (localStorage)
+  let saveTimer: any = null;
+  function saveOptions() {
+    try {
+      const opts = {
+        max_depth: parseInt(maxDepthInput.value, 10) || 2,
+        max_pages: unlimitedPagesCheckbox.checked ? 0 : (parseInt(maxPagesInput.value, 10) || 0),
+        unlimited_pages: unlimitedPagesCheckbox.checked,
+        rate_limit_ms: parseInt(rateLimitInput.value, 10) || 500,
+        render_js: renderJsInput.checked,
+        concurrency: parseInt(concurrencyInput.value, 10) || 1,
+        timeout_seconds: parseInt(timeoutSecondsInput.value, 10) || 15,
+        include_paths: includePathsInput.value.trim(),
+        exclude_paths: excludePathsInput.value.trim(),
+        user_agent: userAgentInput.value.trim(),
+        follow_subdomains: followSubdomainsInput.checked,
+        skip_images: skipImagesInput.checked
+      };
+      localStorage.setItem(OPTIONS_STORAGE_KEY, JSON.stringify(opts));
+
+      if (savedIndicator) {
+        savedIndicator.classList.remove('hidden');
+        savedIndicator.classList.add('inline-flex');
+        clearTimeout(saveTimer);
+        saveTimer = setTimeout(() => {
+          savedIndicator.classList.add('hidden');
+          savedIndicator.classList.remove('inline-flex');
+        }, 1800);
+      }
+    } catch (_) {}
+  }
+
+  function loadSavedOptions() {
+    try {
+      const raw = localStorage.getItem(OPTIONS_STORAGE_KEY);
+      if (!raw) return;
+      const opts = JSON.parse(raw);
+
+      if (typeof opts.max_depth === 'number') maxDepthInput.value = opts.max_depth.toString();
+      if (opts.unlimited_pages || opts.max_pages === 0) {
+        unlimitedPagesCheckbox.checked = true;
+        maxPagesInput.value = '0';
+        maxPagesInput.disabled = true;
+        maxPagesInput.classList.add('opacity-50');
+      } else if (typeof opts.max_pages === 'number') {
+        unlimitedPagesCheckbox.checked = false;
+        maxPagesInput.value = opts.max_pages.toString();
+        maxPagesInput.disabled = false;
+        maxPagesInput.classList.remove('opacity-50');
+      }
+
+      if (typeof opts.rate_limit_ms === 'number') rateLimitInput.value = opts.rate_limit_ms.toString();
+      if (typeof opts.render_js === 'boolean') renderJsInput.checked = opts.render_js;
+
+      if (typeof opts.concurrency === 'number') concurrencyInput.value = opts.concurrency.toString();
+      if (typeof opts.timeout_seconds === 'number') timeoutSecondsInput.value = opts.timeout_seconds.toString();
+      if (typeof opts.include_paths === 'string') includePathsInput.value = opts.include_paths;
+      if (typeof opts.exclude_paths === 'string') excludePathsInput.value = opts.exclude_paths;
+      if (typeof opts.user_agent === 'string') userAgentInput.value = opts.user_agent;
+      if (typeof opts.follow_subdomains === 'boolean') followSubdomainsInput.checked = opts.follow_subdomains;
+      if (typeof opts.skip_images === 'boolean') skipImagesInput.checked = opts.skip_images;
+
+      // If user customized advanced options, expand accordion automatically
+      const hasCustomAdvanced =
+        (opts.concurrency && opts.concurrency > 1) ||
+        (opts.timeout_seconds && opts.timeout_seconds !== 15) ||
+        opts.include_paths ||
+        opts.exclude_paths ||
+        opts.user_agent ||
+        opts.follow_subdomains ||
+        opts.skip_images;
+
+      if (hasCustomAdvanced) {
+        advancedOptionsContainer?.classList.remove('hidden');
+        if (advancedArrow) advancedArrow.textContent = '▲';
+      }
+    } catch (_) {}
+  }
+
+  function resetToDefaults() {
+    try {
+      localStorage.removeItem(OPTIONS_STORAGE_KEY);
+    } catch (_) {}
+
+    siteUrlInput.value = '';
+    siteUrlsBatchInput.value = '';
+    setMode('single');
+
+    maxDepthInput.value = '2';
+    maxPagesInput.value = '50';
+    maxPagesInput.disabled = false;
+    maxPagesInput.classList.remove('opacity-50');
+    unlimitedPagesCheckbox.checked = false;
+    rateLimitInput.value = '500';
+    renderJsInput.checked = false;
+
+    concurrencyInput.value = '1';
+    timeoutSecondsInput.value = '15';
+    includePathsInput.value = '';
+    excludePathsInput.value = '';
+    userAgentInput.value = '';
+    followSubdomainsInput.checked = false;
+    skipImagesInput.checked = false;
+
+    advancedOptionsContainer.classList.add('hidden');
+    advancedArrow.textContent = '▼';
+
+    if (window.showToast) {
+      window.showToast('All crawler options reset to default values', 'info');
+    }
+  }
+
+  resetDefaultsBtn?.addEventListener('click', resetToDefaults);
+
+  // Wire auto-save to changes on all inputs
+  [
+    maxDepthInput,
+    maxPagesInput,
+    rateLimitInput,
+    renderJsInput,
+    concurrencyInput,
+    timeoutSecondsInput,
+    includePathsInput,
+    excludePathsInput,
+    userAgentInput,
+    followSubdomainsInput,
+    skipImagesInput
+  ].forEach((el) => {
+    el?.addEventListener('change', saveOptions);
+  });
+
+  // Presets
   presetQuick?.addEventListener('click', () => {
     maxDepthInput.value = '1';
+    unlimitedPagesCheckbox.checked = false;
+    maxPagesInput.disabled = false;
+    maxPagesInput.classList.remove('opacity-50');
     maxPagesInput.value = '15';
     rateLimitInput.value = '300';
     concurrencyInput.value = '2';
     renderJsInput.checked = false;
-    siteUrlInput.focus();
+    saveOptions();
+    if (activeMode === 'single') siteUrlInput.focus();
+    else siteUrlsBatchInput.focus();
     if (window.showToast) window.showToast('Quick Scan preset loaded (Depth: 1, Pages: 15, 2 workers)', 'info');
   });
 
   presetDeep?.addEventListener('click', () => {
     maxDepthInput.value = '3';
+    unlimitedPagesCheckbox.checked = false;
+    maxPagesInput.disabled = false;
+    maxPagesInput.classList.remove('opacity-50');
     maxPagesInput.value = '100';
     rateLimitInput.value = '400';
     concurrencyInput.value = '3';
     renderJsInput.checked = false;
-    siteUrlInput.focus();
+    saveOptions();
+    if (activeMode === 'single') siteUrlInput.focus();
+    else siteUrlsBatchInput.focus();
     if (window.showToast) window.showToast('Deep Crawl preset loaded (Depth: 3, Pages: 100, 3 workers)', 'info');
   });
 
   presetSpa?.addEventListener('click', () => {
     maxDepthInput.value = '2';
+    unlimitedPagesCheckbox.checked = false;
+    maxPagesInput.disabled = false;
+    maxPagesInput.classList.remove('opacity-50');
     maxPagesInput.value = '30';
     rateLimitInput.value = '800';
     concurrencyInput.value = '1';
     renderJsInput.checked = true;
-    siteUrlInput.focus();
+    saveOptions();
+    if (activeMode === 'single') siteUrlInput.focus();
+    else siteUrlsBatchInput.focus();
     if (window.showToast) window.showToast('SPA Chrome preset loaded with JS rendering', 'info');
   });
 
@@ -687,6 +1014,7 @@ import Layout from '../layouts/Layout.astro';
   const recrawlUrl = document.getElementById('recrawl-url') as HTMLInputElement;
   const recrawlDepth = document.getElementById('recrawl-depth') as HTMLInputElement;
   const recrawlPages = document.getElementById('recrawl-pages') as HTMLInputElement;
+  const recrawlUnlimitedCheckbox = document.getElementById('recrawl-unlimited') as HTMLInputElement;
   const recrawlRateLimit = document.getElementById('recrawl-ratelimit') as HTMLInputElement;
   const recrawlRenderJs = document.getElementById('recrawl-renderjs') as HTMLInputElement;
 
@@ -718,10 +1046,37 @@ import Layout from '../layouts/Layout.astro';
     }
   });
 
+  recrawlUnlimitedCheckbox?.addEventListener('change', () => {
+    if (recrawlUnlimitedCheckbox.checked) {
+      recrawlPages.value = '0';
+      recrawlPages.disabled = true;
+      recrawlPages.classList.add('opacity-50');
+    } else {
+      recrawlPages.disabled = false;
+      recrawlPages.classList.remove('opacity-50');
+      if (recrawlPages.value === '0') recrawlPages.value = '50';
+    }
+  });
+
+  recrawlPages?.addEventListener('input', () => {
+    const val = parseInt(recrawlPages.value, 10);
+    if (val === 0) {
+      recrawlUnlimitedCheckbox.checked = true;
+      recrawlPages.disabled = true;
+      recrawlPages.classList.add('opacity-50');
+    }
+  });
+
   function openRecrawlModal(jobData: any) {
     recrawlUrl.value = jobData.url || '';
     recrawlDepth.value = (jobData.depth || 2).toString();
-    recrawlPages.value = (jobData.pages || 50).toString();
+
+    const isUnlim = !jobData.pages || jobData.pages <= 0;
+    recrawlUnlimitedCheckbox.checked = isUnlim;
+    recrawlPages.value = isUnlim ? '0' : (jobData.pages || 50).toString();
+    recrawlPages.disabled = isUnlim;
+    recrawlPages.classList.toggle('opacity-50', isUnlim);
+
     recrawlRateLimit.value = (jobData.rateLimit || 500).toString();
     recrawlRenderJs.checked = !!jobData.renderJs;
 
@@ -756,9 +1111,22 @@ import Layout from '../layouts/Layout.astro';
 
   // Load into main form handler
   recrawlLoadMainBtn?.addEventListener('click', () => {
+    setMode('single');
     siteUrlInput.value = recrawlUrl.value;
     maxDepthInput.value = recrawlDepth.value;
-    maxPagesInput.value = recrawlPages.value;
+
+    if (recrawlUnlimitedCheckbox.checked) {
+      unlimitedPagesCheckbox.checked = true;
+      maxPagesInput.value = '0';
+      maxPagesInput.disabled = true;
+      maxPagesInput.classList.add('opacity-50');
+    } else {
+      unlimitedPagesCheckbox.checked = false;
+      maxPagesInput.value = recrawlPages.value;
+      maxPagesInput.disabled = false;
+      maxPagesInput.classList.remove('opacity-50');
+    }
+
     rateLimitInput.value = recrawlRateLimit.value;
     renderJsInput.checked = recrawlRenderJs.checked;
 
@@ -770,6 +1138,7 @@ import Layout from '../layouts/Layout.astro';
     followSubdomainsInput.checked = recrawlSubdomains.checked;
     skipImagesInput.checked = recrawlSkipImages.checked;
 
+    saveOptions();
     closeRecrawlModal();
     form.scrollIntoView({ behavior: 'smooth' });
     siteUrlInput.focus();
@@ -784,10 +1153,12 @@ import Layout from '../layouts/Layout.astro';
     recrawlSubmitBtn.textContent = 'Queueing...';
 
     const normalizedUrl = normalizeUrl(recrawlUrl.value);
+    const isUnlim = recrawlUnlimitedCheckbox.checked;
     const payload = {
       target_url: normalizedUrl,
       max_depth: parseInt(recrawlDepth.value, 10) || 2,
-      max_pages: parseInt(recrawlPages.value, 10) || 50,
+      max_pages: isUnlim ? 0 : (parseInt(recrawlPages.value, 10) || 0),
+      unlimited_pages: isUnlim,
       rate_limit_ms: parseInt(recrawlRateLimit.value, 10) || 500,
       render_js: recrawlRenderJs.checked,
       concurrency: parseInt(recrawlConcurrency.value, 10) || 1,
@@ -840,7 +1211,17 @@ import Layout from '../layouts/Layout.astro';
 
       statTotalPages.textContent = (data.stats?.indexed_pages ?? 0).toLocaleString();
       statTotalImages.textContent = (data.stats?.indexed_images ?? 0).toLocaleString();
-      statActiveJobs.textContent = (data.stats?.active_jobs ?? 0).toString();
+      const activeJobsCount = data.stats?.active_jobs ?? 0;
+      statActiveJobs.textContent = activeJobsCount.toString();
+
+      if (activeJobsCount > 0) {
+        stopAllBtn?.classList.remove('hidden');
+        stopAllBtn?.classList.add('inline-flex');
+        if (stopAllCount) stopAllCount.textContent = activeJobsCount.toString();
+      } else {
+        stopAllBtn?.classList.add('hidden');
+        stopAllBtn?.classList.remove('inline-flex');
+      }
 
       const jobs = data.jobs || [];
       if (jobs.length === 0) {
@@ -848,7 +1229,7 @@ import Layout from '../layouts/Layout.astro';
           <tr>
             <td colspan="7" class="text-center py-10 text-zinc-400 dark:text-zinc-500">
               <div class="text-2xl mb-1">🕸️</div>
-              No crawl jobs queued yet. Enter a target site above to begin indexing.
+              No crawl jobs queued yet. Enter target site URL(s) above to begin indexing.
             </td>
           </tr>
         `;
@@ -857,8 +1238,11 @@ import Layout from '../layouts/Layout.astro';
 
       tableBody.innerHTML = jobs.map((job: any) => {
         const isRunning = job.status === 'running';
+        const isQueued = job.status === 'queued';
         const isCompleted = job.status === 'completed';
         const isFailed = job.status === 'failed';
+        const isCancelled = job.status === 'cancelled';
+        const canStop = isRunning || isQueued;
 
         let badgeStyle = 'bg-blue-500/10 text-blue-600 dark:text-blue-400 border-blue-500/20';
         let statusIcon = '<span class="size-1.5 rounded-full bg-blue-500 animate-ping inline-block mr-1"></span>';
@@ -869,12 +1253,16 @@ import Layout from '../layouts/Layout.astro';
         } else if (isFailed) {
           badgeStyle = 'bg-rose-500/10 text-rose-600 dark:text-rose-400 border-rose-500/20';
           statusIcon = '<span class="text-rose-500 mr-1 font-bold">✕</span>';
+        } else if (isCancelled) {
+          badgeStyle = 'bg-amber-500/10 text-amber-600 dark:text-amber-400 border-amber-500/20';
+          statusIcon = '<span class="text-amber-500 mr-1 font-bold">■</span>';
         }
 
         const started = job.created_at ? new Date(job.created_at).toLocaleTimeString() : '-';
         const visited = job.pages_visited || 0;
-        const maxPages = job.max_pages || 1;
-        const percent = Math.min(100, Math.round((visited / maxPages) * 100));
+        const isUnlimited = !job.max_pages || job.max_pages <= 0;
+        const maxPagesDisplay = isUnlimited ? '∞' : job.max_pages;
+        const percent = isUnlimited ? 100 : Math.min(100, Math.round((visited / job.max_pages) * 100));
 
         let domain = job.target_url;
         try {
@@ -904,12 +1292,12 @@ import Layout from '../layouts/Layout.astro';
             <!-- Progress Bar -->
             <td class="py-3 px-3 min-w-[140px]">
               <div class="flex items-center justify-between text-[11px] font-medium text-zinc-700 dark:text-zinc-300 mb-1">
-                <span>${visited} / ${maxPages}</span>
-                <span class="text-[10px] text-zinc-400 font-mono">${percent}%</span>
+                <span>${visited} / ${maxPagesDisplay}</span>
+                <span class="text-[10px] text-zinc-400 font-mono">${isUnlimited ? (isCompleted ? 'done' : isFailed ? 'failed' : isCancelled ? 'stopped' : 'unlimited') : `${percent}%`}</span>
               </div>
               <div class="w-full bg-zinc-200 dark:bg-zinc-800 rounded-full h-1.5 overflow-hidden">
                 <div
-                  class="h-1.5 rounded-full ${isCompleted ? 'bg-emerald-500' : isFailed ? 'bg-rose-500' : 'bg-blue-600'} transition-all duration-300"
+                  class="h-1.5 rounded-full ${isCompleted ? 'bg-emerald-500' : isFailed ? 'bg-rose-500' : isCancelled ? 'bg-amber-500' : (isUnlimited && isRunning ? 'bg-blue-600 animate-pulse' : 'bg-blue-600')} transition-all duration-300"
                   style="width: ${percent}%"
                 ></div>
               </div>
@@ -932,6 +1320,7 @@ import Layout from '../layouts/Layout.astro';
                 }
                 ${(job.concurrency && job.concurrency > 1) ? `<span class="px-1.5 py-0.5 rounded text-[9px] font-mono font-bold bg-amber-500/15 text-amber-600 dark:text-amber-400">⚡${job.concurrency}w</span>` : ''}
                 ${job.follow_subdomains ? `<span class="px-1.5 py-0.5 rounded text-[9px] font-mono bg-blue-500/15 text-blue-600 dark:text-blue-400">sub</span>` : ''}
+                ${isUnlimited ? `<span class="px-1.5 py-0.5 rounded text-[9px] font-mono bg-indigo-500/15 text-indigo-600 dark:text-indigo-400">∞</span>` : ''}
               </div>
             </td>
 
@@ -942,32 +1331,78 @@ import Layout from '../layouts/Layout.astro';
 
             <!-- Actions -->
             <td class="py-3 px-3 text-right whitespace-nowrap">
-              <button
-                type="button"
-                class="recrawl-btn inline-flex items-center gap-1.5 px-2.5 py-1 text-[11px] font-medium rounded-lg border border-zinc-200 dark:border-zinc-700 bg-white dark:bg-zinc-800 text-zinc-700 dark:text-zinc-200 hover:bg-zinc-100 dark:hover:bg-zinc-700 hover:border-blue-500 dark:hover:border-blue-500 hover:text-blue-600 dark:hover:text-blue-400 transition-all cursor-pointer shadow-xs"
-                data-url="${job.target_url}"
-                data-depth="${job.max_depth || 2}"
-                data-pages="${job.max_pages || 50}"
-                data-ratelimit="${job.rate_limit_ms || 500}"
-                data-renderjs="${job.render_js ? 'true' : 'false'}"
-                data-concurrency="${job.concurrency || 1}"
-                data-timeout="${job.timeout_seconds || 15}"
-                data-include="${job.include_paths || ''}"
-                data-exclude="${job.exclude_paths || ''}"
-                data-ua="${job.user_agent || ''}"
-                data-subdomains="${job.follow_subdomains ? 'true' : 'false'}"
-                data-skipimages="${job.skip_images ? 'true' : 'false'}"
-                title="Edit options & recrawl"
-              >
-                <svg class="size-3" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                  <path d="M21.5 2v6h-6M21.34 15.57a10 10 0 1 1-.57-8.38l5.67-5.67" />
-                </svg>
-                <span>Edit &amp; Recrawl</span>
-              </button>
+              <div class="inline-flex items-center gap-1.5 justify-end">
+                ${canStop ? `
+                  <button
+                    type="button"
+                    class="stop-job-btn inline-flex items-center gap-1 px-2.5 py-1 text-[11px] font-semibold rounded-lg border border-rose-200 dark:border-rose-900/40 bg-rose-50 dark:bg-rose-950/30 text-rose-600 dark:text-rose-400 hover:bg-rose-100 dark:hover:bg-rose-900/60 hover:border-rose-400 transition-all cursor-pointer shadow-xs"
+                    data-job-id="${job.id}"
+                    data-domain="${domain}"
+                    title="Stop this crawl"
+                  >
+                    <span class="size-1.5 rounded-xs bg-rose-500 inline-block"></span>
+                    <span>Stop</span>
+                  </button>
+                ` : ''}
+
+                <button
+                  type="button"
+                  class="recrawl-btn inline-flex items-center gap-1.5 px-2.5 py-1 text-[11px] font-medium rounded-lg border border-zinc-200 dark:border-zinc-700 bg-white dark:bg-zinc-800 text-zinc-700 dark:text-zinc-200 hover:bg-zinc-100 dark:hover:bg-zinc-700 hover:border-blue-500 dark:hover:border-blue-500 hover:text-blue-600 dark:hover:text-blue-400 transition-all cursor-pointer shadow-xs"
+                  data-url="${job.target_url}"
+                  data-depth="${job.max_depth || 2}"
+                  data-pages="${job.max_pages ?? 50}"
+                  data-ratelimit="${job.rate_limit_ms || 500}"
+                  data-renderjs="${job.render_js ? 'true' : 'false'}"
+                  data-concurrency="${job.concurrency || 1}"
+                  data-timeout="${job.timeout_seconds || 15}"
+                  data-include="${job.include_paths || ''}"
+                  data-exclude="${job.exclude_paths || ''}"
+                  data-ua="${job.user_agent || ''}"
+                  data-subdomains="${job.follow_subdomains ? 'true' : 'false'}"
+                  data-skipimages="${job.skip_images ? 'true' : 'false'}"
+                  title="Edit options & recrawl"
+                >
+                  <svg class="size-3" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <path d="M21.5 2v6h-6M21.34 15.57a10 10 0 1 1-.57-8.38l5.67-5.67" />
+                  </svg>
+                  <span>Edit &amp; Recrawl</span>
+                </button>
+              </div>
             </td>
           </tr>
         `;
       }).join('');
+
+      // Wire individual Stop Crawl buttons
+      document.querySelectorAll('.stop-job-btn').forEach((btn) => {
+        btn.addEventListener('click', async (e) => {
+          e.stopPropagation();
+          const targetBtn = btn as HTMLButtonElement;
+          const jobId = targetBtn.getAttribute('data-job-id');
+          const domain = targetBtn.getAttribute('data-domain') || 'target';
+          if (!jobId) return;
+
+          targetBtn.disabled = true;
+          targetBtn.innerHTML = '<span class="size-2 border border-rose-500 border-t-transparent rounded-full animate-spin mr-1"></span> Stopping...';
+
+          try {
+            const res = await fetch(`/api/crawl/stop?id=${encodeURIComponent(jobId)}`, {
+              method: 'POST'
+            });
+            const data = await res.json();
+            if (res.ok && data.stopped) {
+              if (window.showToast) window.showToast(`Stopped crawl for ${domain}`, 'info');
+              loadStatus();
+            } else {
+              if (window.showToast) window.showToast(data.message || 'Failed to stop crawl', 'error');
+            }
+          } catch (err: any) {
+            if (window.showToast) window.showToast(`Network error: ${err.message}`, 'error');
+          } finally {
+            targetBtn.disabled = false;
+          }
+        });
+      });
 
       document.querySelectorAll('.recrawl-btn').forEach((btn) => {
         btn.addEventListener('click', (e) => {
@@ -1006,7 +1441,7 @@ import Layout from '../layouts/Layout.astro';
     return trimmed;
   }
 
-  siteUrlInput.addEventListener('blur', () => {
+  siteUrlInput?.addEventListener('blur', () => {
     if (siteUrlInput.value.trim()) {
       siteUrlInput.value = normalizeUrl(siteUrlInput.value);
     }
@@ -1015,16 +1450,15 @@ import Layout from '../layouts/Layout.astro';
   form.addEventListener('submit', async (e) => {
     e.preventDefault();
     feedback.className = 'hidden';
-    submitBtn.disabled = true;
-    submitBtn.textContent = 'Queueing crawl...';
 
-    const normalizedUrl = normalizeUrl(siteUrlInput.value);
-    siteUrlInput.value = normalizedUrl;
+    // Save options to localStorage before dispatching
+    saveOptions();
 
-    const payload = {
-      target_url: normalizedUrl,
+    const isUnlim = unlimitedPagesCheckbox.checked;
+    const baseOptions = {
       max_depth: parseInt(maxDepthInput.value, 10) || 2,
-      max_pages: parseInt(maxPagesInput.value, 10) || 50,
+      max_pages: isUnlim ? 0 : (parseInt(maxPagesInput.value, 10) || 0),
+      unlimited_pages: isUnlim,
       rate_limit_ms: parseInt(rateLimitInput.value, 10) || 500,
       render_js: renderJsInput.checked,
       concurrency: parseInt(concurrencyInput.value, 10) || 1,
@@ -1036,35 +1470,116 @@ import Layout from '../layouts/Layout.astro';
       skip_images: skipImagesInput.checked
     };
 
-    try {
-      const res = await fetch('/api/crawl', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(payload)
-      });
-      const data = await res.json();
-
-      if (!res.ok) {
-        showFeedback(data.error || 'Failed to start crawl job', true);
-        if (window.showToast) window.showToast(data.error || 'Failed to start crawl job', 'error');
-      } else {
-        showFeedback(`Crawl job queued for ${payload.target_url}!`);
-        if (window.showToast) window.showToast(`Crawl job queued for ${payload.target_url}`, 'success');
-        siteUrlInput.value = '';
-        loadStatus();
+    if (activeMode === 'single') {
+      const raw = siteUrlInput.value.trim();
+      if (!raw) {
+        showFeedback('Please enter a target site URL.', true);
+        siteUrlInput.focus();
+        return;
       }
-    } catch (err: any) {
-      showFeedback(`Network error: ${err.message}`, true);
-      if (window.showToast) window.showToast(`Network error: ${err.message}`, 'error');
-    } finally {
-      submitBtn.disabled = false;
-      submitBtn.innerHTML = '<span>Start Crawl Ingestion</span> <span class="text-xs opacity-75">➔</span>';
+      const normalizedUrl = normalizeUrl(raw);
+      siteUrlInput.value = normalizedUrl;
+
+      submitBtn.disabled = true;
+      submitBtn.textContent = 'Queueing crawl...';
+
+      const payload = {
+        target_url: normalizedUrl,
+        ...baseOptions
+      };
+
+      try {
+        const res = await fetch('/api/crawl', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(payload)
+        });
+        const data = await res.json();
+
+        if (!res.ok) {
+          showFeedback(data.error || 'Failed to start crawl job', true);
+          if (window.showToast) window.showToast(data.error || 'Failed to start crawl job', 'error');
+        } else {
+          showFeedback(`Crawl job queued for ${payload.target_url}!`);
+          if (window.showToast) window.showToast(`Crawl job queued for ${payload.target_url}`, 'success');
+          siteUrlInput.value = '';
+          loadStatus();
+        }
+      } catch (err: any) {
+        showFeedback(`Network error: ${err.message}`, true);
+        if (window.showToast) window.showToast(`Network error: ${err.message}`, 'error');
+      } finally {
+        submitBtn.disabled = false;
+        submitBtn.innerHTML = '<span>Start Crawl Ingestion</span> <span class="text-xs opacity-75">➔</span>';
+      }
+    } else {
+      // BATCH MODE: Queue multiple sites
+      const batchUrls = parseBatchUrls(siteUrlsBatchInput.value);
+      if (batchUrls.length === 0) {
+        showFeedback('Please enter at least one target site URL in the batch area.', true);
+        siteUrlsBatchInput.focus();
+        return;
+      }
+
+      submitBtn.disabled = true;
+      submitBtn.textContent = `Queueing ${batchUrls.length} target sites...`;
+
+      const payload = {
+        target_urls: batchUrls,
+        ...baseOptions
+      };
+
+      try {
+        const res = await fetch('/api/crawl/batch', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(payload)
+        });
+        const data = await res.json();
+
+        if (!res.ok) {
+          showFeedback(data.error || 'Failed to queue batch jobs', true);
+          if (window.showToast) window.showToast(data.error || 'Failed to queue batch jobs', 'error');
+        } else {
+          const queuedCount = data.queued ?? batchUrls.length;
+          showFeedback(`Successfully queued ${queuedCount} crawl jobs!`);
+          if (window.showToast) window.showToast(`Queued ${queuedCount} crawl jobs!`, 'success');
+          siteUrlsBatchInput.value = '';
+          updateBatchCounter();
+          loadStatus();
+        }
+      } catch (err: any) {
+        showFeedback(`Network error: ${err.message}`, true);
+        if (window.showToast) window.showToast(`Network error: ${err.message}`, 'error');
+      } finally {
+        submitBtn.disabled = false;
+        submitBtn.innerHTML = '<span>Start Crawl Ingestion</span> <span class="text-xs opacity-75">➔</span>';
+      }
     }
   });
 
   refreshBtn.addEventListener('click', () => {
     loadStatus();
     if (window.showToast) window.showToast('Metrics refreshed', 'info');
+  });
+
+  stopAllBtn?.addEventListener('click', async () => {
+    if (!confirm('Are you sure you want to stop all currently active crawl jobs?')) return;
+    stopAllBtn.disabled = true;
+    try {
+      const res = await fetch('/api/crawl/stop?id=all', { method: 'POST' });
+      const data = await res.json();
+      if (res.ok && data.stopped) {
+        if (window.showToast) window.showToast(`Stopped ${data.stopped_count ?? 'all'} active crawlers`, 'info');
+        loadStatus();
+      } else {
+        if (window.showToast) window.showToast('Failed to stop crawlers', 'error');
+      }
+    } catch (err: any) {
+      if (window.showToast) window.showToast(`Network error: ${err.message}`, 'error');
+    } finally {
+      stopAllBtn.disabled = false;
+    }
   });
 
   // Query param auto-fill
@@ -1074,7 +1589,8 @@ import Layout from '../layouts/Layout.astro';
     siteUrlInput.focus();
   }
 
-  // Initial load & periodic poll
+  // Initial load: saved options, status & periodic poll
+  loadSavedOptions();
   loadStatus();
   setInterval(loadStatus, 3000);
 </script>
