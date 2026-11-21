@@ -52,7 +52,7 @@ import Layout from '../layouts/Layout.astro';
             <button
               type="button"
               id="zoom-in-btn"
-              class="px-3 py-1.5 hover:bg-zinc-100 dark:hover:bg-zinc-800 font-bold transition-colors cursor-pointer"
+              class="px-3 py-1.5 hover:bg-zinc-100 dark:hover:bg-zinc-800 text-zinc-700 dark:text-zinc-300 font-bold transition-colors cursor-pointer"
               title="Zoom In"
             >
               +
@@ -61,7 +61,7 @@ import Layout from '../layouts/Layout.astro';
             <button
               type="button"
               id="zoom-out-btn"
-              class="px-3 py-1.5 hover:bg-zinc-100 dark:hover:bg-zinc-800 font-bold transition-colors cursor-pointer"
+              class="px-3 py-1.5 hover:bg-zinc-100 dark:hover:bg-zinc-800 text-zinc-700 dark:text-zinc-300 font-bold transition-colors cursor-pointer"
               title="Zoom Out"
             >
               −
@@ -70,10 +70,10 @@ import Layout from '../layouts/Layout.astro';
             <button
               type="button"
               id="reset-view-btn"
-              class="px-3 py-1.5 hover:bg-zinc-100 dark:hover:bg-zinc-800 text-[11px] font-medium transition-colors cursor-pointer"
-              title="Reset View"
+              class="px-3 py-1.5 hover:bg-zinc-100 dark:hover:bg-zinc-800 text-zinc-700 dark:text-zinc-300 text-[11px] font-medium transition-colors cursor-pointer"
+              title="Fit & Reset View"
             >
-              Reset
+              Fit View
             </button>
           </div>
 
@@ -95,18 +95,18 @@ import Layout from '../layouts/Layout.astro';
 
   <!-- Studio Workspace -->
   <div id="studio-container" class="max-w-7xl mx-auto px-4 sm:px-6 py-6 flex-1 flex flex-col">
-    <div class="relative flex-1 w-full h-[65vh] min-h-[520px] rounded-2xl overflow-hidden bg-zinc-950 border border-zinc-800 shadow-xl flex">
+    <div class="relative flex-1 w-full h-[68vh] min-h-[540px] rounded-2xl overflow-hidden bg-slate-100/80 dark:bg-zinc-950 border border-zinc-200 dark:border-zinc-800 shadow-xl flex">
       <!-- High-Performance Canvas Viewport -->
       <canvas id="graph-studio-canvas" class="w-full h-full cursor-grab active:cursor-grabbing block"></canvas>
 
       <!-- Legend Overlay -->
-      <div class="absolute bottom-4 left-4 pointer-events-none flex items-center gap-3 px-3.5 py-2 rounded-xl bg-zinc-900/85 border border-zinc-800 text-xs text-zinc-300 backdrop-blur-md">
+      <div class="absolute bottom-4 left-4 pointer-events-none flex items-center gap-3 px-3.5 py-2 rounded-xl bg-white/90 dark:bg-zinc-900/85 border border-zinc-200 dark:border-zinc-800 text-xs text-zinc-700 dark:text-zinc-300 backdrop-blur-md shadow-xs">
         <div class="flex items-center gap-2">
-          <span class="size-3 rounded-full bg-blue-500 ring-2 ring-blue-500/40"></span>
+          <span class="size-3 rounded-full bg-blue-600 dark:bg-blue-500 ring-2 ring-blue-500/40"></span>
           <span class="font-medium">Target Site</span>
         </div>
         <div class="flex items-center gap-2">
-          <span class="size-2.5 rounded-full bg-emerald-500"></span>
+          <span class="size-2.5 rounded-full bg-emerald-600 dark:bg-emerald-500"></span>
           <span class="font-medium">Outbound Discovered</span>
         </div>
       </div>
@@ -114,26 +114,26 @@ import Layout from '../layouts/Layout.astro';
       <!-- Canvas Fast Tooltip -->
       <div
         id="graph-hover-tooltip"
-        class="hidden absolute pointer-events-none z-20 px-3 py-2 rounded-xl bg-zinc-900/95 text-white border border-zinc-700 shadow-xl text-xs backdrop-blur-sm transition-opacity duration-150"
+        class="hidden absolute pointer-events-none z-20 px-3 py-2 rounded-xl bg-white/95 dark:bg-zinc-900/95 text-zinc-900 dark:text-white border border-zinc-200 dark:border-zinc-700 shadow-xl text-xs backdrop-blur-sm transition-opacity duration-150"
       >
-        <div id="hover-tooltip-title" class="font-bold text-blue-400"></div>
-        <div id="hover-tooltip-info" class="text-[10px] text-zinc-300 mt-0.5"></div>
+        <div id="hover-tooltip-title" class="font-bold text-blue-600 dark:text-blue-400"></div>
+        <div id="hover-tooltip-info" class="text-[10px] text-zinc-500 dark:text-zinc-300 mt-0.5"></div>
       </div>
 
       <!-- Inspector Panel (Side Drawer) -->
       <div
         id="inspector-drawer"
-        class="absolute top-4 right-4 z-20 w-80 max-h-[calc(100%-2rem)] bg-zinc-900/95 border border-zinc-800 rounded-2xl shadow-2xl p-4 flex flex-col backdrop-blur-md overflow-hidden transition-all duration-300 translate-x-96 opacity-0"
+        class="absolute top-4 right-4 z-20 w-80 max-h-[calc(100%-2rem)] bg-white/95 dark:bg-zinc-900/95 border border-zinc-200 dark:border-zinc-800 rounded-2xl shadow-2xl p-4 flex flex-col backdrop-blur-md overflow-hidden transition-all duration-300 translate-x-96 opacity-0"
       >
-        <div class="flex items-center justify-between pb-3 border-b border-zinc-800 mb-3">
+        <div class="flex items-center justify-between pb-3 border-b border-zinc-200 dark:border-zinc-800 mb-3">
           <div class="flex items-center gap-2 truncate pr-2">
             <img id="inspector-favicon" src="" alt="" class="size-4 rounded shrink-0" onerror="this.style.display='none'" />
-            <h3 id="inspector-domain" class="font-bold text-sm text-zinc-100 truncate">Domain</h3>
+            <h3 id="inspector-domain" class="font-bold text-sm text-zinc-900 dark:text-zinc-100 truncate">Domain</h3>
           </div>
           <button
             type="button"
             id="inspector-close-btn"
-            class="p-1 rounded-lg text-zinc-400 hover:text-white hover:bg-zinc-800 transition-colors cursor-pointer"
+            class="p-1 rounded-lg text-zinc-400 hover:text-zinc-700 dark:hover:text-white hover:bg-zinc-100 dark:hover:bg-zinc-800 transition-colors cursor-pointer"
           >
             ✕
           </button>
@@ -145,39 +145,39 @@ import Layout from '../layouts/Layout.astro';
 
           <!-- Degree Stats -->
           <div class="grid grid-cols-2 gap-2 text-center">
-            <div class="p-2.5 rounded-xl bg-zinc-950/60 border border-zinc-800">
-              <div id="inspector-in-degree" class="text-base font-extrabold text-blue-400">0</div>
-              <div class="text-[10px] text-zinc-500 uppercase font-semibold">Inbound Links</div>
+            <div class="p-2.5 rounded-xl bg-zinc-50 dark:bg-zinc-950/60 border border-zinc-200 dark:border-zinc-800">
+              <div id="inspector-in-degree" class="text-base font-extrabold text-blue-600 dark:text-blue-400">0</div>
+              <div class="text-[10px] text-zinc-500 dark:text-zinc-400 uppercase font-semibold">Inbound Links</div>
             </div>
-            <div class="p-2.5 rounded-xl bg-zinc-950/60 border border-zinc-800">
-              <div id="inspector-out-degree" class="text-base font-extrabold text-emerald-400">0</div>
-              <div class="text-[10px] text-zinc-500 uppercase font-semibold">Outbound Links</div>
+            <div class="p-2.5 rounded-xl bg-zinc-50 dark:bg-zinc-950/60 border border-zinc-200 dark:border-zinc-800">
+              <div id="inspector-out-degree" class="text-base font-extrabold text-emerald-600 dark:text-emerald-400">0</div>
+              <div class="text-[10px] text-zinc-500 dark:text-zinc-400 uppercase font-semibold">Outbound Links</div>
             </div>
           </div>
 
           <!-- Connected Peers -->
           <div>
-            <div class="text-[11px] font-semibold text-zinc-400 mb-1.5 uppercase tracking-wider">
+            <div class="text-[11px] font-semibold text-zinc-500 dark:text-zinc-400 mb-1.5 uppercase tracking-wider">
               Connected Peers (<span id="inspector-peers-count">0</span>)
             </div>
             <div id="inspector-peers-list" class="flex flex-col gap-1 max-h-40 overflow-y-auto"></div>
           </div>
 
           <!-- Action buttons -->
-          <div class="pt-2 border-t border-zinc-800 flex items-center gap-2">
+          <div class="pt-2 border-t border-zinc-200 dark:border-zinc-800 flex items-center gap-2">
             <a
               id="inspector-visit-link"
               href="#"
               target="_blank"
               rel="noopener noreferrer"
-              class="flex-1 py-1.5 px-3 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-center font-medium transition-colors cursor-pointer text-xs"
+              class="flex-1 py-1.5 px-3 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-center font-medium transition-colors cursor-pointer text-xs shadow-xs"
             >
               Visit Site ↗
             </a>
             <a
               id="inspector-crawl-link"
               href="#"
-              class="flex-1 py-1.5 px-3 rounded-xl border border-zinc-700 bg-zinc-800 hover:bg-zinc-700 text-zinc-200 text-center font-medium transition-colors cursor-pointer text-xs"
+              class="flex-1 py-1.5 px-3 rounded-xl border border-zinc-200 dark:border-zinc-700 bg-zinc-100 dark:bg-zinc-800 hover:bg-zinc-200 dark:hover:bg-zinc-700 text-zinc-800 dark:text-zinc-200 text-center font-medium transition-colors cursor-pointer text-xs shadow-xs"
             >
               Recrawl in Admin
             </a>
@@ -244,8 +244,8 @@ import Layout from '../layouts/Layout.astro';
 
   let showTargetsOnly = false;
   let zoom = 1.0;
-  let panX = 0;
-  let panY = 0;
+  let panX = 0; // CSS pixels
+  let panY = 0; // CSS pixels
   let isDraggingCanvas = false;
   let dragStartX = 0;
   let dragStartY = 0;
@@ -254,19 +254,40 @@ import Layout from '../layouts/Layout.astro';
   let selectedNode: SimNode | null = null;
   let animFrameId: number | null = null;
 
+  // Simulation temperature annealing
+  let alpha = 1.0;
+  const alphaMin = 0.001;
+  const alphaDecay = 0.985;
+
+  function wakeSimulation(boost = 0.4) {
+    alpha = Math.max(alpha, boost);
+    if (!animFrameId) {
+      animFrameId = requestAnimationFrame(loop);
+    }
+  }
+
   function resizeCanvas() {
     if (!canvas) return;
     const rect = canvas.getBoundingClientRect();
     const dpr = window.devicePixelRatio || 1;
-    canvas.width = rect.width * dpr;
-    canvas.height = rect.height * dpr;
-    if (panX === 0 && panY === 0) {
-      panX = (rect.width * dpr) / 2;
-      panY = (rect.height * dpr) / 2;
+
+    canvas.width = Math.max(1, Math.floor(rect.width * dpr));
+    canvas.height = Math.max(1, Math.floor(rect.height * dpr));
+
+    if (panX === 0 && panY === 0 && rect.width > 0) {
+      panX = rect.width / 2;
+      panY = rect.height / 2;
     }
+    render();
   }
 
   window.addEventListener('resize', resizeCanvas);
+
+  // Listen to dark/light theme switch on <html>
+  const themeObserver = new MutationObserver(() => {
+    render();
+  });
+  themeObserver.observe(document.documentElement, { attributes: true, attributeFilter: ['class'] });
 
   async function loadGraphData() {
     try {
@@ -275,19 +296,20 @@ import Layout from '../layouts/Layout.astro';
       const data = await res.json();
 
       rawNodes = (data.nodes || []).map((n: any, i: number) => {
-        const angle = (i / Math.max(1, data.nodes.length)) * 2 * Math.PI;
-        const dist = 70 + Math.random() * 120;
+        // Golden angle phyllotaxis spiral distribution prevents initial overlapping collisions
+        const dist = Math.sqrt(i + 1) * 32 + 30;
+        const angle = i * 2.3999632; // Golden ratio in radians (~137.5 deg)
         return {
           id: n.id,
           domain: n.domain,
           is_target: !!n.is_target,
           in_degree: n.in_degree || 0,
           out_degree: n.out_degree || 0,
-          x: Math.cos(angle) * dist + (Math.random() - 0.5) * 30,
-          y: Math.sin(angle) * dist + (Math.random() - 0.5) * 30,
+          x: Math.cos(angle) * dist,
+          y: Math.sin(angle) * dist,
           vx: 0,
           vy: 0,
-          radius: n.is_target ? 14 : 9
+          radius: n.is_target ? 15 : 9
         };
       });
 
@@ -295,6 +317,7 @@ import Layout from '../layouts/Layout.astro';
       statsPill.textContent = `${rawNodes.length} domains • ${rawEdges.length} links`;
 
       applyFilter();
+      fitView();
       startSimulation();
     } catch (err) {
       console.error('Failed to load graph data:', err);
@@ -320,6 +343,43 @@ import Layout from '../layouts/Layout.astro';
       e.sourceNode = nodeMap.get(e.source);
       e.targetNode = nodeMap.get(e.target);
     });
+
+    wakeSimulation(0.6);
+  }
+
+  function fitView() {
+    if (simNodes.length === 0 || !canvas) return;
+    const rect = canvas.getBoundingClientRect();
+    if (rect.width === 0 || rect.height === 0) return;
+
+    let minX = Infinity, maxX = -Infinity, minY = Infinity, maxY = -Infinity;
+    for (const n of simNodes) {
+      if (Number.isNaN(n.x) || Number.isNaN(n.y)) continue;
+      if (n.x < minX) minX = n.x;
+      if (n.x > maxX) maxX = n.x;
+      if (n.y < minY) minY = n.y;
+      if (n.y > maxY) maxY = n.y;
+    }
+
+    if (!Number.isFinite(minX)) {
+      panX = rect.width / 2;
+      panY = rect.height / 2;
+      zoom = 1.0;
+      render();
+      return;
+    }
+
+    const graphWidth = Math.max(160, maxX - minX + 100);
+    const graphHeight = Math.max(160, maxY - minY + 100);
+    const scaleX = rect.width / graphWidth;
+    const scaleY = rect.height / graphHeight;
+    zoom = Math.min(1.4, Math.max(0.2, Math.min(scaleX, scaleY)));
+
+    const centerX = (minX + maxX) / 2;
+    const centerY = (minY + maxY) / 2;
+    panX = rect.width / 2 - centerX * zoom;
+    panY = rect.height / 2 - centerY * zoom;
+    render();
   }
 
   filterBtn?.addEventListener('click', () => {
@@ -328,19 +388,18 @@ import Layout from '../layouts/Layout.astro';
   });
 
   zoomInBtn?.addEventListener('click', () => {
-    zoom = Math.min(4.0, zoom * 1.25);
+    zoom = Math.min(4.5, zoom * 1.25);
+    render();
   });
 
   zoomOutBtn?.addEventListener('click', () => {
-    zoom = Math.max(0.25, zoom / 1.25);
+    zoom = Math.max(0.15, zoom / 1.25);
+    render();
   });
 
   resetViewBtn?.addEventListener('click', () => {
-    zoom = 1.0;
-    const rect = canvas.getBoundingClientRect();
-    const dpr = window.devicePixelRatio || 1;
-    panX = (rect.width * dpr) / 2;
-    panY = (rect.height * dpr) / 2;
+    fitView();
+    wakeSimulation(0.3);
   });
 
   fullscreenBtn?.addEventListener('click', () => {
@@ -361,29 +420,39 @@ import Layout from '../layouts/Layout.astro';
     if (matched) {
       selectNode(matched);
       const rect = canvas.getBoundingClientRect();
-      const dpr = window.devicePixelRatio || 1;
-      panX = (rect.width * dpr) / 2 - matched.x * zoom * dpr;
-      panY = (rect.height * dpr) / 2 - matched.y * zoom * dpr;
+      panX = rect.width / 2 - matched.x * zoom;
+      panY = rect.height / 2 - matched.y * zoom;
+      render();
     }
   });
 
-  // Physics Simulation
+  // Robust, Non-Explosive Physics Simulation with Annealing
   function stepPhysics() {
-    const kRepulsion = 1900;
-    const kSpring = 0.038;
-    const restLength = 110;
-    const damping = 0.84;
-    const centerGravity = 0.012;
+    if (alpha <= alphaMin) return;
 
+    const kRepulsion = 1600;
+    const kSpring = 0.032;
+    const restLength = 100;
+    const damping = 0.82;
+    const centerGravity = 0.015;
+
+    // 1. Repulsive forces (Coulomb with minimum distance clamp to eliminate Infinity/NaN)
     for (let i = 0; i < simNodes.length; i++) {
       const a = simNodes[i];
       for (let j = i + 1; j < simNodes.length; j++) {
         const b = simNodes[j];
         const dx = b.x - a.x;
         const dy = b.y - a.y;
-        const distSq = dx * dx + dy * dy || 1;
-        const dist = Math.sqrt(distSq);
-        const force = kRepulsion / distSq;
+        const distSq = dx * dx + dy * dy;
+
+        // Strict minimum distance clamp protects against division by near-zero
+        const minDist = a.radius + b.radius + 12;
+        const effectiveDistSq = Math.max(distSq, minDist * minDist);
+        const dist = Math.sqrt(effectiveDistSq);
+
+        let force = (kRepulsion / effectiveDistSq) * alpha;
+        if (force > 25) force = 25; // Clamped maximum force per pair
+
         const fx = (dx / dist) * force;
         const fy = (dy / dist) * force;
 
@@ -397,20 +466,24 @@ import Layout from '../layouts/Layout.astro';
         }
       }
 
+      // Gentle centering gravity toward canvas origin
       if (a !== draggedNode) {
-        a.vx -= a.x * centerGravity;
-        a.vy -= a.y * centerGravity;
+        a.vx -= a.x * centerGravity * alpha;
+        a.vy -= a.y * centerGravity * alpha;
       }
     }
 
+    // 2. Spring forces for linked domains
     for (const edge of simEdges) {
       if (!edge.sourceNode || !edge.targetNode) continue;
       const a = edge.sourceNode;
       const b = edge.targetNode;
       const dx = b.x - a.x;
       const dy = b.y - a.y;
-      const dist = Math.sqrt(dx * dx + dy * dy) || 1;
-      const force = (dist - restLength) * kSpring;
+      const dist = Math.max(1, Math.sqrt(dx * dx + dy * dy));
+      let force = (dist - restLength) * kSpring * alpha;
+      if (Math.abs(force) > 20) force = Math.sign(force) * 20;
+
       const fx = (dx / dist) * force;
       const fy = (dy / dist) * force;
 
@@ -424,28 +497,67 @@ import Layout from '../layouts/Layout.astro';
       }
     }
 
+    // 3. Integrate velocity with speed cap and NaN protection
+    const maxSpeed = 18;
     for (const n of simNodes) {
       if (n !== draggedNode) {
         n.vx *= damping;
         n.vy *= damping;
-        n.x += n.vx;
-        n.y += n.vy;
+
+        const speed = Math.hypot(n.vx, n.vy);
+        if (speed > maxSpeed) {
+          n.vx = (n.vx / speed) * maxSpeed;
+          n.vy = (n.vy / speed) * maxSpeed;
+        }
+
+        if (!Number.isNaN(n.vx) && !Number.isNaN(n.vy)) {
+          n.x += n.vx;
+          n.y += n.vy;
+        }
       }
     }
+
+    // Decay temperature
+    alpha *= alphaDecay;
   }
 
   function render() {
     if (!ctx || !canvas) return;
+    const rect = canvas.getBoundingClientRect();
     const dpr = window.devicePixelRatio || 1;
-    ctx.clearRect(0, 0, canvas.width, canvas.height);
+    const isDark = document.documentElement.classList.contains('dark');
 
+    // Fill background matching light / dark theme
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
+    ctx.fillStyle = isDark ? '#09090b' : '#f8fafc';
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+    // Coordinate grid overlay
+    const gridSize = 45;
+    const startX = ((panX % (gridSize * zoom)) + (gridSize * zoom)) % (gridSize * zoom);
+    const startY = ((panY % (gridSize * zoom)) + (gridSize * zoom)) % (gridSize * zoom);
+    ctx.beginPath();
+    ctx.strokeStyle = isDark ? 'rgba(255, 255, 255, 0.035)' : 'rgba(100, 116, 139, 0.08)';
+    ctx.lineWidth = 1;
+    for (let x = startX * dpr; x < canvas.width; x += gridSize * zoom * dpr) {
+      ctx.moveTo(x, 0);
+      ctx.lineTo(x, canvas.height);
+    }
+    for (let y = startY * dpr; y < canvas.height; y += gridSize * zoom * dpr) {
+      ctx.moveTo(0, y);
+      ctx.lineTo(canvas.width, y);
+    }
+    ctx.stroke();
+
+    // Scale canvas to DPR and apply viewport transform (pan & zoom in CSS pixels)
     ctx.save();
+    ctx.scale(dpr, dpr);
     ctx.translate(panX, panY);
-    ctx.scale(zoom * dpr, zoom * dpr);
+    ctx.scale(zoom, zoom);
 
     if (simNodes.length === 0) {
-      ctx.fillStyle = '#71717a';
-      ctx.font = '13px Inter, sans-serif';
+      ctx.fillStyle = isDark ? '#71717a' : '#64748b';
+      ctx.font = '13px Inter, -apple-system, sans-serif';
       ctx.textAlign = 'center';
       ctx.fillText('No site connections detected yet. Run crawl jobs in Crawler Admin to view graph.', 0, 0);
       ctx.restore();
@@ -459,6 +571,8 @@ import Layout from '../layouts/Layout.astro';
       if (!edge.sourceNode || !edge.targetNode) continue;
       const a = edge.sourceNode;
       const b = edge.targetNode;
+      if (Number.isNaN(a.x) || Number.isNaN(a.y) || Number.isNaN(b.x) || Number.isNaN(b.y)) continue;
+
       const isConnected = activeNode && (activeNode.id === a.id || activeNode.id === b.id);
 
       ctx.beginPath();
@@ -466,15 +580,20 @@ import Layout from '../layouts/Layout.astro';
       ctx.lineTo(b.x, b.y);
 
       if (isConnected) {
-        ctx.strokeStyle = '#38bdf8';
-        ctx.lineWidth = Math.min(3.5, 1.8 + (edge.weight - 1) * 0.4);
+        ctx.strokeStyle = isDark ? '#38bdf8' : '#0284c7';
+        ctx.lineWidth = Math.min(3.5, 1.8 + (edge.weight - 1) * 0.3);
       } else {
-        ctx.strokeStyle = activeNode ? 'rgba(75, 85, 99, 0.12)' : 'rgba(100, 116, 139, 0.35)';
-        ctx.lineWidth = Math.min(2.2, 1.0 + (edge.weight - 1) * 0.2);
+        if (activeNode) {
+          ctx.strokeStyle = isDark ? 'rgba(75, 85, 99, 0.12)' : 'rgba(203, 213, 225, 0.3)';
+          ctx.lineWidth = 1;
+        } else {
+          ctx.strokeStyle = isDark ? 'rgba(148, 163, 184, 0.35)' : 'rgba(100, 116, 139, 0.4)';
+          ctx.lineWidth = Math.min(2.0, 1.0 + (edge.weight - 1) * 0.15);
+        }
       }
       ctx.stroke();
 
-      // Arrow
+      // Arrow head indicating link direction
       const angle = Math.atan2(b.y - a.y, b.x - a.x);
       const arrowX = b.x - Math.cos(angle) * (b.radius + 3);
       const arrowY = b.y - Math.sin(angle) * (b.radius + 3);
@@ -482,12 +601,13 @@ import Layout from '../layouts/Layout.astro';
       ctx.moveTo(arrowX, arrowY);
       ctx.lineTo(arrowX - 6 * Math.cos(angle - Math.PI / 6), arrowY - 6 * Math.sin(angle - Math.PI / 6));
       ctx.lineTo(arrowX - 6 * Math.cos(angle + Math.PI / 6), arrowY - 6 * Math.sin(angle + Math.PI / 6));
-      ctx.fillStyle = isConnected ? '#38bdf8' : 'rgba(100, 116, 139, 0.4)';
+      ctx.fillStyle = isConnected ? (isDark ? '#38bdf8' : '#0284c7') : (isDark ? 'rgba(148, 163, 184, 0.45)' : 'rgba(100, 116, 139, 0.45)');
       ctx.fill();
     }
 
     // 2. Draw Nodes
     for (const node of simNodes) {
+      if (Number.isNaN(node.x) || Number.isNaN(node.y)) continue;
       const isSelected = selectedNode && selectedNode.id === node.id;
       const isHovered = hoveredNode && hoveredNode.id === node.id;
       const isNeighbor = activeNode && simEdges.some(e =>
@@ -499,7 +619,11 @@ import Layout from '../layouts/Layout.astro';
       if (node.is_target || isHovered || isSelected) {
         ctx.beginPath();
         ctx.arc(node.x, node.y, node.radius + (isSelected ? 7 : 4), 0, Math.PI * 2);
-        ctx.fillStyle = node.is_target ? 'rgba(59, 130, 246, 0.3)' : 'rgba(56, 189, 248, 0.35)';
+        if (node.is_target) {
+          ctx.fillStyle = isDark ? 'rgba(59, 130, 246, 0.35)' : 'rgba(37, 99, 235, 0.2)';
+        } else {
+          ctx.fillStyle = isDark ? 'rgba(52, 211, 153, 0.35)' : 'rgba(16, 185, 129, 0.2)';
+        }
         ctx.fill();
       }
 
@@ -507,28 +631,46 @@ import Layout from '../layouts/Layout.astro';
       ctx.beginPath();
       ctx.arc(node.x, node.y, node.radius, 0, Math.PI * 2);
       if (node.is_target) {
-        ctx.fillStyle = (isSelected || isHovered) ? '#60a5fa' : '#2563eb';
+        ctx.fillStyle = (isSelected || isHovered) ? (isDark ? '#60a5fa' : '#2563eb') : (isDark ? '#2563eb' : '#3b82f6');
       } else {
-        ctx.fillStyle = (isSelected || isHovered) ? '#34d399' : (isNeighbor ? '#10b981' : '#475569');
+        if (isSelected || isHovered) {
+          ctx.fillStyle = isDark ? '#34d399' : '#059669';
+        } else if (isNeighbor) {
+          ctx.fillStyle = isDark ? '#10b981' : '#10b981';
+        } else {
+          ctx.fillStyle = isDark ? '#475569' : '#94a3b8';
+        }
       }
       ctx.fill();
-      ctx.strokeStyle = (isSelected || isHovered) ? '#ffffff' : (node.is_target ? '#93c5fd' : '#cbd5e1');
-      ctx.lineWidth = isSelected ? 3.0 : (node.is_target ? 2.0 : 1.2);
+
+      // Border ring
+      ctx.strokeStyle = (isSelected || isHovered) ? '#ffffff' : (node.is_target ? (isDark ? '#93c5fd' : '#1d4ed8') : (isDark ? '#cbd5e1' : '#ffffff'));
+      ctx.lineWidth = isSelected ? 3.0 : (node.is_target ? 2.0 : 1.5);
       ctx.stroke();
 
-      // Label
-      const showLabel = node.is_target || isHovered || isSelected || isNeighbor || zoom > 0.8;
+      // Text Label
+      const showLabel = node.is_target || isHovered || isSelected || isNeighbor || zoom > 0.75;
       if (showLabel) {
         ctx.font = (node.is_target || isSelected) ? 'bold 11px Inter, sans-serif' : '10px Inter, sans-serif';
         ctx.textAlign = 'center';
         ctx.textBaseline = 'top';
 
         const textWidth = ctx.measureText(node.domain).width;
-        ctx.fillStyle = 'rgba(15, 23, 42, 0.85)';
-        ctx.fillRect(node.x - textWidth / 2 - 3, node.y + node.radius + 3, textWidth + 6, 14);
+        // Pill background
+        ctx.fillStyle = isDark ? 'rgba(15, 23, 42, 0.88)' : 'rgba(255, 255, 255, 0.94)';
+        ctx.strokeStyle = isDark ? 'rgba(51, 65, 85, 0.5)' : 'rgba(203, 213, 225, 0.85)';
+        ctx.lineWidth = 1;
+        ctx.fillRect(node.x - textWidth / 2 - 4, node.y + node.radius + 3, textWidth + 8, 15);
+        ctx.strokeRect(node.x - textWidth / 2 - 4, node.y + node.radius + 3, textWidth + 8, 15);
 
-        ctx.fillStyle = isSelected ? '#38bdf8' : (node.is_target ? '#93c5fd' : '#e2e8f0');
-        ctx.fillText(node.domain, node.x, node.y + node.radius + 4);
+        if (isSelected) {
+          ctx.fillStyle = isDark ? '#38bdf8' : '#0284c7';
+        } else if (node.is_target) {
+          ctx.fillStyle = isDark ? '#93c5fd' : '#1d4ed8';
+        } else {
+          ctx.fillStyle = isDark ? '#e2e8f0' : '#1e293b';
+        }
+        ctx.fillText(node.domain, node.x, node.y + node.radius + 4.5);
       }
     }
 
@@ -538,7 +680,11 @@ import Layout from '../layouts/Layout.astro';
   function loop() {
     stepPhysics();
     render();
-    animFrameId = requestAnimationFrame(loop);
+    if (alpha > alphaMin || isDraggingCanvas || draggedNode) {
+      animFrameId = requestAnimationFrame(loop);
+    } else {
+      animFrameId = null;
+    }
   }
 
   function startSimulation() {
@@ -555,10 +701,10 @@ import Layout from '../layouts/Layout.astro';
 
     if (node.is_target) {
       inspectorBadge.textContent = 'Target Crawl Domain';
-      inspectorBadge.className = 'inline-block px-2.5 py-0.5 rounded-full text-[10px] font-semibold uppercase tracking-wider bg-blue-500/10 text-blue-400 border border-blue-500/20';
+      inspectorBadge.className = 'inline-block px-2.5 py-0.5 rounded-full text-[10px] font-semibold uppercase tracking-wider bg-blue-500/10 text-blue-600 dark:text-blue-400 border border-blue-500/20';
     } else {
       inspectorBadge.textContent = 'Discovered Outbound Site';
-      inspectorBadge.className = 'inline-block px-2.5 py-0.5 rounded-full text-[10px] font-semibold uppercase tracking-wider bg-emerald-500/10 text-emerald-400 border border-emerald-500/20';
+      inspectorBadge.className = 'inline-block px-2.5 py-0.5 rounded-full text-[10px] font-semibold uppercase tracking-wider bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border border-emerald-500/20';
     }
 
     inspectorInDegree.textContent = node.in_degree.toString();
@@ -576,16 +722,16 @@ import Layout from '../layouts/Layout.astro';
 
     inspectorPeersCount.textContent = peers.length.toString();
     if (peers.length === 0) {
-      inspectorPeersList.innerHTML = `<div class="text-[11px] text-zinc-500 py-1">No peer connections recorded.</div>`;
+      inspectorPeersList.innerHTML = `<div class="text-[11px] text-zinc-400 dark:text-zinc-500 py-1">No peer connections recorded.</div>`;
     } else {
       inspectorPeersList.innerHTML = peers.map(p => `
         <button
           type="button"
-          class="peer-link-btn text-left p-1.5 rounded-lg bg-zinc-950/40 hover:bg-zinc-800 text-[11px] flex items-center justify-between transition-colors cursor-pointer"
+          class="peer-link-btn text-left p-1.5 rounded-lg bg-zinc-100/70 hover:bg-zinc-200/80 dark:bg-zinc-950/40 dark:hover:bg-zinc-800 text-[11px] flex items-center justify-between transition-colors cursor-pointer"
           data-peer="${p.domain}"
         >
-          <span class="text-zinc-300 truncate max-w-[170px]">${p.domain}</span>
-          <span class="text-[9px] font-mono px-1.5 py-0.2 rounded ${p.direction === 'out' ? 'bg-emerald-500/15 text-emerald-400' : 'bg-blue-500/15 text-blue-400'}">
+          <span class="text-zinc-800 dark:text-zinc-300 truncate max-w-[170px]">${p.domain}</span>
+          <span class="text-[9px] font-mono px-1.5 py-0.5 rounded ${p.direction === 'out' ? 'bg-emerald-500/15 text-emerald-600 dark:text-emerald-400' : 'bg-blue-500/15 text-blue-600 dark:text-blue-400'}">
             ${p.direction === 'out' ? '→ Out' : '← In'} (${p.weight})
           </span>
         </button>
@@ -595,7 +741,13 @@ import Layout from '../layouts/Layout.astro';
         btn.addEventListener('click', () => {
           const peerDomain = btn.getAttribute('data-peer') || '';
           const targetNode = simNodes.find(n => n.domain === peerDomain);
-          if (targetNode) selectNode(targetNode);
+          if (targetNode) {
+            selectNode(targetNode);
+            const rect = canvas.getBoundingClientRect();
+            panX = rect.width / 2 - targetNode.x * zoom;
+            panY = rect.height / 2 - targetNode.y * zoom;
+            wakeSimulation(0.35);
+          }
         });
       });
     }
@@ -605,45 +757,47 @@ import Layout from '../layouts/Layout.astro';
 
     inspector.classList.remove('translate-x-96', 'opacity-0');
     inspector.classList.add('translate-x-0', 'opacity-100');
+    wakeSimulation(0.2);
   }
 
   function closeInspector() {
     selectedNode = null;
     inspector.classList.remove('translate-x-0', 'opacity-100');
     inspector.classList.add('translate-x-96', 'opacity-0');
+    wakeSimulation(0.2);
   }
 
   inspectorCloseBtn?.addEventListener('click', closeInspector);
 
-  // Mouse interaction
+  // Mouse & Touch interaction (All coordinates in CSS pixels)
   function getCanvasCoords(e: MouseEvent) {
     const rect = canvas.getBoundingClientRect();
-    const dpr = window.devicePixelRatio || 1;
-    const clientX = (e.clientX - rect.left) * dpr;
-    const clientY = (e.clientY - rect.top) * dpr;
-    const worldX = (clientX - panX) / (zoom * dpr);
-    const worldY = (clientY - panY) / (zoom * dpr);
+    const clientX = e.clientX - rect.left;
+    const clientY = e.clientY - rect.top;
+    const worldX = (clientX - panX) / zoom;
+    const worldY = (clientY - panY) / zoom;
     return { worldX, worldY, clientX, clientY };
   }
 
   canvas?.addEventListener('mousedown', (e) => {
-    const { worldX, worldY } = getCanvasCoords(e);
+    const { worldX, worldY, clientX, clientY } = getCanvasCoords(e);
     for (let i = simNodes.length - 1; i >= 0; i--) {
       const n = simNodes[i];
       const dist = Math.hypot(n.x - worldX, n.y - worldY);
-      if (dist <= n.radius + 5) {
+      if (dist <= n.radius + 6) {
         draggedNode = n;
         selectNode(n);
+        wakeSimulation(0.5);
         return;
       }
     }
     isDraggingCanvas = true;
-    dragStartX = e.clientX - panX;
-    dragStartY = e.clientY - panY;
+    dragStartX = clientX - panX;
+    dragStartY = clientY - panY;
   });
 
   canvas?.addEventListener('mousemove', (e) => {
-    const { worldX, worldY } = getCanvasCoords(e);
+    const { worldX, worldY, clientX, clientY } = getCanvasCoords(e);
     const rect = canvas.getBoundingClientRect();
 
     if (draggedNode) {
@@ -651,12 +805,14 @@ import Layout from '../layouts/Layout.astro';
       draggedNode.y = worldY;
       draggedNode.vx = 0;
       draggedNode.vy = 0;
+      wakeSimulation(0.3);
       return;
     }
 
     if (isDraggingCanvas) {
-      panX = e.clientX - dragStartX;
-      panY = e.clientY - dragStartY;
+      panX = clientX - dragStartX;
+      panY = clientY - dragStartY;
+      render();
       return;
     }
 
@@ -670,12 +826,16 @@ import Layout from '../layouts/Layout.astro';
       }
     }
 
-    hoveredNode = found;
+    if (hoveredNode !== found) {
+      hoveredNode = found;
+      render();
+    }
+
     if (found && hoverTooltip) {
       hoverTitle.textContent = found.domain;
       hoverInfo.textContent = `${found.is_target ? 'Target Site' : 'Outbound Site'} • In: ${found.in_degree} • Out: ${found.out_degree}`;
-      hoverTooltip.style.left = `${Math.min(rect.width - 200, Math.max(10, e.clientX - rect.left + 15))}px`;
-      hoverTooltip.style.top = `${Math.min(rect.height - 70, Math.max(10, e.clientY - rect.top + 15))}px`;
+      hoverTooltip.style.left = `${Math.min(rect.width - 200, Math.max(10, clientX + 15))}px`;
+      hoverTooltip.style.top = `${Math.min(rect.height - 70, Math.max(10, clientY + 15))}px`;
       hoverTooltip.classList.remove('hidden');
     } else {
       hoverTooltip?.classList.add('hidden');
@@ -690,24 +850,27 @@ import Layout from '../layouts/Layout.astro';
   canvas?.addEventListener('mouseleave', () => {
     hoveredNode = null;
     hoverTooltip?.classList.add('hidden');
+    render();
   });
 
   canvas?.addEventListener('wheel', (e) => {
     e.preventDefault();
-    const dpr = window.devicePixelRatio || 1;
     const rect = canvas.getBoundingClientRect();
-    const mouseX = (e.clientX - rect.left) * dpr;
-    const mouseY = (e.clientY - rect.top) * dpr;
+    const mouseX = e.clientX - rect.left;
+    const mouseY = e.clientY - rect.top;
 
     const zoomFactor = e.deltaY < 0 ? 1.12 : 0.89;
-    const newZoom = Math.min(4.0, Math.max(0.25, zoom * zoomFactor));
+    const newZoom = Math.min(4.5, Math.max(0.15, zoom * zoomFactor));
 
     panX = mouseX - (mouseX - panX) * (newZoom / zoom);
     panY = mouseY - (mouseY - panY) * (newZoom / zoom);
     zoom = newZoom;
+    render();
   }, { passive: false });
 
   // Initial load
-  resizeCanvas();
-  loadGraphData();
+  requestAnimationFrame(() => {
+    resizeCanvas();
+    loadGraphData();
+  });
 </script>
