@@ -43,6 +43,12 @@ func (s *Server) RegisterRoutes(mux *http.ServeMux) {
 	mux.HandleFunc("POST /api/blocklist/add", s.handleAddBlocklist)
 	mux.HandleFunc("POST /api/blocklist/remove", s.handleRemoveBlocklist)
 	mux.HandleFunc("POST /api/blocklist/bulk-add", s.handleBulkAddBlocklist)
+	mux.HandleFunc("GET /api/allowlist", s.handleGetAllowlist)
+	mux.HandleFunc("POST /api/allowlist/add", s.handleAddAllowlist)
+	mux.HandleFunc("POST /api/allowlist/remove", s.handleRemoveAllowlist)
+	mux.HandleFunc("POST /api/allowlist/bulk-add", s.handleBulkAddAllowlist)
+	mux.HandleFunc("GET /api/filter-mode", s.handleGetFilterMode)
+	mux.HandleFunc("POST /api/filter-mode", s.handleSetFilterMode)
 }
 
 func (s *Server) handleSearch(w http.ResponseWriter, r *http.Request) {
@@ -350,10 +356,31 @@ func (s *Server) handleDiscoveredDomains(w http.ResponseWriter, r *http.Request)
 	if domains == nil {
 		domains = []storage.DiscoveredDomain{}
 	}
+
+	filterMode, _ := s.store.GetFilterMode()
+	if filterMode == "" {
+		filterMode = "blocklist"
+	}
+
+	type DiscoveredDomainWithMode struct {
+		storage.DiscoveredDomain
+		IsAllowed bool `json:"is_allowed"`
+	}
+
+	var enriched []DiscoveredDomainWithMode
+	for _, d := range domains {
+		allowed, _ := s.store.IsDomainAllowed(d.Domain)
+		enriched = append(enriched, DiscoveredDomainWithMode{
+			DiscoveredDomain: d,
+			IsAllowed:        allowed,
+		})
+	}
+
 	writeJSON(w, http.StatusOK, map[string]any{
-		"domains": domains,
-		"count":   len(domains),
-		"counts":  counts,
+		"domains":     enriched,
+		"count":       len(domains),
+		"counts":      counts,
+		"filter_mode": filterMode,
 	})
 }
 
@@ -598,6 +625,157 @@ func (s *Server) handleRemoveBlocklist(w http.ResponseWriter, r *http.Request) {
 
 	writeJSON(w, http.StatusOK, map[string]any{
 		"status": "unblocked",
+		"domain": norm,
+	})
+}
+
+func (s *Server) handleGetFilterMode(w http.ResponseWriter, r *http.Request) {
+	mode, err := s.store.GetFilterMode()
+	if err != nil {
+		writeJSON(w, http.StatusInternalServerError, map[string]string{"error": err.Error()})
+		return
+	}
+	writeJSON(w, http.StatusOK, map[string]any{
+		"mode": mode,
+	})
+}
+
+func (s *Server) handleSetFilterMode(w http.ResponseWriter, r *http.Request) {
+	var req struct {
+		Mode string `json:"mode"`
+	}
+	if r.Body != nil {
+		_ = json.NewDecoder(r.Body).Decode(&req)
+	}
+	if req.Mode == "" {
+		req.Mode = r.URL.Query().Get("mode")
+	}
+
+	mode := strings.ToLower(strings.TrimSpace(req.Mode))
+	if mode != "blocklist" && mode != "allowlist" {
+		writeJSON(w, http.StatusBadRequest, map[string]string{"error": "mode must be 'blocklist' or 'allowlist'"})
+		return
+	}
+
+	if err := s.store.SetFilterMode(mode); err != nil {
+		writeJSON(w, http.StatusInternalServerError, map[string]string{"error": err.Error()})
+		return
+	}
+
+	stopped := 0
+	if mode == "allowlist" {
+		stopped = s.crawler.StopJobsForUnpermittedDomains()
+	}
+
+	writeJSON(w, http.StatusOK, map[string]any{
+		"mode":         mode,
+		"stopped_jobs": stopped,
+	})
+}
+
+func (s *Server) handleGetAllowlist(w http.ResponseWriter, r *http.Request) {
+	list, err := s.store.ListAllowlist()
+	if err != nil {
+		writeJSON(w, http.StatusInternalServerError, map[string]string{"error": err.Error()})
+		return
+	}
+	if list == nil {
+		list = []storage.AllowlistEntry{}
+	}
+	writeJSON(w, http.StatusOK, map[string]any{
+		"allowlist": list,
+		"count":     len(list),
+	})
+}
+
+type AddAllowlistRequest struct {
+	Domain string `json:"domain"`
+	Reason string `json:"reason"`
+}
+
+func (s *Server) handleAddAllowlist(w http.ResponseWriter, r *http.Request) {
+	var req AddAllowlistRequest
+	if r.Body != nil {
+		_ = json.NewDecoder(r.Body).Decode(&req)
+	}
+	if req.Domain == "" {
+		req.Domain = r.URL.Query().Get("domain")
+	}
+	if req.Reason == "" {
+		req.Reason = r.URL.Query().Get("reason")
+	}
+
+	norm := storage.NormalizeDomain(req.Domain)
+	if norm == "" {
+		writeJSON(w, http.StatusBadRequest, map[string]string{"error": "domain is required"})
+		return
+	}
+
+	if err := s.store.AddToAllowlist(norm, req.Reason); err != nil {
+		writeJSON(w, http.StatusInternalServerError, map[string]string{"error": err.Error()})
+		return
+	}
+
+	writeJSON(w, http.StatusOK, map[string]any{
+		"status": "allowed",
+		"domain": norm,
+	})
+}
+
+func (s *Server) handleBulkAddAllowlist(w http.ResponseWriter, r *http.Request) {
+	var req struct {
+		Domains []string `json:"domains"`
+		Reason  string   `json:"reason"`
+	}
+	if r.Body != nil {
+		_ = json.NewDecoder(r.Body).Decode(&req)
+	}
+	if len(req.Domains) == 0 {
+		writeJSON(w, http.StatusBadRequest, map[string]string{"error": "domains list cannot be empty"})
+		return
+	}
+
+	addedCount := 0
+	for _, d := range req.Domains {
+		norm := storage.NormalizeDomain(d)
+		if norm == "" {
+			continue
+		}
+		if err := s.store.AddToAllowlist(norm, req.Reason); err == nil {
+			addedCount++
+		}
+	}
+
+	writeJSON(w, http.StatusOK, map[string]any{
+		"status": "allowed",
+		"count":  addedCount,
+	})
+}
+
+func (s *Server) handleRemoveAllowlist(w http.ResponseWriter, r *http.Request) {
+	var req struct {
+		Domain string `json:"domain"`
+	}
+	if r.Body != nil {
+		_ = json.NewDecoder(r.Body).Decode(&req)
+	}
+	if req.Domain == "" {
+		req.Domain = r.URL.Query().Get("domain")
+	}
+
+	norm := storage.NormalizeDomain(req.Domain)
+	if norm == "" {
+		writeJSON(w, http.StatusBadRequest, map[string]string{"error": "domain is required"})
+		return
+	}
+
+	if err := s.store.RemoveFromAllowlist(norm); err != nil {
+		writeJSON(w, http.StatusInternalServerError, map[string]string{"error": err.Error()})
+		return
+	}
+
+	writeJSON(w, http.StatusOK, map[string]any{
+		"status": "removed",
 		"domain": norm,
 	})
 }

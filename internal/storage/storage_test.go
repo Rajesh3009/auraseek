@@ -137,3 +137,88 @@ func TestUniversalBlocklistAndFiltering(t *testing.T) {
 		t.Fatalf("expected doubleclick.net to no longer be blocked")
 	}
 }
+
+func TestUniversalAllowlistAndFilterModes(t *testing.T) {
+	tempDir := t.TempDir()
+	dbPath := filepath.Join(tempDir, "test_allowlist.db")
+
+	store, err := Open(dbPath)
+	if err != nil {
+		t.Fatalf("failed to open storage: %v", err)
+	}
+	defer store.Close()
+
+	// 1. Initial filter mode should default to "blocklist"
+	mode, err := store.GetFilterMode()
+	if err != nil {
+		t.Fatalf("GetFilterMode failed: %v", err)
+	}
+	if mode != "blocklist" {
+		t.Fatalf("expected default mode 'blocklist', got %s", mode)
+	}
+
+	// 2. In blocklist mode, unlisted domain is permitted
+	permitted, err := store.IsDomainPermitted("golang.org")
+	if err != nil || !permitted {
+		t.Fatalf("expected golang.org permitted under blocklist mode, got %v", permitted)
+	}
+
+	// 3. Add to blocklist -> now forbidden
+	_ = store.AddToBlocklist("spam.com", "spam")
+	permittedSpam, _ := store.IsDomainPermitted("spam.com")
+	if permittedSpam {
+		t.Fatalf("expected spam.com to NOT be permitted under blocklist mode")
+	}
+
+	// 4. Switch to allowlist mode
+	err = store.SetFilterMode("allowlist")
+	if err != nil {
+		t.Fatalf("SetFilterMode failed: %v", err)
+	}
+	mode, _ = store.GetFilterMode()
+	if mode != "allowlist" {
+		t.Fatalf("expected mode 'allowlist', got %s", mode)
+	}
+
+	// Under allowlist mode, unlisted domain is NOT permitted
+	permittedUnlisted, _ := store.IsDomainPermitted("golang.org")
+	if permittedUnlisted {
+		t.Fatalf("expected unlisted golang.org to NOT be permitted under allowlist mode")
+	}
+
+	// 5. Add to allowlist
+	err = store.AddToAllowlist("golang.org", "official site")
+	if err != nil {
+		t.Fatalf("AddToAllowlist failed: %v", err)
+	}
+
+	// Now permitted, and subdomain should inherit
+	permittedAllowed, _ := store.IsDomainPermitted("golang.org")
+	if !permittedAllowed {
+		t.Fatalf("expected golang.org to be permitted after adding to allowlist")
+	}
+
+	permittedSub, _ := store.IsDomainPermitted("docs.golang.org")
+	if !permittedSub {
+		t.Fatalf("expected docs.golang.org to inherit permission from parent allowlist entry")
+	}
+
+	// Query allowlist registry
+	allowlist, err := store.ListAllowlist()
+	if err != nil {
+		t.Fatalf("ListAllowlist failed: %v", err)
+	}
+	if len(allowlist) != 1 || allowlist[0].Domain != "golang.org" {
+		t.Fatalf("expected golang.org in allowlist, got %+v", allowlist)
+	}
+
+	// 6. Remove from allowlist
+	err = store.RemoveFromAllowlist("golang.org")
+	if err != nil {
+		t.Fatalf("RemoveFromAllowlist failed: %v", err)
+	}
+	permittedAfterRemove, _ := store.IsDomainPermitted("golang.org")
+	if permittedAfterRemove {
+		t.Fatalf("expected golang.org to no longer be permitted after removal from allowlist")
+	}
+}

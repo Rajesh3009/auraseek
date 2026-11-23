@@ -23,9 +23,16 @@ var (
 	bucketDiscovered = []byte("discovered_domains")
 	bucketMetrics    = []byte("system_metrics")
 	bucketBlocklist  = []byte("universal_blocklist")
+	bucketAllowlist  = []byte("universal_allowlist")
 )
 
 type BlocklistEntry struct {
+	Domain  string    `json:"domain"`
+	Reason  string    `json:"reason,omitempty"`
+	AddedAt time.Time `json:"added_at"`
+}
+
+type AllowlistEntry struct {
 	Domain  string    `json:"domain"`
 	Reason  string    `json:"reason,omitempty"`
 	AddedAt time.Time `json:"added_at"`
@@ -101,7 +108,7 @@ func Open(dbPath string) (*Store, error) {
 	}
 
 	err = db.Update(func(tx *bolt.Tx) error {
-		for _, b := range [][]byte{bucketJobs, bucketVisited, bucketQueue, bucketEdges, bucketDiscovered, bucketMetrics, bucketBlocklist} {
+		for _, b := range [][]byte{bucketJobs, bucketVisited, bucketQueue, bucketEdges, bucketDiscovered, bucketMetrics, bucketBlocklist, bucketAllowlist} {
 			if _, err := tx.CreateBucketIfNotExists(b); err != nil {
 				return fmt.Errorf("create bucket %s: %w", string(b), err)
 			}
@@ -129,6 +136,12 @@ func Open(dbPath string) (*Store, error) {
 			buf := make([]byte, 8)
 			binary.BigEndian.PutUint64(buf, uint64(initialBytes))
 			_ = mBucket.Put(dataUsageKey, buf)
+		}
+
+		// Initialize crawler_filter_mode if missing (default "blocklist")
+		filterModeKey := []byte("crawler_filter_mode")
+		if mBucket.Get(filterModeKey) == nil {
+			_ = mBucket.Put(filterModeKey, []byte("blocklist"))
 		}
 
 		return nil
@@ -825,4 +838,174 @@ func (s *Store) ListDiscoveredDomainsFiltered(sortField, order, statusFilter, se
 	})
 
 	return filtered, counts, nil
+}
+
+// GetFilterMode retrieves the current filter mode ("blocklist" or "allowlist")
+func (s *Store) GetFilterMode() (string, error) {
+	var mode string
+	err := s.db.View(func(tx *bolt.Tx) error {
+		b := tx.Bucket(bucketMetrics)
+		if b == nil {
+			mode = "blocklist"
+			return nil
+		}
+		val := b.Get([]byte("crawler_filter_mode"))
+		if val == nil {
+			mode = "blocklist"
+		} else {
+			mode = string(val)
+		}
+		return nil
+	})
+	return mode, err
+}
+
+// SetFilterMode sets the global filter mode ("blocklist" or "allowlist")
+func (s *Store) SetFilterMode(mode string) error {
+	mode = strings.ToLower(strings.TrimSpace(mode))
+	if mode != "blocklist" && mode != "allowlist" {
+		return fmt.Errorf("invalid filter mode: %s (must be 'blocklist' or 'allowlist')", mode)
+	}
+
+	return s.db.Update(func(tx *bolt.Tx) error {
+		b := tx.Bucket(bucketMetrics)
+		if b == nil {
+			return fmt.Errorf("system_metrics bucket missing")
+		}
+		return b.Put([]byte("crawler_filter_mode"), []byte(mode))
+	})
+}
+
+// AddToAllowlist records a domain in universal_allowlist
+func (s *Store) AddToAllowlist(domain, reason string) error {
+	norm := NormalizeDomain(domain)
+	if norm == "" {
+		return fmt.Errorf("domain cannot be empty")
+	}
+
+	return s.db.Update(func(tx *bolt.Tx) error {
+		bList := tx.Bucket(bucketAllowlist)
+		if bList == nil {
+			return fmt.Errorf("allowlist bucket missing")
+		}
+
+		entry := AllowlistEntry{
+			Domain:  norm,
+			Reason:  strings.TrimSpace(reason),
+			AddedAt: time.Now(),
+		}
+		data, err := json.Marshal(entry)
+		if err != nil {
+			return err
+		}
+		return bList.Put([]byte(norm), data)
+	})
+}
+
+// RemoveFromAllowlist deletes a domain from the allowlist
+func (s *Store) RemoveFromAllowlist(domain string) error {
+	norm := NormalizeDomain(domain)
+	if norm == "" {
+		return fmt.Errorf("domain cannot be empty")
+	}
+
+	return s.db.Update(func(tx *bolt.Tx) error {
+		bList := tx.Bucket(bucketAllowlist)
+		if bList != nil {
+			_ = bList.Delete([]byte(norm))
+		}
+		return nil
+	})
+}
+
+// ListAllowlist returns all active universal allowlist rules ordered by added date descending
+func (s *Store) ListAllowlist() ([]AllowlistEntry, error) {
+	var list []AllowlistEntry
+	err := s.db.View(func(tx *bolt.Tx) error {
+		b := tx.Bucket(bucketAllowlist)
+		if b == nil {
+			return nil
+		}
+		return b.ForEach(func(k, v []byte) error {
+			var e AllowlistEntry
+			if err := json.Unmarshal(v, &e); err == nil {
+				list = append(list, e)
+			}
+			return nil
+		})
+	})
+	if err != nil {
+		return nil, err
+	}
+	sort.Slice(list, func(i, j int) bool {
+		return list[i].AddedAt.After(list[j].AddedAt)
+	})
+	return list, nil
+}
+
+// IsDomainAllowed checks whether a domain or any of its parent domains are in universal_allowlist
+func (s *Store) IsDomainAllowed(domain string) (bool, error) {
+	norm := NormalizeDomain(domain)
+	if norm == "" {
+		return false, nil
+	}
+
+	var allowed bool
+	err := s.db.View(func(tx *bolt.Tx) error {
+		b := tx.Bucket(bucketAllowlist)
+		if b == nil {
+			return nil
+		}
+
+		// 1. Exact match
+		if b.Get([]byte(norm)) != nil {
+			allowed = true
+			return nil
+		}
+
+		// 2. Subdomain check: e.g. sub.foo.com matches foo.com
+		parts := strings.Split(norm, ".")
+		for i := 1; i < len(parts)-1; i++ {
+			parent := strings.Join(parts[i:], ".")
+			if b.Get([]byte(parent)) != nil {
+				allowed = true
+				return nil
+			}
+		}
+		return nil
+	})
+	return allowed, err
+}
+
+// IsDomainPermitted evaluates whether a domain may be crawled based on the active filter mode
+func (s *Store) IsDomainPermitted(domain string) (bool, error) {
+	norm := NormalizeDomain(domain)
+	if norm == "" {
+		return false, nil
+	}
+
+	mode, err := s.GetFilterMode()
+	if err != nil {
+		mode = "blocklist"
+	}
+
+	// In allowlist mode: must be allowed AND not blocked
+	if mode == "allowlist" {
+		allowed, err := s.IsDomainAllowed(norm)
+		if err != nil || !allowed {
+			return false, err
+		}
+		blocked, err := s.IsDomainBlocked(norm)
+		if err != nil || blocked {
+			return false, err
+		}
+		return true, nil
+	}
+
+	// In blocklist mode (default): must not be blocked
+	blocked, err := s.IsDomainBlocked(norm)
+	if err != nil || blocked {
+		return false, err
+	}
+	return true, nil
 }

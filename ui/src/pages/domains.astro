@@ -2,36 +2,78 @@
 import Layout from '../layouts/Layout.astro';
 ---
 
-<Layout title="Discovered Domains & Universal Blocklist">
+<Layout title="Discovered Domains, Blocklist & Allowlist">
   <div class="max-w-6xl mx-auto px-4 sm:px-6 py-8 space-y-6">
     <!-- Header -->
-    <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 pb-4 border-b border-zinc-200 dark:border-zinc-800">
+    <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-4 pb-4 border-b border-zinc-200 dark:border-zinc-800">
       <div>
         <h1 class="text-2xl sm:text-3xl font-extrabold tracking-tight text-zinc-900 dark:text-zinc-50 flex items-center gap-3">
-          <span>🌐</span> Discovered Domains & Blocklist
+          <span>🌐</span> Domain Access & Discovery
         </h1>
         <p class="text-sm text-zinc-500 dark:text-zinc-400 mt-1">
-          Catalog of external domains discovered in outbound links, with multi-criteria sorting, bulk actions, and universal blocklist protection.
+          Catalog of external domains discovered in outbound links, with multi-criteria sorting, bulk actions, and dual Blocklist/Allowlist protection.
         </p>
       </div>
 
-      <!-- Tab Switcher -->
-      <div class="flex items-center gap-1.5 p-1 rounded-xl bg-zinc-200/80 dark:bg-zinc-800 border border-zinc-300/80 dark:border-zinc-700/80 shrink-0 self-start sm:self-auto">
-        <button
-          type="button"
-          id="tab-btn-discovered"
-          class="px-3.5 py-1.5 rounded-lg text-xs font-semibold transition-all cursor-pointer bg-white dark:bg-zinc-900 text-zinc-900 dark:text-white shadow-xs"
-        >
-          Discovered Domains (<span id="tab-disc-count">0</span>)
-        </button>
-        <button
-          type="button"
-          id="tab-btn-blocklist"
-          class="px-3.5 py-1.5 rounded-lg text-xs font-semibold transition-all cursor-pointer text-zinc-600 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-zinc-100"
-        >
-          Universal Blocklist (<span id="tab-block-count">0</span>)
-        </button>
+      <!-- Controls: Filter Mode Switcher & Tab Switcher -->
+      <div class="flex flex-col sm:flex-row items-start sm:items-center gap-3 shrink-0">
+        <!-- Global Filter Mode Toggle -->
+        <div class="flex items-center gap-2 p-1 rounded-xl bg-zinc-100 dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800">
+          <span class="text-[11px] font-semibold text-zinc-500 dark:text-zinc-400 pl-2">Mode:</span>
+          <button
+            type="button"
+            id="filter-mode-toggle-btn"
+            title="Click to toggle between Blocklist Mode and Allowlist Mode"
+            class="px-2.5 py-1 rounded-lg text-xs font-semibold flex items-center gap-1.5 transition-all cursor-pointer bg-zinc-900 text-white dark:bg-zinc-100 dark:text-zinc-900 shadow-xs"
+          >
+            <span id="mode-icon">🚫</span>
+            <span id="mode-label">Blocklist Mode</span>
+            <span class="text-[10px] opacity-75">⇄</span>
+          </button>
+        </div>
+
+        <!-- Tab Switcher -->
+        <div class="flex items-center gap-1 p-1 rounded-xl bg-zinc-200/80 dark:bg-zinc-800 border border-zinc-300/80 dark:border-zinc-700/80">
+          <button
+            type="button"
+            id="tab-btn-discovered"
+            class="px-3 py-1.5 rounded-lg text-xs font-semibold transition-all cursor-pointer bg-white dark:bg-zinc-900 text-zinc-900 dark:text-white shadow-xs"
+          >
+            Discovered (<span id="tab-disc-count">0</span>)
+          </button>
+          <button
+            type="button"
+            id="tab-btn-blocklist"
+            class="px-3 py-1.5 rounded-lg text-xs font-semibold transition-all cursor-pointer text-zinc-600 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-zinc-100"
+          >
+            Blocklist (<span id="tab-block-count">0</span>)
+          </button>
+          <button
+            type="button"
+            id="tab-btn-allowlist"
+            class="px-3 py-1.5 rounded-lg text-xs font-semibold transition-all cursor-pointer text-zinc-600 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-zinc-100"
+          >
+            Allowlist (<span id="tab-allow-count">0</span>)
+          </button>
+        </div>
       </div>
+    </div>
+
+    <!-- Active Mode Explanation Banner -->
+    <div id="mode-info-banner" class="p-3.5 rounded-2xl border text-xs font-medium flex items-center justify-between gap-3 bg-zinc-100/70 border-zinc-200 dark:bg-zinc-900/60 dark:border-zinc-800 text-zinc-700 dark:text-zinc-300">
+      <div class="flex items-center gap-2">
+        <span id="banner-icon" class="text-base">🚫</span>
+        <span id="banner-text">
+          <strong>Blocklist Mode Active:</strong> Open web crawling is enabled. All discovered domains can be crawled except those in the Universal Blocklist.
+        </span>
+      </div>
+      <button
+        type="button"
+        id="banner-switch-btn"
+        class="text-[11px] underline font-semibold hover:text-blue-600 dark:hover:text-blue-400 cursor-pointer shrink-0"
+      >
+        Switch Mode
+      </button>
     </div>
 
     <!-- TAB 1: Discovered Domains -->
@@ -118,13 +160,20 @@ import Layout from '../layouts/Layout.astro';
         <div class="flex items-center gap-2 text-xs font-medium pl-2">
           <span id="bulk-selected-count" class="font-bold text-blue-400 dark:text-blue-600">0</span> domains selected
         </div>
-        <div class="flex items-center gap-2">
+        <div class="flex items-center gap-2 flex-wrap">
           <button
             type="button"
             id="bulk-queue-btn"
             class="px-3 py-1.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold transition-colors cursor-pointer"
           >
             ⚡ Queue Selected
+          </button>
+          <button
+            type="button"
+            id="bulk-allow-btn"
+            class="px-3 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold transition-colors cursor-pointer"
+          >
+            🛡️ Allow Selected
           </button>
           <button
             type="button"
@@ -186,10 +235,10 @@ import Layout from '../layouts/Layout.astro';
       <div class="p-6 rounded-2xl bg-white dark:bg-zinc-900/90 border border-zinc-200 dark:border-zinc-800 shadow-xs space-y-4">
         <div>
           <h2 class="text-base font-bold text-zinc-900 dark:text-zinc-100 flex items-center gap-2">
-            <span>🛡️</span> Add Domain Rule to Universal Blocklist
+            <span>🚫</span> Add Domain Rule to Universal Blocklist
           </h2>
           <p class="text-xs text-zinc-500 dark:text-zinc-400 mt-1">
-            Blocked domains are barred across all crawl jobs. All subdomains (e.g., <code class="px-1 py-0.5 rounded bg-zinc-100 dark:bg-zinc-800 font-mono text-[11px]">*.domain.com</code>) are automatically blocked, active crawls are aborted, and existing pages are purged from the search index.
+            Blocked domains are barred across all crawl jobs. All subdomains (e.g. <code class="px-1 py-0.5 rounded bg-zinc-100 dark:bg-zinc-800 font-mono text-[11px]">*.domain.com</code>) are automatically blocked, active crawls are aborted, and existing pages are purged from the search index.
           </p>
         </div>
 
@@ -263,17 +312,113 @@ import Layout from '../layouts/Layout.astro';
         </div>
       </div>
     </div>
+
+    <!-- TAB 3: Universal Allowlist Management -->
+    <div id="tab-content-allowlist" class="hidden space-y-6">
+      <!-- Add Domain to Allowlist Card -->
+      <div class="p-6 rounded-2xl bg-white dark:bg-zinc-900/90 border border-zinc-200 dark:border-zinc-800 shadow-xs space-y-4">
+        <div>
+          <h2 class="text-base font-bold text-zinc-900 dark:text-zinc-100 flex items-center gap-2">
+            <span>🛡️</span> Add Domain Rule to Universal Allowlist
+          </h2>
+          <p class="text-xs text-zinc-500 dark:text-zinc-400 mt-1">
+            In Allowlist Mode, <strong>only</strong> approved domains and their subdomains (e.g. <code class="px-1 py-0.5 rounded bg-zinc-100 dark:bg-zinc-800 font-mono text-[11px]">*.domain.com</code>) can be crawled, queued, or discovered. All other external websites are strictly rejected.
+          </p>
+        </div>
+
+        <form id="add-allowlist-form" class="grid grid-cols-1 sm:grid-cols-12 gap-3 items-end">
+          <div class="sm:col-span-6 space-y-1">
+            <label for="allow-domain-input" class="text-xs font-semibold text-zinc-700 dark:text-zinc-300">
+              Domain / Hostname <span class="text-emerald-500">*</span>
+            </label>
+            <input
+              type="text"
+              id="allow-domain-input"
+              placeholder="e.g. golang.org or docs.github.com"
+              required
+              class="w-full px-3 py-2 rounded-xl text-xs bg-zinc-50 dark:bg-zinc-950/60 border border-zinc-200 dark:border-zinc-700 text-zinc-900 dark:text-white placeholder-zinc-400 focus:outline-hidden focus:ring-2 focus:ring-emerald-500 font-mono"
+            />
+          </div>
+
+          <div class="sm:col-span-4 space-y-1">
+            <label for="allow-reason-input" class="text-xs font-semibold text-zinc-700 dark:text-zinc-300">
+              Reason / Tag (Optional)
+            </label>
+            <input
+              type="text"
+              id="allow-reason-input"
+              placeholder="e.g. Official Docs, Intranet, Core Partner"
+              class="w-full px-3 py-2 rounded-xl text-xs bg-zinc-50 dark:bg-zinc-950/60 border border-zinc-200 dark:border-zinc-700 text-zinc-900 dark:text-white placeholder-zinc-400 focus:outline-hidden focus:ring-2 focus:ring-emerald-500"
+            />
+          </div>
+
+          <div class="sm:col-span-2">
+            <button
+              type="submit"
+              class="w-full py-2 px-3 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold transition-colors cursor-pointer shadow-xs flex items-center justify-center gap-1.5"
+            >
+              <span>🛡️</span> Allow Domain
+            </button>
+          </div>
+        </form>
+      </div>
+
+      <!-- Allowlist Registry Table -->
+      <div class="bg-white dark:bg-zinc-900/90 border border-zinc-200 dark:border-zinc-800 rounded-2xl shadow-xs overflow-hidden">
+        <div class="p-4 border-b border-zinc-200 dark:border-zinc-800 flex items-center justify-between">
+          <div class="flex items-center gap-2">
+            <h3 class="font-bold text-sm text-zinc-900 dark:text-zinc-100">Universal Allowlist Registry</h3>
+            <span id="allowlist-registry-count" class="px-2 py-0.5 rounded-full text-[10px] font-mono font-semibold bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border border-emerald-500/20">0</span>
+          </div>
+          <div class="text-[11px] text-zinc-500 dark:text-zinc-400">
+            Defines the strict walled-garden boundary when Allowlist Mode is active
+          </div>
+        </div>
+
+        <div class="overflow-x-auto">
+          <table class="w-full text-left border-collapse text-xs">
+            <thead>
+              <tr class="border-b border-zinc-200 dark:border-zinc-800 bg-zinc-50/60 dark:bg-zinc-950/40 text-[11px] font-semibold text-zinc-500 dark:text-zinc-400 uppercase tracking-wider">
+                <th class="py-3 px-4">Approved Domain Pattern</th>
+                <th class="py-3 px-4">Reason / Category</th>
+                <th class="py-3 px-4">Date Added</th>
+                <th class="py-3 px-4 text-right">Actions</th>
+              </tr>
+            </thead>
+            <tbody id="allowlist-table-body" class="divide-y divide-zinc-100 dark:divide-zinc-800/60">
+              <tr>
+                <td colspan="4" class="py-8 text-center text-zinc-500 dark:text-zinc-400">
+                  No domains in universal allowlist yet. Add one above to approve it.
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
   </div>
 </Layout>
 
 <script>
+  // Filter Mode Elements
+  const filterModeToggleBtn = document.getElementById('filter-mode-toggle-btn') as HTMLButtonElement;
+  const modeIcon = document.getElementById('mode-icon') as HTMLSpanElement;
+  const modeLabel = document.getElementById('mode-label') as HTMLSpanElement;
+  const modeInfoBanner = document.getElementById('mode-info-banner') as HTMLDivElement;
+  const bannerIcon = document.getElementById('banner-icon') as HTMLSpanElement;
+  const bannerText = document.getElementById('banner-text') as HTMLSpanElement;
+  const bannerSwitchBtn = document.getElementById('banner-switch-btn') as HTMLButtonElement;
+
   // Tab Elements
   const tabBtnDiscovered = document.getElementById('tab-btn-discovered') as HTMLButtonElement;
   const tabBtnBlocklist = document.getElementById('tab-btn-blocklist') as HTMLButtonElement;
+  const tabBtnAllowlist = document.getElementById('tab-btn-allowlist') as HTMLButtonElement;
   const tabContentDiscovered = document.getElementById('tab-content-discovered') as HTMLDivElement;
   const tabContentBlocklist = document.getElementById('tab-content-blocklist') as HTMLDivElement;
+  const tabContentAllowlist = document.getElementById('tab-content-allowlist') as HTMLDivElement;
   const tabDiscCount = document.getElementById('tab-disc-count') as HTMLSpanElement;
   const tabBlockCount = document.getElementById('tab-block-count') as HTMLSpanElement;
+  const tabAllowCount = document.getElementById('tab-allow-count') as HTMLSpanElement;
 
   // Stat Counters
   const statTotal = document.getElementById('stat-total') as HTMLDivElement;
@@ -299,6 +444,7 @@ import Layout from '../layouts/Layout.astro';
   const bulkActionBar = document.getElementById('bulk-action-bar') as HTMLDivElement;
   const bulkSelectedCount = document.getElementById('bulk-selected-count') as HTMLSpanElement;
   const bulkQueueBtn = document.getElementById('bulk-queue-btn') as HTMLButtonElement;
+  const bulkAllowBtn = document.getElementById('bulk-allow-btn') as HTMLButtonElement;
   const bulkBlockBtn = document.getElementById('bulk-block-btn') as HTMLButtonElement;
   const bulkDismissBtn = document.getElementById('bulk-dismiss-btn') as HTMLButtonElement;
   const bulkClearBtn = document.getElementById('bulk-clear-btn') as HTMLButtonElement;
@@ -310,32 +456,93 @@ import Layout from '../layouts/Layout.astro';
   const blocklistTableBody = document.getElementById('blocklist-table-body') as HTMLTableSectionElement;
   const blocklistRegistryCount = document.getElementById('blocklist-registry-count') as HTMLSpanElement;
 
+  // Allowlist Form & Table
+  const addAllowlistForm = document.getElementById('add-allowlist-form') as HTMLFormElement;
+  const allowDomainInput = document.getElementById('allow-domain-input') as HTMLInputElement;
+  const allowReasonInput = document.getElementById('allow-reason-input') as HTMLInputElement;
+  const allowlistTableBody = document.getElementById('allowlist-table-body') as HTMLTableSectionElement;
+  const allowlistRegistryCount = document.getElementById('allowlist-registry-count') as HTMLSpanElement;
+
   // State
-  let currentTab: 'discovered' | 'blocklist' = 'discovered';
+  let currentTab: 'discovered' | 'blocklist' | 'allowlist' = 'discovered';
+  let activeFilterMode: 'blocklist' | 'allowlist' = 'blocklist';
   let activeStatusFilter = 'all';
   let currentDiscovered: any[] = [];
   let selectedDomains = new Set<string>();
 
-  // Tab switching
-  function setTab(tab: 'discovered' | 'blocklist') {
-    currentTab = tab;
-    if (tab === 'discovered') {
-      tabBtnDiscovered.className = 'px-3.5 py-1.5 rounded-lg text-xs font-semibold transition-all cursor-pointer bg-white dark:bg-zinc-900 text-zinc-900 dark:text-white shadow-xs';
-      tabBtnBlocklist.className = 'px-3.5 py-1.5 rounded-lg text-xs font-semibold transition-all cursor-pointer text-zinc-600 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-zinc-100';
-      tabContentDiscovered.classList.remove('hidden');
-      tabContentBlocklist.classList.add('hidden');
-      loadDiscovered();
+  // Filter Mode Handling
+  function updateFilterModeUI(mode: 'blocklist' | 'allowlist') {
+    activeFilterMode = mode;
+    if (mode === 'allowlist') {
+      modeIcon.textContent = '🛡️';
+      modeLabel.textContent = 'Allowlist Mode';
+      filterModeToggleBtn.className = 'px-2.5 py-1 rounded-lg text-xs font-semibold flex items-center gap-1.5 transition-all cursor-pointer bg-emerald-600 text-white shadow-xs';
+      
+      modeInfoBanner.className = 'p-3.5 rounded-2xl border text-xs font-medium flex items-center justify-between gap-3 bg-emerald-500/10 border-emerald-500/20 text-emerald-800 dark:text-emerald-300';
+      bannerIcon.textContent = '🛡️';
+      bannerText.innerHTML = '<strong>Allowlist Mode Active:</strong> Strict walled-garden crawling is enforced. Only domains in the Universal Allowlist can be crawled or discovered.';
     } else {
-      tabBtnBlocklist.className = 'px-3.5 py-1.5 rounded-lg text-xs font-semibold transition-all cursor-pointer bg-white dark:bg-zinc-900 text-zinc-900 dark:text-white shadow-xs';
-      tabBtnDiscovered.className = 'px-3.5 py-1.5 rounded-lg text-xs font-semibold transition-all cursor-pointer text-zinc-600 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-zinc-100';
-      tabContentBlocklist.classList.remove('hidden');
-      tabContentDiscovered.classList.add('hidden');
-      loadBlocklist();
+      modeIcon.textContent = '🚫';
+      modeLabel.textContent = 'Blocklist Mode';
+      filterModeToggleBtn.className = 'px-2.5 py-1 rounded-lg text-xs font-semibold flex items-center gap-1.5 transition-all cursor-pointer bg-zinc-900 text-white dark:bg-zinc-100 dark:text-zinc-900 shadow-xs';
+      
+      modeInfoBanner.className = 'p-3.5 rounded-2xl border text-xs font-medium flex items-center justify-between gap-3 bg-zinc-100/70 border-zinc-200 dark:bg-zinc-900/60 dark:border-zinc-800 text-zinc-700 dark:text-zinc-300';
+      bannerIcon.textContent = '🚫';
+      bannerText.innerHTML = '<strong>Blocklist Mode Active:</strong> Open web crawling is enabled. All discovered domains can be crawled except those in the Universal Blocklist.';
     }
+  }
+
+  async function toggleFilterMode() {
+    const nextMode = activeFilterMode === 'blocklist' ? 'allowlist' : 'blocklist';
+    try {
+      const res = await fetch('/api/filter-mode', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ mode: nextMode })
+      });
+      const data = await res.json();
+      if (res.ok) {
+        updateFilterModeUI(nextMode);
+        if ((window as any).showToast) {
+          (window as any).showToast(
+            nextMode === 'allowlist'
+              ? `Switched to Allowlist Mode (Walled Garden). Stopped ${data.stopped_jobs || 0} unlisted jobs.`
+              : `Switched to Blocklist Mode (Open Discovery).`,
+            'info'
+          );
+        }
+        loadDiscovered();
+      }
+    } catch (err) {
+      console.error('Failed to toggle filter mode:', err);
+    }
+  }
+
+  filterModeToggleBtn?.addEventListener('click', toggleFilterMode);
+  bannerSwitchBtn?.addEventListener('click', toggleFilterMode);
+
+  // Tab switching
+  function setTab(tab: 'discovered' | 'blocklist' | 'allowlist') {
+    currentTab = tab;
+    const inactiveClass = 'px-3 py-1.5 rounded-lg text-xs font-semibold transition-all cursor-pointer text-zinc-600 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-zinc-100';
+    const activeClass = 'px-3 py-1.5 rounded-lg text-xs font-semibold transition-all cursor-pointer bg-white dark:bg-zinc-900 text-zinc-900 dark:text-white shadow-xs';
+
+    tabBtnDiscovered.className = tab === 'discovered' ? activeClass : inactiveClass;
+    tabBtnBlocklist.className = tab === 'blocklist' ? activeClass : inactiveClass;
+    tabBtnAllowlist.className = tab === 'allowlist' ? activeClass : inactiveClass;
+
+    tabContentDiscovered.classList.toggle('hidden', tab !== 'discovered');
+    tabContentBlocklist.classList.toggle('hidden', tab !== 'blocklist');
+    tabContentAllowlist.classList.toggle('hidden', tab !== 'allowlist');
+
+    if (tab === 'discovered') loadDiscovered();
+    else if (tab === 'blocklist') loadBlocklist();
+    else if (tab === 'allowlist') loadAllowlist();
   }
 
   tabBtnDiscovered?.addEventListener('click', () => setTab('discovered'));
   tabBtnBlocklist?.addEventListener('click', () => setTab('blocklist'));
+  tabBtnAllowlist?.addEventListener('click', () => setTab('allowlist'));
 
   // Load Discovered Domains with Sort & Filter
   async function loadDiscovered() {
@@ -355,6 +562,10 @@ import Layout from '../layouts/Layout.astro';
       if (!res.ok) return;
       const data = await res.json();
       currentDiscovered = data.domains || [];
+
+      if (data.filter_mode && data.filter_mode !== activeFilterMode) {
+        updateFilterModeUI(data.filter_mode);
+      }
 
       // Update counters
       const counts = data.counts || {};
@@ -406,6 +617,14 @@ import Layout from '../layouts/Layout.astro';
         statusBadge = `<span class="inline-block px-2 py-0.5 rounded-full text-[10px] font-semibold uppercase tracking-wider bg-amber-500/10 text-amber-600 dark:text-amber-400 border border-amber-500/20">Uncrawled</span>`;
       }
 
+      // Allowlist Mode Indicator
+      const isAllowedInMode = d.is_allowed;
+      const allowBadge = activeFilterMode === 'allowlist'
+        ? (isAllowedInMode
+            ? `<span class="inline-block ml-1 px-1.5 py-0.2 rounded text-[9px] font-semibold bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 border border-emerald-500/30">Allowed</span>`
+            : `<span class="inline-block ml-1 px-1.5 py-0.2 rounded text-[9px] font-semibold bg-zinc-200 dark:bg-zinc-800 text-zinc-600 dark:text-zinc-400 border border-zinc-300 dark:border-zinc-700">Unlisted</span>`)
+        : '';
+
       const faviconUrl = `https://www.google.com/s2/favicons?domain=${encodeURIComponent(d.domain)}&sz=32`;
       const lastSeen = d.last_seen_at ? new Date(d.last_seen_at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', month: 'short', day: 'numeric' }) : 'Recently';
 
@@ -418,6 +637,7 @@ import Layout from '../layouts/Layout.astro';
             <div class="flex items-center gap-2">
               <img src="${faviconUrl}" alt="" class="size-4 rounded shrink-0" onerror="this.style.display='none'" />
               <span class="font-bold text-zinc-900 dark:text-zinc-100">${d.domain}</span>
+              ${allowBadge}
               <a href="https://${d.domain}" target="_blank" rel="noopener noreferrer" class="text-zinc-400 hover:text-blue-600 transition-colors" title="Visit in browser">↗</a>
             </div>
           </td>
@@ -435,7 +655,17 @@ import Layout from '../layouts/Layout.astro';
           </td>
           <td class="py-3 px-3 text-right">
             <div class="flex items-center justify-end gap-1.5">
-              ${d.status !== 'crawled' && d.status !== 'blocked' ? `
+              ${activeFilterMode === 'allowlist' && !isAllowedInMode ? `
+                <button
+                  type="button"
+                  class="action-allow-btn px-2 py-1 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white font-medium text-[11px] transition-colors cursor-pointer"
+                  data-domain="${d.domain}"
+                  title="Approve domain into Universal Allowlist"
+                >
+                  + Allow
+                </button>
+              ` : ''}
+              ${(activeFilterMode === 'blocklist' || isAllowedInMode) && d.status !== 'crawled' && d.status !== 'blocked' ? `
                 <button
                   type="button"
                   class="action-queue-btn px-2 py-1 rounded-lg bg-blue-600 hover:bg-blue-700 text-white font-medium text-[11px] transition-colors cursor-pointer"
@@ -495,6 +725,15 @@ import Layout from '../layouts/Layout.astro';
           selectedDomains.delete(domain);
         }
         updateBulkBar();
+      });
+    });
+
+    // 1-Click Allow (Allowlist Mode)
+    document.querySelectorAll('.action-allow-btn').forEach(btn => {
+      btn.addEventListener('click', async () => {
+        const domain = btn.getAttribute('data-domain');
+        if (!domain) return;
+        await allowDomains([domain], 'Approved from discovered catalog');
       });
     });
 
@@ -587,7 +826,7 @@ import Layout from '../layouts/Layout.astro';
   // Sort change
   discSortSelect?.addEventListener('change', loadDiscovered);
 
-  // API Actions
+  // API Actions: Queue, Allow, Block, Dismiss, Unblock
   async function queueDomains(domains: string[]) {
     try {
       const res = await fetch('/api/domains/queue', {
@@ -603,9 +842,35 @@ import Layout from '../layouts/Layout.astro';
         selectedDomains.clear();
         updateBulkBar();
         loadDiscovered();
+      } else {
+        if ((window as any).showToast) {
+          (window as any).showToast(data.error || 'Failed to queue domains', 'error');
+        }
       }
     } catch (err) {
       console.error('Queue failed:', err);
+    }
+  }
+
+  async function allowDomains(domains: string[], reason = 'Universal Allowlist') {
+    try {
+      const res = await fetch('/api/allowlist/bulk-add', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ domains, reason })
+      });
+      const data = await res.json();
+      if (res.ok) {
+        if ((window as any).showToast) {
+          (window as any).showToast(`Approved ${data.count || domains.length} domain(s) to Universal Allowlist.`, 'success');
+        }
+        selectedDomains.clear();
+        updateBulkBar();
+        loadDiscovered();
+        loadAllowlist();
+      }
+    } catch (err) {
+      console.error('Allow failed:', err);
     }
   }
 
@@ -670,10 +935,34 @@ import Layout from '../layouts/Layout.astro';
     }
   }
 
+  async function removeAllowDomain(domain: string) {
+    try {
+      const res = await fetch('/api/allowlist/remove', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ domain })
+      });
+      if (res.ok) {
+        if ((window as any).showToast) {
+          (window as any).showToast(`Removed ${domain} from Universal Allowlist.`, 'info');
+        }
+        loadDiscovered();
+        loadAllowlist();
+      }
+    } catch (err) {
+      console.error('Remove allow failed:', err);
+    }
+  }
+
   // Bulk Button Listeners
   bulkQueueBtn?.addEventListener('click', () => {
     if (selectedDomains.size === 0) return;
     queueDomains(Array.from(selectedDomains));
+  });
+
+  bulkAllowBtn?.addEventListener('click', () => {
+    if (selectedDomains.size === 0) return;
+    allowDomains(Array.from(selectedDomains), 'Bulk approved from discovery catalog');
   });
 
   bulkBlockBtn?.addEventListener('click', () => {
@@ -715,6 +1004,38 @@ import Layout from '../layouts/Layout.astro';
       }
     } catch (err) {
       console.error('Add blocklist failed:', err);
+    }
+  });
+
+  // Allowlist Form Submit
+  addAllowlistForm?.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const domain = allowDomainInput.value.trim();
+    const reason = allowReasonInput.value.trim() || 'Manual approved rule';
+    if (!domain) return;
+
+    try {
+      const res = await fetch('/api/allowlist/add', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ domain, reason })
+      });
+      const data = await res.json();
+      if (res.ok) {
+        if ((window as any).showToast) {
+          (window as any).showToast(`Added ${domain} to Universal Allowlist.`, 'success');
+        }
+        allowDomainInput.value = '';
+        allowReasonInput.value = '';
+        loadAllowlist();
+        loadDiscovered();
+      } else {
+        if ((window as any).showToast) {
+          (window as any).showToast(data.error || 'Failed to add rule', 'error');
+        }
+      }
+    } catch (err) {
+      console.error('Add allowlist failed:', err);
     }
   });
 
@@ -780,7 +1101,82 @@ import Layout from '../layouts/Layout.astro';
     }
   }
 
+  // Load Allowlist Registry
+  async function loadAllowlist() {
+    try {
+      const res = await fetch('/api/allowlist');
+      if (!res.ok) return;
+      const data = await res.json();
+      const list = data.allowlist || [];
+
+      tabAllowCount.textContent = list.length.toString();
+      allowlistRegistryCount.textContent = list.length.toString();
+
+      if (list.length === 0) {
+        allowlistTableBody.innerHTML = `
+          <tr>
+            <td colspan="4" class="py-8 text-center text-zinc-500 dark:text-zinc-400">
+              No domains in universal allowlist yet. Add one above to approve it for Allowlist Mode.
+            </td>
+          </tr>
+        `;
+        return;
+      }
+
+      allowlistTableBody.innerHTML = list.map((item: any) => {
+        const addedDate = item.added_at ? new Date(item.added_at).toLocaleDateString([], { month: 'short', day: 'numeric', year: 'numeric', hour: '2-digit', minute: '2-digit' }) : 'Recently';
+        return `
+          <tr class="hover:bg-zinc-50/80 dark:hover:bg-zinc-800/40 transition-colors">
+            <td class="py-3 px-4 font-mono font-bold text-emerald-600 dark:text-emerald-400">
+              ${item.domain}
+            </td>
+            <td class="py-3 px-4">
+              <span class="inline-block px-2 py-0.5 rounded-md text-[10px] font-medium bg-zinc-100 dark:bg-zinc-800 text-zinc-700 dark:text-zinc-300">
+                ${item.reason || 'No reason specified'}
+              </span>
+            </td>
+            <td class="py-3 px-4 text-zinc-500 dark:text-zinc-400 text-[11px]">
+              ${addedDate}
+            </td>
+            <td class="py-3 px-4 text-right">
+              <button
+                type="button"
+                class="remove-allow-btn px-2.5 py-1 rounded-lg border border-zinc-200 dark:border-zinc-700 bg-zinc-100 dark:bg-zinc-800 hover:bg-rose-500/10 hover:text-rose-600 dark:hover:text-rose-400 text-zinc-700 dark:text-zinc-300 font-semibold text-[11px] transition-colors cursor-pointer"
+                data-domain="${item.domain}"
+              >
+                Remove
+              </button>
+            </td>
+          </tr>
+        `;
+      }).join('');
+
+      document.querySelectorAll('.remove-allow-btn').forEach(btn => {
+        btn.addEventListener('click', async () => {
+          const domain = btn.getAttribute('data-domain');
+          if (!domain) return;
+          await removeAllowDomain(domain);
+        });
+      });
+    } catch (err) {
+      console.error('Failed to load allowlist:', err);
+    }
+  }
+
+  // Load Filter Mode initial state
+  async function initFilterMode() {
+    try {
+      const res = await fetch('/api/filter-mode');
+      if (res.ok) {
+        const data = await res.json();
+        updateFilterModeUI(data.mode || 'blocklist');
+      }
+    } catch (_) {}
+  }
+
   // Initial load
+  initFilterMode();
   loadDiscovered();
   loadBlocklist();
+  loadAllowlist();
 </script>

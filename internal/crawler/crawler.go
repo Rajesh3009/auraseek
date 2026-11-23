@@ -105,8 +105,9 @@ func (c *Crawler) StartJob(req CrawlRequest) (*storage.CrawlJob, error) {
 		return nil, fmt.Errorf("invalid target url (must start with http:// or https://): %s", req.TargetURL)
 	}
 
-	if blocked, _ := c.store.IsDomainBlocked(parsed.Hostname()); blocked {
-		return nil, fmt.Errorf("domain %s is in universal blocklist", parsed.Hostname())
+	if permitted, _ := c.store.IsDomainPermitted(parsed.Hostname()); !permitted {
+		mode, _ := c.store.GetFilterMode()
+		return nil, fmt.Errorf("domain %s is not permitted under %s mode", parsed.Hostname(), mode)
 	}
 
 	if req.MaxDepth <= 0 {
@@ -311,8 +312,8 @@ func (c *Crawler) runJob(ctx context.Context, jobID string, isChildDiscovery boo
 				continue
 			}
 
-			// Check universal blocklist
-			if blocked, _ := c.store.IsDomainBlocked(parsedURL.Hostname()); blocked {
+			// Check domain permission against active filter mode
+			if permitted, _ := c.store.IsDomainPermitted(parsedURL.Hostname()); !permitted {
 				continue
 			}
 
@@ -400,8 +401,8 @@ func (c *Crawler) runJob(ctx context.Context, jobID string, isChildDiscovery boo
 					continue
 				}
 
-				// Skip if blocked in universal blocklist
-				if blocked, _ := c.store.IsDomainBlocked(outDomain); blocked {
+				// Skip if not permitted under active filter mode
+				if permitted, _ := c.store.IsDomainPermitted(outDomain); !permitted {
 					continue
 				}
 
@@ -636,6 +637,31 @@ func (c *Crawler) StopJobsForDomain(domain string) int {
 			if err == nil {
 				h := storage.NormalizeDomain(u.Hostname())
 				if h == norm || strings.HasSuffix(h, "."+norm) {
+					toCancel = append(toCancel, cancel)
+				}
+			}
+		}
+	}
+	c.activeJobsMu.Unlock()
+
+	for _, cancel := range toCancel {
+		if cancel != nil {
+			cancel()
+		}
+	}
+	return len(toCancel)
+}
+
+// StopJobsForUnpermittedDomains cancels active crawl jobs targeting domains not permitted under the active filter mode
+func (c *Crawler) StopJobsForUnpermittedDomains() int {
+	c.activeJobsMu.Lock()
+	var toCancel []context.CancelFunc
+	for jobID, cancel := range c.activeJobIDs {
+		job, err := c.store.GetJob(jobID)
+		if err == nil && job != nil {
+			u, err := url.Parse(job.TargetURL)
+			if err == nil {
+				if permitted, _ := c.store.IsDomainPermitted(u.Hostname()); !permitted {
 					toCancel = append(toCancel, cancel)
 				}
 			}

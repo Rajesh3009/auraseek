@@ -71,3 +71,11 @@ _Avoid_: Found site, external link target, foreign url
 **Universal Blocklist**:
 A persistent, system-wide registry of barred domains and wildcard subdomains that strictly prohibits the Crawler from queueing, fetching, or retaining matching content across all Crawl Jobs.
 _Avoid_: Blacklist, ban list, ignore list, exclusion list
+
+**Universal Allowlist**:
+A persistent, system-wide registry of approved domains and subdomains that strictly limits the Crawler to permitted targets when operating under Allowlist Mode.
+_Avoid_: Whitelist, safe list, pass list, permit catalog
+
+**Filter Mode**:
+The global boundary evaluation strategy of the Crawler, operating either as Blocklist Mode (open discovery, deny-by-exception) or Allowlist Mode (strict walled-garden, allow-by-exception).
+_Avoid_: Crawl mode, security state, filter state

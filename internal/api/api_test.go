@@ -162,3 +162,103 @@ func TestBlocklistAndDiscoveredEndpoints(t *testing.T) {
 		t.Fatalf("expected 200 OK from /api/blocklist/remove, got %d", recRem.Code)
 	}
 }
+
+func TestAllowlistAndFilterModeEndpoints(t *testing.T) {
+	tempDir := t.TempDir()
+	dbPath := filepath.Join(tempDir, "crawler_allowlist.db")
+	indexPath := filepath.Join(tempDir, "index_allowlist")
+
+	store, err := storage.Open(dbPath)
+	if err != nil {
+		t.Fatalf("Open store: %v", err)
+	}
+	defer store.Close()
+
+	idx, err := indexer.Open(indexPath)
+	if err != nil {
+		t.Fatalf("Open indexer: %v", err)
+	}
+	defer idx.Close()
+
+	staticFetcher := crawler.NewStaticFetcher(5*time.Second, "")
+	crw := crawler.New(store, idx, staticFetcher, nil)
+	server := NewServer(idx, crw, store)
+	mux := http.NewServeMux()
+	server.RegisterRoutes(mux)
+
+	// 1. Initial filter-mode should be "blocklist"
+	reqMode := httptest.NewRequest(http.MethodGet, "/api/filter-mode", nil)
+	recMode := httptest.NewRecorder()
+	mux.ServeHTTP(recMode, reqMode)
+	if recMode.Code != http.StatusOK {
+		t.Fatalf("expected 200 OK, got %d", recMode.Code)
+	}
+	var modeResp struct {
+		Mode string `json:"mode"`
+	}
+	_ = json.Unmarshal(recMode.Body.Bytes(), &modeResp)
+	if modeResp.Mode != "blocklist" {
+		t.Fatalf("expected default mode 'blocklist', got %s", modeResp.Mode)
+	}
+
+	// 2. Add domain to allowlist
+	bodyAdd := strings.NewReader(`{"domain": "trusted.org", "notes": "whitelisted domain"}`)
+	reqAdd := httptest.NewRequest(http.MethodPost, "/api/allowlist/add", bodyAdd)
+	recAdd := httptest.NewRecorder()
+	mux.ServeHTTP(recAdd, reqAdd)
+	if recAdd.Code != http.StatusOK {
+		t.Fatalf("expected 200 OK, got %d: %s", recAdd.Code, recAdd.Body.String())
+	}
+
+	// 3. Query allowlist
+	reqList := httptest.NewRequest(http.MethodGet, "/api/allowlist", nil)
+	recList := httptest.NewRecorder()
+	mux.ServeHTTP(recList, reqList)
+	if recList.Code != http.StatusOK {
+		t.Fatalf("expected 200 OK, got %d", recList.Code)
+	}
+	var listResp struct {
+		Allowlist []storage.AllowlistEntry `json:"allowlist"`
+		Count     int                      `json:"count"`
+	}
+	_ = json.Unmarshal(recList.Body.Bytes(), &listResp)
+	if listResp.Count != 1 || listResp.Allowlist[0].Domain != "trusted.org" {
+		t.Fatalf("expected trusted.org in allowlist, got %+v", listResp)
+	}
+
+	// 4. Switch mode to allowlist
+	bodyMode := strings.NewReader(`{"mode": "allowlist"}`)
+	reqSetMode := httptest.NewRequest(http.MethodPost, "/api/filter-mode", bodyMode)
+	recSetMode := httptest.NewRecorder()
+	mux.ServeHTTP(recSetMode, reqSetMode)
+	if recSetMode.Code != http.StatusOK {
+		t.Fatalf("expected 200 OK, got %d: %s", recSetMode.Code, recSetMode.Body.String())
+	}
+
+	// Verify mode updated
+	reqMode2 := httptest.NewRequest(http.MethodGet, "/api/filter-mode", nil)
+	recMode2 := httptest.NewRecorder()
+	mux.ServeHTTP(recMode2, reqMode2)
+	_ = json.Unmarshal(recMode2.Body.Bytes(), &modeResp)
+	if modeResp.Mode != "allowlist" {
+		t.Fatalf("expected mode 'allowlist', got %s", modeResp.Mode)
+	}
+
+	// 5. Bulk add to allowlist
+	bodyBulk := strings.NewReader(`{"domains": ["a.com", "b.com"], "notes": "bulk add"}`)
+	reqBulk := httptest.NewRequest(http.MethodPost, "/api/allowlist/bulk-add", bodyBulk)
+	recBulk := httptest.NewRecorder()
+	mux.ServeHTTP(recBulk, reqBulk)
+	if recBulk.Code != http.StatusOK {
+		t.Fatalf("expected 200 OK, got %d: %s", recBulk.Code, recBulk.Body.String())
+	}
+
+	// 6. Remove domain from allowlist
+	bodyRem := strings.NewReader(`{"domain": "trusted.org"}`)
+	reqRem := httptest.NewRequest(http.MethodPost, "/api/allowlist/remove", bodyRem)
+	recRem := httptest.NewRecorder()
+	mux.ServeHTTP(recRem, reqRem)
+	if recRem.Code != http.StatusOK {
+		t.Fatalf("expected 200 OK, got %d", recRem.Code)
+	}
+}
