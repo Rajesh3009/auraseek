@@ -449,12 +449,24 @@ import Layout from '../layouts/Layout.astro';
   });
 
   zoomInBtn?.addEventListener('click', () => {
-    zoom = Math.min(4.5, zoom * 1.25);
+    const rect = canvas.getBoundingClientRect();
+    const cx = rect.width / 2;
+    const cy = rect.height / 2;
+    const newZoom = Math.min(4.5, zoom * 1.25);
+    panX = cx - (cx - panX) * (newZoom / zoom);
+    panY = cy - (cy - panY) * (newZoom / zoom);
+    zoom = newZoom;
     render();
   });
 
   zoomOutBtn?.addEventListener('click', () => {
-    zoom = Math.max(0.15, zoom / 1.25);
+    const rect = canvas.getBoundingClientRect();
+    const cx = rect.width / 2;
+    const cy = rect.height / 2;
+    const newZoom = Math.max(0.15, zoom / 1.25);
+    panX = cx - (cx - panX) * (newZoom / zoom);
+    panY = cy - (cy - panY) * (newZoom / zoom);
+    zoom = newZoom;
     render();
   });
 
@@ -605,6 +617,13 @@ import Layout from '../layouts/Layout.astro';
     alpha *= alphaDecay;
   }
 
+  function getNodeScreenRadius(node: SimNode, isSelected = false, isHovered = false): number {
+    let r = node.is_target ? 14 : 8.5;
+    if (isSelected) r += 3.5;
+    else if (isHovered) r += 2;
+    return r;
+  }
+
   function render() {
     if (!ctx || !canvas) return;
     const rect = canvas.getBoundingClientRect();
@@ -616,7 +635,7 @@ import Layout from '../layouts/Layout.astro';
     ctx.fillStyle = isDark ? '#09090b' : '#f8fafc';
     ctx.fillRect(0, 0, canvas.width, canvas.height);
 
-    // Coordinate grid overlay
+    // Coordinate grid overlay (drawn in screen pixels)
     const gridSize = 45;
     const startX = ((panX % (gridSize * zoom)) + (gridSize * zoom)) % (gridSize * zoom);
     const startY = ((panY % (gridSize * zoom)) + (gridSize * zoom)) % (gridSize * zoom);
@@ -633,128 +652,284 @@ import Layout from '../layouts/Layout.astro';
     }
     ctx.stroke();
 
-    // Scale canvas to DPR and apply viewport transform (pan & zoom in CSS pixels)
+    // Scale canvas to DPR - all subsequent drawing is in CSS screen pixels
     ctx.save();
     ctx.scale(dpr, dpr);
-    ctx.translate(panX, panY);
-    ctx.scale(zoom, zoom);
 
     if (simNodes.length === 0) {
       ctx.fillStyle = isDark ? '#71717a' : '#64748b';
       ctx.font = '13px Inter, -apple-system, sans-serif';
       ctx.textAlign = 'center';
-      ctx.fillText('No site connections detected yet. Run crawl jobs in Crawler Admin to view graph.', 0, 0);
+      ctx.fillText('No site connections detected yet. Run crawl jobs in Crawler Admin to view graph.', rect.width / 2, rect.height / 2);
       ctx.restore();
       return;
     }
 
     const activeNode = selectedNode || hoveredNode;
+    const hasSelection = !!selectedNode;
 
-    // 1. Draw Edges
+    // Identify connected neighbors and edges if a node is selected or hovered
+    const connectedNodeIds = new Set<string>();
+    const connectedEdgeSet = new Set<SimEdge>();
+    const neighborDirection = new Map<string, 'out' | 'in'>();
+
+    if (activeNode) {
+      connectedNodeIds.add(activeNode.id);
+      for (const e of simEdges) {
+        if (e.source === activeNode.id) {
+          connectedNodeIds.add(e.target);
+          connectedEdgeSet.add(e);
+          if (!neighborDirection.has(e.target)) neighborDirection.set(e.target, 'out');
+        } else if (e.target === activeNode.id) {
+          connectedNodeIds.add(e.source);
+          connectedEdgeSet.add(e);
+          if (!neighborDirection.has(e.source)) neighborDirection.set(e.source, 'in');
+        }
+      }
+    }
+
+    // Helper to compute screen coordinates for a node
+    function getScreenPos(node: SimNode) {
+      return {
+        x: panX + node.x * zoom,
+        y: panY + node.y * zoom
+      };
+    }
+
+    // 1. Separate edges into background (dimmed) and foreground (highlighted)
+    const bgEdges: SimEdge[] = [];
+    const fgEdges: SimEdge[] = [];
+
     for (const edge of simEdges) {
       if (!edge.sourceNode || !edge.targetNode) continue;
       const a = edge.sourceNode;
       const b = edge.targetNode;
       if (Number.isNaN(a.x) || Number.isNaN(a.y) || Number.isNaN(b.x) || Number.isNaN(b.y)) continue;
 
-      const isConnected = activeNode && (activeNode.id === a.id || activeNode.id === b.id);
-
-      ctx.beginPath();
-      ctx.moveTo(a.x, a.y);
-      ctx.lineTo(b.x, b.y);
-
-      if (isConnected) {
-        ctx.strokeStyle = isDark ? '#38bdf8' : '#0284c7';
-        ctx.lineWidth = Math.min(3.5, 1.8 + (edge.weight - 1) * 0.3);
+      if (activeNode && connectedEdgeSet.has(edge)) {
+        fgEdges.push(edge);
       } else {
-        if (activeNode) {
-          ctx.strokeStyle = isDark ? 'rgba(75, 85, 99, 0.12)' : 'rgba(203, 213, 225, 0.3)';
-          ctx.lineWidth = 1;
-        } else {
-          ctx.strokeStyle = isDark ? 'rgba(148, 163, 184, 0.35)' : 'rgba(100, 116, 139, 0.4)';
-          ctx.lineWidth = Math.min(2.0, 1.0 + (edge.weight - 1) * 0.15);
-        }
+        bgEdges.push(edge);
       }
-      ctx.stroke();
-
-      // Arrow head indicating link direction
-      const angle = Math.atan2(b.y - a.y, b.x - a.x);
-      const arrowX = b.x - Math.cos(angle) * (b.radius + 3);
-      const arrowY = b.y - Math.sin(angle) * (b.radius + 3);
-      ctx.beginPath();
-      ctx.moveTo(arrowX, arrowY);
-      ctx.lineTo(arrowX - 6 * Math.cos(angle - Math.PI / 6), arrowY - 6 * Math.sin(angle - Math.PI / 6));
-      ctx.lineTo(arrowX - 6 * Math.cos(angle + Math.PI / 6), arrowY - 6 * Math.sin(angle + Math.PI / 6));
-      ctx.fillStyle = isConnected ? (isDark ? '#38bdf8' : '#0284c7') : (isDark ? 'rgba(148, 163, 184, 0.45)' : 'rgba(100, 116, 139, 0.45)');
-      ctx.fill();
     }
 
-    // 2. Draw Nodes
+    // 1a. Draw Background Edges
+    const bgEdgeOpacity = hasSelection ? 0.05 : (activeNode ? 0.12 : (isDark ? 0.35 : 0.4));
+    ctx.strokeStyle = isDark ? `rgba(148, 163, 184, ${bgEdgeOpacity})` : `rgba(100, 116, 139, ${bgEdgeOpacity})`;
+    ctx.lineWidth = 1.0;
+    ctx.beginPath();
+    for (const edge of bgEdges) {
+      const spA = getScreenPos(edge.sourceNode!);
+      const spB = getScreenPos(edge.targetNode!);
+      ctx.moveTo(spA.x, spA.y);
+      ctx.lineTo(spB.x, spB.y);
+    }
+    ctx.stroke();
+
+    // If no node is actively selected, draw arrows on normal edges
+    if (!hasSelection) {
+      ctx.fillStyle = isDark ? `rgba(148, 163, 184, ${bgEdgeOpacity * 1.2})` : `rgba(100, 116, 139, ${bgEdgeOpacity * 1.2})`;
+      for (const edge of bgEdges) {
+        const spA = getScreenPos(edge.sourceNode!);
+        const spB = getScreenPos(edge.targetNode!);
+        const dx = spB.x - spA.x;
+        const dy = spB.y - spA.y;
+        const dist = Math.hypot(dx, dy);
+        if (dist < 15) continue;
+        const angle = Math.atan2(dy, dx);
+        const targetRadius = getNodeScreenRadius(edge.targetNode!);
+        const arrowX = spB.x - Math.cos(angle) * (targetRadius + 2);
+        const arrowY = spB.y - Math.sin(angle) * (targetRadius + 2);
+
+        ctx.beginPath();
+        ctx.moveTo(arrowX, arrowY);
+        ctx.lineTo(arrowX - 6 * Math.cos(angle - Math.PI / 6), arrowY - 6 * Math.sin(angle - Math.PI / 6));
+        ctx.lineTo(arrowX - 6 * Math.cos(angle + Math.PI / 6), arrowY - 6 * Math.sin(angle + Math.PI / 6));
+        ctx.fill();
+      }
+    }
+
+    // 1b. Draw Foreground (Active) Edges
+    if (fgEdges.length > 0) {
+      for (const edge of fgEdges) {
+        const spA = getScreenPos(edge.sourceNode!);
+        const spB = getScreenPos(edge.targetNode!);
+        const dx = spB.x - spA.x;
+        const dy = spB.y - spA.y;
+        const dist = Math.hypot(dx, dy);
+        if (dist < 5) continue;
+        const angle = Math.atan2(dy, dx);
+
+        const isOut = activeNode?.id === edge.source;
+        const strokeColor = isOut
+          ? (isDark ? '#34d399' : '#059669')  // Emerald for outbound links
+          : (isDark ? '#38bdf8' : '#0284c7'); // Sky for inbound links
+
+        ctx.beginPath();
+        ctx.moveTo(spA.x, spA.y);
+        ctx.lineTo(spB.x, spB.y);
+        ctx.strokeStyle = strokeColor;
+        ctx.lineWidth = Math.min(3.5, 2.0 + (edge.weight - 1) * 0.35);
+        ctx.stroke();
+
+        // Arrow head pointing to target
+        const targetRadius = getNodeScreenRadius(edge.targetNode!);
+        const arrowX = spB.x - Math.cos(angle) * (targetRadius + 2);
+        const arrowY = spB.y - Math.sin(angle) * (targetRadius + 2);
+
+        ctx.beginPath();
+        ctx.moveTo(arrowX, arrowY);
+        ctx.lineTo(arrowX - 7 * Math.cos(angle - Math.PI / 6), arrowY - 7 * Math.sin(angle - Math.PI / 6));
+        ctx.lineTo(arrowX - 7 * Math.cos(angle + Math.PI / 6), arrowY - 7 * Math.sin(angle + Math.PI / 6));
+        ctx.fillStyle = strokeColor;
+        ctx.fill();
+      }
+    }
+
+    // 2. Separate nodes into background (dimmed) and foreground (highlighted/active)
+    const bgNodes: SimNode[] = [];
+    const fgNodes: SimNode[] = [];
+
     for (const node of simNodes) {
       if (Number.isNaN(node.x) || Number.isNaN(node.y)) continue;
+      if (hasSelection && !connectedNodeIds.has(node.id)) {
+        bgNodes.push(node);
+      } else {
+        fgNodes.push(node);
+      }
+    }
+
+    // 2a. Draw Dimmed/Ghosted Background Nodes (~8% opacity, labels suppressed)
+    if (bgNodes.length > 0) {
+      ctx.save();
+      ctx.globalAlpha = 0.08;
+      for (const node of bgNodes) {
+        const { x, y } = getScreenPos(node);
+        if (x < -30 || x > rect.width + 30 || y < -30 || y > rect.height + 30) continue;
+
+        const r = getNodeScreenRadius(node);
+        ctx.beginPath();
+        ctx.arc(x, y, r, 0, Math.PI * 2);
+        ctx.fillStyle = node.is_target ? (isDark ? '#2563eb' : '#3b82f6') : (isDark ? '#475569' : '#94a3b8');
+        ctx.fill();
+        ctx.strokeStyle = isDark ? '#334155' : '#cbd5e1';
+        ctx.lineWidth = 1;
+        ctx.stroke();
+      }
+      ctx.restore();
+    }
+
+    // 2b. Draw Foreground Active / Connected Nodes
+    for (const node of fgNodes) {
+      const { x, y } = getScreenPos(node);
+      if (x < -60 || x > rect.width + 60 || y < -60 || y > rect.height + 60) continue;
+
       const isSelected = selectedNode && selectedNode.id === node.id;
       const isHovered = hoveredNode && hoveredNode.id === node.id;
-      const isNeighbor = activeNode && simEdges.some(e =>
-        (e.source === activeNode?.id && e.target === node.id) ||
-        (e.target === activeNode?.id && e.source === node.id)
-      );
+      const isNeighbor = activeNode && neighborDirection.has(node.id);
+      const direction = neighborDirection.get(node.id);
+      const r = getNodeScreenRadius(node, isSelected, isHovered);
 
-      // Glow halo
-      if (node.is_target || isHovered || isSelected) {
+      // Radiant glow halo
+      if (node.is_target || isHovered || isSelected || isNeighbor) {
         ctx.beginPath();
-        ctx.arc(node.x, node.y, node.radius + (isSelected ? 7 : 4), 0, Math.PI * 2);
-        if (node.is_target) {
-          ctx.fillStyle = isDark ? 'rgba(59, 130, 246, 0.35)' : 'rgba(37, 99, 235, 0.2)';
+        ctx.arc(x, y, r + (isSelected ? 6 : 4), 0, Math.PI * 2);
+        if (isSelected) {
+          ctx.fillStyle = isDark ? 'rgba(56, 189, 248, 0.35)' : 'rgba(2, 132, 199, 0.25)';
+        } else if (direction === 'out') {
+          ctx.fillStyle = isDark ? 'rgba(52, 211, 153, 0.32)' : 'rgba(16, 185, 129, 0.22)';
+        } else if (direction === 'in') {
+          ctx.fillStyle = isDark ? 'rgba(56, 189, 248, 0.32)' : 'rgba(2, 132, 199, 0.22)';
+        } else if (node.is_target) {
+          ctx.fillStyle = isDark ? 'rgba(59, 130, 246, 0.28)' : 'rgba(37, 99, 235, 0.18)';
         } else {
-          ctx.fillStyle = isDark ? 'rgba(52, 211, 153, 0.35)' : 'rgba(16, 185, 129, 0.2)';
+          ctx.fillStyle = isDark ? 'rgba(148, 163, 184, 0.2)' : 'rgba(100, 116, 139, 0.15)';
         }
         ctx.fill();
       }
 
       // Outer circle
       ctx.beginPath();
-      ctx.arc(node.x, node.y, node.radius, 0, Math.PI * 2);
-      if (node.is_target) {
-        ctx.fillStyle = (isSelected || isHovered) ? (isDark ? '#60a5fa' : '#2563eb') : (isDark ? '#2563eb' : '#3b82f6');
+      ctx.arc(x, y, r, 0, Math.PI * 2);
+      if (isSelected) {
+        ctx.fillStyle = isDark ? '#38bdf8' : '#0284c7';
+      } else if (isHovered) {
+        ctx.fillStyle = node.is_target ? (isDark ? '#60a5fa' : '#2563eb') : (isDark ? '#34d399' : '#059669');
+      } else if (direction === 'out') {
+        ctx.fillStyle = isDark ? '#10b981' : '#059669';
+      } else if (direction === 'in') {
+        ctx.fillStyle = isDark ? '#0284c7' : '#0369a1';
+      } else if (node.is_target) {
+        ctx.fillStyle = isDark ? '#2563eb' : '#3b82f6';
       } else {
-        if (isSelected || isHovered) {
-          ctx.fillStyle = isDark ? '#34d399' : '#059669';
-        } else if (isNeighbor) {
-          ctx.fillStyle = isDark ? '#10b981' : '#10b981';
-        } else {
-          ctx.fillStyle = isDark ? '#475569' : '#94a3b8';
-        }
+        ctx.fillStyle = isDark ? '#475569' : '#94a3b8';
       }
       ctx.fill();
 
       // Border ring
-      ctx.strokeStyle = (isSelected || isHovered) ? '#ffffff' : (node.is_target ? (isDark ? '#93c5fd' : '#1d4ed8') : (isDark ? '#cbd5e1' : '#ffffff'));
-      ctx.lineWidth = isSelected ? 3.0 : (node.is_target ? 2.0 : 1.5);
+      ctx.beginPath();
+      ctx.arc(x, y, r, 0, Math.PI * 2);
+      ctx.strokeStyle = (isSelected || isHovered) ? '#ffffff' : (node.is_target ? (isDark ? '#93c5fd' : '#1d4ed8') : (isDark ? '#e2e8f0' : '#ffffff'));
+      ctx.lineWidth = isSelected ? 2.8 : (node.is_target ? 2.0 : 1.5);
       ctx.stroke();
 
-      // Text Label (Always for targets and active/hovered, or on zoom)
-      const showLabel = node.is_target || isHovered || isSelected || isNeighbor || zoom > 1.45;
+      // Text Labels
+      // Show labels for: selected node, its immediate neighbors, hovered node, or target nodes when no selection is active
+      const showLabel = isSelected || isNeighbor || isHovered || (!hasSelection && (node.is_target || zoom > 1.35));
       if (showLabel) {
-        ctx.font = (node.is_target || isSelected) ? 'bold 11px Inter, sans-serif' : '10px Inter, sans-serif';
+        ctx.font = isSelected
+          ? 'bold 11px Inter, sans-serif'
+          : (node.is_target ? 'bold 10.5px Inter, sans-serif' : '10px Inter, sans-serif');
         ctx.textAlign = 'center';
-        ctx.textBaseline = 'top';
+        ctx.textBaseline = 'middle';
 
         const textWidth = ctx.measureText(node.domain).width;
-        // Pill background
-        ctx.fillStyle = isDark ? 'rgba(15, 23, 42, 0.88)' : 'rgba(255, 255, 255, 0.94)';
-        ctx.strokeStyle = isDark ? 'rgba(51, 65, 85, 0.5)' : 'rgba(203, 213, 225, 0.85)';
-        ctx.lineWidth = 1;
-        ctx.fillRect(node.x - textWidth / 2 - 4, node.y + node.radius + 3, textWidth + 8, 15);
-        ctx.strokeRect(node.x - textWidth / 2 - 4, node.y + node.radius + 3, textWidth + 8, 15);
+        const pillW = textWidth + 10;
+        const pillH = 17;
+        const pillX = x - pillW / 2;
+        const pillY = y + r + 4;
+
+        // Rounded pill background
+        ctx.beginPath();
+        if (typeof (ctx as any).roundRect === 'function') {
+          (ctx as any).roundRect(pillX, pillY, pillW, pillH, 4);
+        } else {
+          ctx.rect(pillX, pillY, pillW, pillH);
+        }
 
         if (isSelected) {
+          ctx.fillStyle = isDark ? 'rgba(15, 23, 42, 0.94)' : 'rgba(255, 255, 255, 0.98)';
+          ctx.strokeStyle = isDark ? '#38bdf8' : '#0284c7';
+        } else if (direction === 'out') {
+          ctx.fillStyle = isDark ? 'rgba(6, 78, 59, 0.88)' : 'rgba(236, 253, 245, 0.96)';
+          ctx.strokeStyle = isDark ? 'rgba(52, 211, 153, 0.6)' : 'rgba(16, 185, 129, 0.6)';
+        } else if (direction === 'in') {
+          ctx.fillStyle = isDark ? 'rgba(12, 74, 110, 0.88)' : 'rgba(240, 249, 255, 0.96)';
+          ctx.strokeStyle = isDark ? 'rgba(56, 189, 248, 0.6)' : 'rgba(2, 132, 199, 0.6)';
+        } else if (node.is_target) {
+          ctx.fillStyle = isDark ? 'rgba(15, 23, 42, 0.92)' : 'rgba(255, 255, 255, 0.96)';
+          ctx.strokeStyle = isDark ? 'rgba(59, 130, 246, 0.5)' : 'rgba(37, 99, 235, 0.4)';
+        } else {
+          ctx.fillStyle = isDark ? 'rgba(15, 23, 42, 0.88)' : 'rgba(255, 255, 255, 0.94)';
+          ctx.strokeStyle = isDark ? 'rgba(51, 65, 85, 0.5)' : 'rgba(203, 213, 225, 0.85)';
+        }
+        ctx.lineWidth = 1;
+        ctx.fill();
+        ctx.stroke();
+
+        // Label text
+        if (isSelected) {
           ctx.fillStyle = isDark ? '#38bdf8' : '#0284c7';
+        } else if (direction === 'out') {
+          ctx.fillStyle = isDark ? '#6ee7b7' : '#059669';
+        } else if (direction === 'in') {
+          ctx.fillStyle = isDark ? '#93c5fd' : '#0284c7';
         } else if (node.is_target) {
           ctx.fillStyle = isDark ? '#93c5fd' : '#1d4ed8';
         } else {
           ctx.fillStyle = isDark ? '#e2e8f0' : '#1e293b';
         }
-        ctx.fillText(node.domain, node.x, node.y + node.radius + 4.5);
+        ctx.fillText(node.domain, x, pillY + pillH / 2);
       }
     }
 
@@ -853,40 +1028,49 @@ import Layout from '../layouts/Layout.astro';
 
   inspectorCloseBtn?.addEventListener('click', closeInspector);
 
-  // Mouse & Touch interaction (All coordinates in CSS pixels)
-  function getCanvasCoords(e: MouseEvent) {
+  // Mouse & Touch interaction (Screen-space hit detection)
+  let mouseDownPos = { x: 0, y: 0 };
+  let hasMovedSignificantly = false;
+
+  canvas?.addEventListener('mousedown', (e) => {
     const rect = canvas.getBoundingClientRect();
     const clientX = e.clientX - rect.left;
     const clientY = e.clientY - rect.top;
-    const worldX = (clientX - panX) / zoom;
-    const worldY = (clientY - panY) / zoom;
-    return { worldX, worldY, clientX, clientY };
-  }
+    mouseDownPos = { x: clientX, y: clientY };
+    hasMovedSignificantly = false;
 
-  canvas?.addEventListener('mousedown', (e) => {
-    const { worldX, worldY, clientX, clientY } = getCanvasCoords(e);
+    // Check hit test against nodes (front-to-back in screen pixels)
     for (let i = simNodes.length - 1; i >= 0; i--) {
       const n = simNodes[i];
-      const dist = Math.hypot(n.x - worldX, n.y - worldY);
-      if (dist <= n.radius + 6) {
+      const sx = panX + n.x * zoom;
+      const sy = panY + n.y * zoom;
+      const r = getNodeScreenRadius(n, selectedNode?.id === n.id, hoveredNode?.id === n.id);
+      const dist = Math.hypot(sx - clientX, sy - clientY);
+      if (dist <= r + 6) {
         draggedNode = n;
         selectNode(n);
         wakeSimulation(0.5);
         return;
       }
     }
+
     isDraggingCanvas = true;
     dragStartX = clientX - panX;
     dragStartY = clientY - panY;
   });
 
   canvas?.addEventListener('mousemove', (e) => {
-    const { worldX, worldY, clientX, clientY } = getCanvasCoords(e);
     const rect = canvas.getBoundingClientRect();
+    const clientX = e.clientX - rect.left;
+    const clientY = e.clientY - rect.top;
+
+    if (Math.hypot(clientX - mouseDownPos.x, clientY - mouseDownPos.y) > 4) {
+      hasMovedSignificantly = true;
+    }
 
     if (draggedNode) {
-      draggedNode.x = worldX;
-      draggedNode.y = worldY;
+      draggedNode.x = (clientX - panX) / zoom;
+      draggedNode.y = (clientY - panY) / zoom;
       draggedNode.vx = 0;
       draggedNode.vy = 0;
       wakeSimulation(0.3);
@@ -900,11 +1084,15 @@ import Layout from '../layouts/Layout.astro';
       return;
     }
 
+    // Hover detection in screen space
     let found: SimNode | null = null;
     for (let i = simNodes.length - 1; i >= 0; i--) {
       const n = simNodes[i];
-      const dist = Math.hypot(n.x - worldX, n.y - worldY);
-      if (dist <= n.radius + 6) {
+      const sx = panX + n.x * zoom;
+      const sy = panY + n.y * zoom;
+      const r = getNodeScreenRadius(n, selectedNode?.id === n.id, hoveredNode?.id === n.id);
+      const dist = Math.hypot(sx - clientX, sy - clientY);
+      if (dist <= r + 6) {
         found = n;
         break;
       }
@@ -921,12 +1109,18 @@ import Layout from '../layouts/Layout.astro';
       hoverTooltip.style.left = `${Math.min(rect.width - 200, Math.max(10, clientX + 15))}px`;
       hoverTooltip.style.top = `${Math.min(rect.height - 70, Math.max(10, clientY + 15))}px`;
       hoverTooltip.classList.remove('hidden');
+      canvas.style.cursor = 'pointer';
     } else {
       hoverTooltip?.classList.add('hidden');
+      canvas.style.cursor = isDraggingCanvas ? 'grabbing' : 'default';
     }
   });
 
   window.addEventListener('mouseup', () => {
+    if (isDraggingCanvas && !hasMovedSignificantly && selectedNode) {
+      // User clicked on blank canvas - deselect node and clear isolation
+      closeInspector();
+    }
     draggedNode = null;
     isDraggingCanvas = false;
   });
@@ -946,6 +1140,7 @@ import Layout from '../layouts/Layout.astro';
     const zoomFactor = e.deltaY < 0 ? 1.12 : 0.89;
     const newZoom = Math.min(4.5, Math.max(0.15, zoom * zoomFactor));
 
+    // Focal-point zoom centered on mouse cursor
     panX = mouseX - (mouseX - panX) * (newZoom / zoom);
     panY = mouseY - (mouseY - panY) * (newZoom / zoom);
     zoom = newZoom;
