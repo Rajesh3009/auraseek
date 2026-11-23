@@ -125,21 +125,37 @@ import Layout from '../layouts/Layout.astro';
         id="inspector-drawer"
         class="absolute top-4 right-4 z-20 w-80 max-h-[calc(100%-2rem)] bg-white/95 dark:bg-zinc-900/95 border border-zinc-200 dark:border-zinc-800 rounded-2xl shadow-2xl p-4 flex flex-col backdrop-blur-md overflow-hidden transition-all duration-300 translate-x-96 opacity-0"
       >
-        <div class="flex items-center justify-between pb-3 border-b border-zinc-200 dark:border-zinc-800 mb-3">
-          <div class="flex items-center gap-2 truncate pr-2">
+        <!-- Collapsible Header Bar -->
+        <div id="inspector-header" class="flex items-center justify-between cursor-pointer select-none">
+          <div class="flex items-center gap-2 truncate pr-2 flex-1">
             <img id="inspector-favicon" src="" alt="" class="size-4 rounded shrink-0" onerror="this.style.display='none'" />
             <h3 id="inspector-domain" class="font-bold text-sm text-zinc-900 dark:text-zinc-100 truncate">Domain</h3>
+            <span id="inspector-collapsed-meta" class="hidden text-[10px] font-mono px-1.5 py-0.5 rounded bg-zinc-100 dark:bg-zinc-800 text-zinc-600 dark:text-zinc-400 border border-zinc-200 dark:border-zinc-700 shrink-0"></span>
           </div>
-          <button
-            type="button"
-            id="inspector-close-btn"
-            class="p-1 rounded-lg text-zinc-400 hover:text-zinc-700 dark:hover:text-white hover:bg-zinc-100 dark:hover:bg-zinc-800 transition-colors cursor-pointer"
-          >
-            ✕
-          </button>
+          <div class="flex items-center gap-1 shrink-0">
+            <button
+              type="button"
+              id="inspector-collapse-btn"
+              title="Collapse / Expand Panel"
+              class="p-1 rounded-lg text-zinc-400 hover:text-zinc-700 dark:hover:text-white hover:bg-zinc-100 dark:hover:bg-zinc-800 transition-colors cursor-pointer"
+            >
+              <svg id="inspector-collapse-icon" class="size-4 transition-transform duration-200" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7" />
+              </svg>
+            </button>
+            <button
+              type="button"
+              id="inspector-close-btn"
+              title="Close and Deselect"
+              class="p-1 rounded-lg text-zinc-400 hover:text-zinc-700 dark:hover:text-white hover:bg-zinc-100 dark:hover:bg-zinc-800 transition-colors cursor-pointer"
+            >
+              ✕
+            </button>
+          </div>
         </div>
 
-        <div class="space-y-3 overflow-y-auto pr-1 text-xs">
+        <!-- Collapsible Panel Body -->
+        <div id="inspector-body" class="space-y-3 overflow-y-auto pr-1 text-xs mt-3 pt-3 border-t border-zinc-200 dark:border-zinc-800 transition-all duration-200">
           <!-- Type Badge -->
           <div id="inspector-badge" class="inline-block px-2.5 py-0.5 rounded-full text-[10px] font-semibold uppercase tracking-wider border"></div>
 
@@ -155,11 +171,18 @@ import Layout from '../layouts/Layout.astro';
             </div>
           </div>
 
-          <!-- Connected Peers -->
+          <!-- Connected Peers (Collapsible Sub-section) -->
           <div>
-            <div class="text-[11px] font-semibold text-zinc-500 dark:text-zinc-400 mb-1.5 uppercase tracking-wider">
-              Connected Peers (<span id="inspector-peers-count">0</span>)
-            </div>
+            <button
+              type="button"
+              id="peers-section-toggle"
+              class="w-full flex items-center justify-between text-[11px] font-semibold text-zinc-500 dark:text-zinc-400 mb-1.5 uppercase tracking-wider hover:text-zinc-700 dark:hover:text-zinc-200 cursor-pointer select-none"
+            >
+              <span>Connected Peers (<span id="inspector-peers-count">0</span>)</span>
+              <svg id="peers-chevron-icon" class="size-3.5 transition-transform duration-200" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7" />
+              </svg>
+            </button>
             <div id="inspector-peers-list" class="flex flex-col gap-1 max-h-40 overflow-y-auto"></div>
           </div>
 
@@ -226,6 +249,11 @@ import Layout from '../layouts/Layout.astro';
   const hoverInfo = document.getElementById('hover-tooltip-info') as HTMLDivElement;
 
   const inspector = document.getElementById('inspector-drawer') as HTMLDivElement;
+  const inspectorHeader = document.getElementById('inspector-header') as HTMLDivElement;
+  const inspectorBody = document.getElementById('inspector-body') as HTMLDivElement;
+  const inspectorCollapseBtn = document.getElementById('inspector-collapse-btn') as HTMLButtonElement;
+  const inspectorCollapseIcon = document.getElementById('inspector-collapse-icon') as SVGElement;
+  const inspectorCollapsedMeta = document.getElementById('inspector-collapsed-meta') as HTMLSpanElement;
   const inspectorDomain = document.getElementById('inspector-domain') as HTMLHeadingElement;
   const inspectorFavicon = document.getElementById('inspector-favicon') as HTMLImageElement;
   const inspectorBadge = document.getElementById('inspector-badge') as HTMLDivElement;
@@ -233,9 +261,42 @@ import Layout from '../layouts/Layout.astro';
   const inspectorOutDegree = document.getElementById('inspector-out-degree') as HTMLDivElement;
   const inspectorPeersCount = document.getElementById('inspector-peers-count') as HTMLSpanElement;
   const inspectorPeersList = document.getElementById('inspector-peers-list') as HTMLDivElement;
+  const peersSectionToggle = document.getElementById('peers-section-toggle') as HTMLButtonElement;
+  const peersChevronIcon = document.getElementById('peers-chevron-icon') as SVGElement;
   const inspectorVisitLink = document.getElementById('inspector-visit-link') as HTMLAnchorElement;
   const inspectorCrawlLink = document.getElementById('inspector-crawl-link') as HTMLAnchorElement;
   const inspectorCloseBtn = document.getElementById('inspector-close-btn') as HTMLButtonElement;
+
+  let isDrawerCollapsed = false;
+  let isPeersListCollapsed = false;
+
+  function toggleDrawerCollapse(force?: boolean) {
+    isDrawerCollapsed = typeof force === 'boolean' ? force : !isDrawerCollapsed;
+    if (isDrawerCollapsed) {
+      inspectorBody.classList.add('hidden');
+      inspectorCollapseIcon.classList.add('rotate-180');
+      inspectorCollapsedMeta.classList.remove('hidden');
+      inspector.classList.remove('p-4');
+      inspector.classList.add('p-3');
+    } else {
+      inspectorBody.classList.remove('hidden');
+      inspectorCollapseIcon.classList.remove('rotate-180');
+      inspectorCollapsedMeta.classList.add('hidden');
+      inspector.classList.remove('p-3');
+      inspector.classList.add('p-4');
+    }
+  }
+
+  function togglePeersCollapse(force?: boolean) {
+    isPeersListCollapsed = typeof force === 'boolean' ? force : !isPeersListCollapsed;
+    if (isPeersListCollapsed) {
+      inspectorPeersList.classList.add('hidden');
+      peersChevronIcon.classList.add('-rotate-90');
+    } else {
+      inspectorPeersList.classList.remove('hidden');
+      peersChevronIcon.classList.remove('-rotate-90');
+    }
+  }
 
   let rawNodes: SimNode[] = [];
   let rawEdges: SimEdge[] = [];
@@ -1014,6 +1075,8 @@ import Layout from '../layouts/Layout.astro';
     inspectorVisitLink.href = `https://${node.domain}`;
     inspectorCrawlLink.href = `/admin?url=${encodeURIComponent('https://' + node.domain)}`;
 
+    inspectorCollapsedMeta.textContent = `${peers.length} link${peers.length === 1 ? '' : 's'}`;
+
     inspector.classList.remove('translate-x-96', 'opacity-0');
     inspector.classList.add('translate-x-0', 'opacity-100');
     wakeSimulation(0.2);
@@ -1027,6 +1090,24 @@ import Layout from '../layouts/Layout.astro';
   }
 
   inspectorCloseBtn?.addEventListener('click', closeInspector);
+
+  inspectorCollapseBtn?.addEventListener('click', (e) => {
+    e.stopPropagation();
+    toggleDrawerCollapse();
+  });
+
+  inspectorHeader?.addEventListener('click', (e) => {
+    const target = e.target as HTMLElement;
+    if (target && (target.closest('#inspector-close-btn') || target.closest('#inspector-collapse-btn'))) {
+      return;
+    }
+    toggleDrawerCollapse();
+  });
+
+  peersSectionToggle?.addEventListener('click', (e) => {
+    e.stopPropagation();
+    togglePeersCollapse();
+  });
 
   // Mouse & Touch interaction (Screen-space hit detection)
   let mouseDownPos = { x: 0, y: 0 };
