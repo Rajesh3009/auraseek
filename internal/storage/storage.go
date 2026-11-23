@@ -22,7 +22,14 @@ var (
 	bucketEdges      = []byte("site_edges")
 	bucketDiscovered = []byte("discovered_domains")
 	bucketMetrics    = []byte("system_metrics")
+	bucketBlocklist  = []byte("universal_blocklist")
 )
+
+type BlocklistEntry struct {
+	Domain  string    `json:"domain"`
+	Reason  string    `json:"reason,omitempty"`
+	AddedAt time.Time `json:"added_at"`
+}
 
 type DiscoveredDomain struct {
 	Domain       string    `json:"domain"`
@@ -94,7 +101,7 @@ func Open(dbPath string) (*Store, error) {
 	}
 
 	err = db.Update(func(tx *bolt.Tx) error {
-		for _, b := range [][]byte{bucketJobs, bucketVisited, bucketQueue, bucketEdges, bucketDiscovered, bucketMetrics} {
+		for _, b := range [][]byte{bucketJobs, bucketVisited, bucketQueue, bucketEdges, bucketDiscovered, bucketMetrics, bucketBlocklist} {
 			if _, err := tx.CreateBucketIfNotExists(b); err != nil {
 				return fmt.Errorf("create bucket %s: %w", string(b), err)
 			}
@@ -522,4 +529,300 @@ func (s *Store) UpdateDiscoveredDomainStatus(domain string, status string) error
 
 func (s *Store) DismissDiscoveredDomain(domain string) error {
 	return s.UpdateDiscoveredDomainStatus(domain, "dismissed")
+}
+
+// NormalizeDomain strips protocols, path slashes, port suffixes, and wildcard prefixes
+func NormalizeDomain(d string) string {
+	d = strings.TrimSpace(strings.ToLower(d))
+	d = strings.TrimPrefix(d, "http://")
+	d = strings.TrimPrefix(d, "https://")
+	if idx := strings.Index(d, "/"); idx != -1 {
+		d = d[:idx]
+	}
+	if idx := strings.Index(d, ":"); idx != -1 {
+		d = d[:idx]
+	}
+	d = strings.TrimPrefix(d, "*.")
+	d = strings.TrimPrefix(d, ".")
+	return d
+}
+
+// AddToBlocklist records a domain in universal_blocklist, marks discovered_domains as blocked,
+// cancels active/queued crawl jobs targeting the domain, and cleans matching queue items.
+func (s *Store) AddToBlocklist(domain, reason string) error {
+	norm := NormalizeDomain(domain)
+	if norm == "" {
+		return fmt.Errorf("domain cannot be empty")
+	}
+
+	return s.db.Update(func(tx *bolt.Tx) error {
+		bList := tx.Bucket(bucketBlocklist)
+		if bList == nil {
+			return fmt.Errorf("blocklist bucket missing")
+		}
+
+		entry := BlocklistEntry{
+			Domain:  norm,
+			Reason:  strings.TrimSpace(reason),
+			AddedAt: time.Now(),
+		}
+		data, err := json.Marshal(entry)
+		if err != nil {
+			return err
+		}
+		if err := bList.Put([]byte(norm), data); err != nil {
+			return err
+		}
+
+		// Update or record in discovered_domains bucket as "blocked"
+		bDisc := tx.Bucket(bucketDiscovered)
+		if bDisc != nil {
+			dData := bDisc.Get([]byte(norm))
+			if dData != nil {
+				var d DiscoveredDomain
+				if err := json.Unmarshal(dData, &d); err == nil {
+					d.Status = "blocked"
+					d.LastSeenAt = time.Now()
+					buf, _ := json.Marshal(d)
+					_ = bDisc.Put([]byte(norm), buf)
+				}
+			} else {
+				d := DiscoveredDomain{
+					Domain:       norm,
+					SourceDomain: "manual",
+					InboundCount: 0,
+					Status:       "blocked",
+					FirstSeenAt:  time.Now(),
+					LastSeenAt:   time.Now(),
+				}
+				buf, _ := json.Marshal(d)
+				_ = bDisc.Put([]byte(norm), buf)
+			}
+		}
+
+		// Cancel any running or queued jobs matching this domain or its subdomains
+		bJobs := tx.Bucket(bucketJobs)
+		if bJobs != nil {
+			_ = bJobs.ForEach(func(k, v []byte) error {
+				var job CrawlJob
+				if err := json.Unmarshal(v, &job); err == nil {
+					if job.Status == "running" || job.Status == "queued" {
+						u, err := url.Parse(job.TargetURL)
+						if err == nil {
+							h := NormalizeDomain(u.Hostname())
+							if h == norm || strings.HasSuffix(h, "."+norm) {
+								job.Status = "cancelled"
+								job.ErrorMessage = "Target domain added to universal blocklist"
+								buf, _ := json.Marshal(job)
+								_ = bJobs.Put(k, buf)
+							}
+						}
+					}
+				}
+				return nil
+			})
+		}
+
+		// Purge any pending crawl_queue items matching this domain
+		bQueue := tx.Bucket(bucketQueue)
+		if bQueue != nil {
+			var keysToDelete [][]byte
+			_ = bQueue.ForEach(func(k, v []byte) error {
+				var item QueueItem
+				if err := json.Unmarshal(v, &item); err == nil {
+					u, err := url.Parse(item.URL)
+					if err == nil {
+						h := NormalizeDomain(u.Hostname())
+						if h == norm || strings.HasSuffix(h, "."+norm) {
+							keysToDelete = append(keysToDelete, k)
+						}
+					}
+				}
+				return nil
+			})
+			for _, k := range keysToDelete {
+				_ = bQueue.Delete(k)
+			}
+		}
+
+		return nil
+	})
+}
+
+// RemoveFromBlocklist deletes a domain from the blocklist and resets its status to uncrawled
+func (s *Store) RemoveFromBlocklist(domain string) error {
+	norm := NormalizeDomain(domain)
+	if norm == "" {
+		return fmt.Errorf("domain cannot be empty")
+	}
+
+	return s.db.Update(func(tx *bolt.Tx) error {
+		bList := tx.Bucket(bucketBlocklist)
+		if bList != nil {
+			_ = bList.Delete([]byte(norm))
+		}
+
+		bDisc := tx.Bucket(bucketDiscovered)
+		if bDisc != nil {
+			dData := bDisc.Get([]byte(norm))
+			if dData != nil {
+				var d DiscoveredDomain
+				if err := json.Unmarshal(dData, &d); err == nil {
+					if d.Status == "blocked" {
+						d.Status = "uncrawled"
+						d.LastSeenAt = time.Now()
+						buf, _ := json.Marshal(d)
+						_ = bDisc.Put([]byte(norm), buf)
+					}
+				}
+			}
+		}
+		return nil
+	})
+}
+
+// IsDomainBlocked checks whether a domain or any of its parent domains are in universal_blocklist
+func (s *Store) IsDomainBlocked(domain string) (bool, error) {
+	norm := NormalizeDomain(domain)
+	if norm == "" {
+		return false, nil
+	}
+
+	var blocked bool
+	err := s.db.View(func(tx *bolt.Tx) error {
+		b := tx.Bucket(bucketBlocklist)
+		if b == nil {
+			return nil
+		}
+
+		// 1. Exact match
+		if b.Get([]byte(norm)) != nil {
+			blocked = true
+			return nil
+		}
+
+		// 2. Subdomain check: e.g. sub.foo.com checks foo.com
+		parts := strings.Split(norm, ".")
+		for i := 1; i < len(parts)-1; i++ {
+			parent := strings.Join(parts[i:], ".")
+			if b.Get([]byte(parent)) != nil {
+				blocked = true
+				return nil
+			}
+		}
+		return nil
+	})
+	return blocked, err
+}
+
+// ListBlocklist returns all active universal blocklist rules ordered by added date descending
+func (s *Store) ListBlocklist() ([]BlocklistEntry, error) {
+	var list []BlocklistEntry
+	err := s.db.View(func(tx *bolt.Tx) error {
+		b := tx.Bucket(bucketBlocklist)
+		if b == nil {
+			return nil
+		}
+		return b.ForEach(func(k, v []byte) error {
+			var e BlocklistEntry
+			if err := json.Unmarshal(v, &e); err == nil {
+				list = append(list, e)
+			}
+			return nil
+		})
+	})
+	if err != nil {
+		return nil, err
+	}
+	sort.Slice(list, func(i, j int) bool {
+		return list[i].AddedAt.After(list[j].AddedAt)
+	})
+	return list, nil
+}
+
+// ListDiscoveredDomainsFiltered returns discovered domains matching status/search filters and sorted as requested, along with status counts
+func (s *Store) ListDiscoveredDomainsFiltered(sortField, order, statusFilter, search string) ([]DiscoveredDomain, map[string]int, error) {
+	var allList []DiscoveredDomain
+	counts := map[string]int{
+		"all":       0,
+		"uncrawled": 0,
+		"queued":    0,
+		"crawled":   0,
+		"dismissed": 0,
+		"blocked":   0,
+	}
+
+	err := s.db.View(func(tx *bolt.Tx) error {
+		b := tx.Bucket(bucketDiscovered)
+		if b == nil {
+			return nil
+		}
+		return b.ForEach(func(k, v []byte) error {
+			var d DiscoveredDomain
+			if err := json.Unmarshal(v, &d); err == nil {
+				counts["all"]++
+				if _, ok := counts[d.Status]; ok {
+					counts[d.Status]++
+				}
+				allList = append(allList, d)
+			}
+			return nil
+		})
+	})
+	if err != nil {
+		return nil, nil, err
+	}
+
+	search = strings.ToLower(strings.TrimSpace(search))
+	statusFilter = strings.ToLower(strings.TrimSpace(statusFilter))
+
+	var filtered []DiscoveredDomain
+	for _, d := range allList {
+		if statusFilter != "" && statusFilter != "all" && d.Status != statusFilter {
+			continue
+		}
+		if search != "" && !strings.Contains(strings.ToLower(d.Domain), search) && !strings.Contains(strings.ToLower(d.SourceDomain), search) {
+			continue
+		}
+		filtered = append(filtered, d)
+	}
+
+	isAsc := strings.EqualFold(order, "asc")
+
+	sort.Slice(filtered, func(i, j int) bool {
+		switch strings.ToLower(sortField) {
+		case "domain":
+			if isAsc {
+				return filtered[i].Domain < filtered[j].Domain
+			}
+			return filtered[i].Domain > filtered[j].Domain
+		case "first_seen":
+			if isAsc {
+				return filtered[i].FirstSeenAt.Before(filtered[j].FirstSeenAt)
+			}
+			return filtered[i].FirstSeenAt.After(filtered[j].FirstSeenAt)
+		case "last_seen":
+			if isAsc {
+				return filtered[i].LastSeenAt.Before(filtered[j].LastSeenAt)
+			}
+			return filtered[i].LastSeenAt.After(filtered[j].LastSeenAt)
+		case "status":
+			if isAsc {
+				return filtered[i].Status < filtered[j].Status
+			}
+			return filtered[i].Status > filtered[j].Status
+		case "inbound":
+			fallthrough
+		default:
+			if filtered[i].InboundCount != filtered[j].InboundCount {
+				if isAsc {
+					return filtered[i].InboundCount < filtered[j].InboundCount
+				}
+				return filtered[i].InboundCount > filtered[j].InboundCount
+			}
+			return filtered[i].LastSeenAt.After(filtered[j].LastSeenAt)
+		}
+	})
+
+	return filtered, counts, nil
 }

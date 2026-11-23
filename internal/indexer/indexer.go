@@ -608,3 +608,74 @@ func (idx *Indexer) GetRecent(ctx context.Context, pageLimit, imageLimit int) ([
 
 	return pages, images, nil
 }
+
+// DeleteByDomain removes all indexed pages and images associated with a domain or its subdomains
+func (idx *Indexer) DeleteByDomain(ctx context.Context, domain string) (int, error) {
+	domain = strings.TrimSpace(strings.ToLower(domain))
+	domain = strings.TrimPrefix(domain, "http://")
+	domain = strings.TrimPrefix(domain, "https://")
+	if slashIdx := strings.Index(domain, "/"); slashIdx != -1 {
+		domain = domain[:slashIdx]
+	}
+	if colonIdx := strings.Index(domain, ":"); colonIdx != -1 {
+		domain = domain[:colonIdx]
+	}
+	domain = strings.TrimPrefix(domain, "*.")
+	domain = strings.TrimPrefix(domain, ".")
+	if domain == "" {
+		return 0, nil
+	}
+
+	idx.mu.Lock()
+	defer idx.mu.Unlock()
+
+	reader, err := idx.writer.Reader()
+	if err != nil {
+		return 0, fmt.Errorf("get index reader: %w", err)
+	}
+	defer reader.Close()
+
+	// Query all documents to find matches
+	req := bluge.NewTopNSearch(50000, bluge.NewMatchAllQuery())
+	dmi, err := reader.Search(ctx, req)
+	if err != nil {
+		return 0, fmt.Errorf("search index: %w", err)
+	}
+
+	var toDelete []bluge.Identifier
+	match, err := dmi.Next()
+	for err == nil && match != nil {
+		var docDomain string
+		var docID string
+
+		_ = match.VisitStoredFields(func(field string, value []byte) bool {
+			if field == "_id" {
+				docID = string(value)
+			} else if field == "domain" {
+				docDomain = strings.ToLower(string(value))
+			}
+			return true
+		})
+
+		if docID != "" && (docDomain == domain || strings.HasSuffix(docDomain, "."+domain)) {
+			toDelete = append(toDelete, bluge.Identifier(docID))
+		}
+
+		match, err = dmi.Next()
+	}
+
+	if len(toDelete) == 0 {
+		return 0, nil
+	}
+
+	batch := bluge.NewBatch()
+	for _, id := range toDelete {
+		batch.Delete(id)
+	}
+
+	if err := idx.writer.Batch(batch); err != nil {
+		return 0, fmt.Errorf("batch delete: %w", err)
+	}
+
+	return len(toDelete), nil
+}

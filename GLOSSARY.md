@@ -67,3 +67,7 @@ _Avoid_: Line, connection pointer, link arrow
 **Discovered Domain**:
 An external domain identified from outbound links during target site crawling, recorded for review, connectivity tracking, or autonomous child crawl queueing.
 _Avoid_: Found site, external link target, foreign url
+
+**Universal Blocklist**:
+A persistent, system-wide registry of barred domains and wildcard subdomains that strictly prohibits the Crawler from queueing, fetching, or retaining matching content across all Crawl Jobs.
+_Avoid_: Blacklist, ban list, ignore list, exclusion list

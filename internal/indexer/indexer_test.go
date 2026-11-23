@@ -46,3 +46,58 @@ func TestIndexerDiskSize(t *testing.T) {
 		t.Fatalf("expected positive index disk size, got %d", diskSize)
 	}
 }
+
+func TestDeleteByDomain(t *testing.T) {
+	tempDir := t.TempDir()
+	indexPath := filepath.Join(tempDir, "test_purge_index")
+
+	idx, err := Open(indexPath)
+	if err != nil {
+		t.Fatalf("failed to open indexer: %v", err)
+	}
+	defer idx.Close()
+
+	ctx := context.Background()
+
+	// Index 2 pages from spam.com, 1 page from good.com
+	_ = idx.IndexPage(IndexedPage{
+		URL:       "https://spam.com/1",
+		Title:     "Spam 1",
+		Domain:    "spam.com",
+		Body:      "Buy cheap stuff now",
+		CrawledAt: time.Now(),
+	})
+	_ = idx.IndexPage(IndexedPage{
+		URL:       "https://sub.spam.com/2",
+		Title:     "Spam 2",
+		Domain:    "sub.spam.com",
+		Body:      "More spam",
+		CrawledAt: time.Now(),
+	})
+	_ = idx.IndexPage(IndexedPage{
+		URL:       "https://good.com/1",
+		Title:     "Good Page",
+		Domain:    "good.com",
+		Body:      "Quality content",
+		CrawledAt: time.Now(),
+	})
+
+	totalBefore, _ := idx.TotalPages(ctx)
+	if totalBefore != 3 {
+		t.Fatalf("expected 3 total pages before purge, got %d", totalBefore)
+	}
+
+	// Purge spam.com (should delete spam.com and sub.spam.com)
+	deleted, err := idx.DeleteByDomain(ctx, "spam.com")
+	if err != nil {
+		t.Fatalf("DeleteByDomain failed: %v", err)
+	}
+	if deleted != 2 {
+		t.Fatalf("expected 2 deleted docs, got %d", deleted)
+	}
+
+	totalAfter, _ := idx.TotalPages(ctx)
+	if totalAfter != 1 {
+		t.Fatalf("expected 1 total page remaining, got %d", totalAfter)
+	}
+}

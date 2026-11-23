@@ -3,6 +3,7 @@ package api
 import (
 	"encoding/json"
 	"fmt"
+	"log"
 	"net/http"
 	"strconv"
 	"strings"
@@ -38,6 +39,10 @@ func (s *Server) RegisterRoutes(mux *http.ServeMux) {
 	mux.HandleFunc("GET /api/domains/discovered", s.handleDiscoveredDomains)
 	mux.HandleFunc("POST /api/domains/queue", s.handleQueueDiscoveredDomain)
 	mux.HandleFunc("POST /api/domains/dismiss", s.handleDismissDiscoveredDomain)
+	mux.HandleFunc("GET /api/blocklist", s.handleGetBlocklist)
+	mux.HandleFunc("POST /api/blocklist/add", s.handleAddBlocklist)
+	mux.HandleFunc("POST /api/blocklist/remove", s.handleRemoveBlocklist)
+	mux.HandleFunc("POST /api/blocklist/bulk-add", s.handleBulkAddBlocklist)
 }
 
 func (s *Server) handleSearch(w http.ResponseWriter, r *http.Request) {
@@ -332,14 +337,23 @@ func (s *Server) handleRecent(w http.ResponseWriter, r *http.Request) {
 }
 
 func (s *Server) handleDiscoveredDomains(w http.ResponseWriter, r *http.Request) {
-	domains, err := s.store.ListDiscoveredDomains()
+	sortField := r.URL.Query().Get("sort")
+	order := r.URL.Query().Get("order")
+	statusFilter := r.URL.Query().Get("status")
+	search := r.URL.Query().Get("q")
+
+	domains, counts, err := s.store.ListDiscoveredDomainsFiltered(sortField, order, statusFilter, search)
 	if err != nil {
 		writeJSON(w, http.StatusInternalServerError, map[string]string{"error": err.Error()})
 		return
 	}
+	if domains == nil {
+		domains = []storage.DiscoveredDomain{}
+	}
 	writeJSON(w, http.StatusOK, map[string]any{
 		"domains": domains,
 		"count":   len(domains),
+		"counts":  counts,
 	})
 }
 
@@ -419,29 +433,172 @@ func (s *Server) handleQueueDiscoveredDomain(w http.ResponseWriter, r *http.Requ
 }
 
 func (s *Server) handleDismissDiscoveredDomain(w http.ResponseWriter, r *http.Request) {
-	domain := r.URL.Query().Get("domain")
-	if domain == "" && r.Body != nil {
+	var targets []string
+	if r.Body != nil {
 		var req struct {
-			Domain string `json:"domain"`
+			Domain  string   `json:"domain"`
+			Domains []string `json:"domains"`
 		}
 		_ = json.NewDecoder(r.Body).Decode(&req)
-		domain = req.Domain
+		targets = req.Domains
+		if len(targets) == 0 && req.Domain != "" {
+			targets = append(targets, req.Domain)
+		}
+	}
+	if len(targets) == 0 {
+		if d := r.URL.Query().Get("domain"); d != "" {
+			targets = append(targets, d)
+		}
 	}
 
-	domain = strings.TrimSpace(domain)
-	if domain == "" {
+	if len(targets) == 0 {
+		writeJSON(w, http.StatusBadRequest, map[string]string{"error": "domain or domains parameter required"})
+		return
+	}
+
+	dismissed := 0
+	for _, d := range targets {
+		norm := strings.TrimSpace(d)
+		if norm != "" {
+			if err := s.store.DismissDiscoveredDomain(norm); err == nil {
+				dismissed++
+			}
+		}
+	}
+
+	writeJSON(w, http.StatusOK, map[string]any{
+		"dismissed": true,
+		"count":     dismissed,
+	})
+}
+
+func (s *Server) handleGetBlocklist(w http.ResponseWriter, r *http.Request) {
+	list, err := s.store.ListBlocklist()
+	if err != nil {
+		writeJSON(w, http.StatusInternalServerError, map[string]string{"error": err.Error()})
+		return
+	}
+	if list == nil {
+		list = []storage.BlocklistEntry{}
+	}
+	writeJSON(w, http.StatusOK, map[string]any{
+		"blocklist": list,
+		"count":     len(list),
+	})
+}
+
+type AddBlocklistRequest struct {
+	Domain string `json:"domain"`
+	Reason string `json:"reason"`
+}
+
+func (s *Server) handleAddBlocklist(w http.ResponseWriter, r *http.Request) {
+	var req AddBlocklistRequest
+	if r.Body != nil {
+		_ = json.NewDecoder(r.Body).Decode(&req)
+	}
+	if req.Domain == "" {
+		req.Domain = r.URL.Query().Get("domain")
+	}
+	if req.Reason == "" {
+		req.Reason = r.URL.Query().Get("reason")
+	}
+
+	norm := storage.NormalizeDomain(req.Domain)
+	if norm == "" {
 		writeJSON(w, http.StatusBadRequest, map[string]string{"error": "domain is required"})
 		return
 	}
 
-	if err := s.store.DismissDiscoveredDomain(domain); err != nil {
+	// 1. Add to persistent blocklist & cancel matching jobs in storage
+	if err := s.store.AddToBlocklist(norm, req.Reason); err != nil {
+		writeJSON(w, http.StatusInternalServerError, map[string]string{"error": err.Error()})
+		return
+	}
+
+	// 2. Abort active memory crawler jobs for this domain
+	stoppedJobs := s.crawler.StopJobsForDomain(norm)
+
+	// 3. Purge existing indexed documents from search index
+	purgedDocs, err := s.indexer.DeleteByDomain(r.Context(), norm)
+	if err != nil {
+		log.Printf("[api] warning: purge index for %s failed: %v", norm, err)
+	}
+
+	writeJSON(w, http.StatusOK, map[string]any{
+		"status":       "blocked",
+		"domain":       norm,
+		"stopped_jobs": stoppedJobs,
+		"purged_docs":  purgedDocs,
+	})
+}
+
+type BulkBlocklistRequest struct {
+	Domains []string `json:"domains"`
+	Reason  string   `json:"reason"`
+}
+
+func (s *Server) handleBulkAddBlocklist(w http.ResponseWriter, r *http.Request) {
+	var req BulkBlocklistRequest
+	if r.Body != nil {
+		_ = json.NewDecoder(r.Body).Decode(&req)
+	}
+	if len(req.Domains) == 0 {
+		writeJSON(w, http.StatusBadRequest, map[string]string{"error": "domains list cannot be empty"})
+		return
+	}
+
+	blockedCount := 0
+	totalPurged := 0
+	totalStopped := 0
+
+	for _, d := range req.Domains {
+		norm := storage.NormalizeDomain(d)
+		if norm == "" {
+			continue
+		}
+		if err := s.store.AddToBlocklist(norm, req.Reason); err == nil {
+			blockedCount++
+			stopped := s.crawler.StopJobsForDomain(norm)
+			totalStopped += stopped
+			purged, _ := s.indexer.DeleteByDomain(r.Context(), norm)
+			totalPurged += purged
+		}
+	}
+
+	writeJSON(w, http.StatusOK, map[string]any{
+		"status":       "blocked",
+		"count":        blockedCount,
+		"stopped_jobs": totalStopped,
+		"purged_docs":  totalPurged,
+	})
+}
+
+func (s *Server) handleRemoveBlocklist(w http.ResponseWriter, r *http.Request) {
+	var req struct {
+		Domain string `json:"domain"`
+	}
+	if r.Body != nil {
+		_ = json.NewDecoder(r.Body).Decode(&req)
+	}
+	if req.Domain == "" {
+		req.Domain = r.URL.Query().Get("domain")
+	}
+
+	norm := storage.NormalizeDomain(req.Domain)
+	if norm == "" {
+		writeJSON(w, http.StatusBadRequest, map[string]string{"error": "domain is required"})
+		return
+	}
+
+	if err := s.store.RemoveFromBlocklist(norm); err != nil {
 		writeJSON(w, http.StatusInternalServerError, map[string]string{"error": err.Error()})
 		return
 	}
 
 	writeJSON(w, http.StatusOK, map[string]any{
-		"dismissed": true,
-		"domain":    domain,
+		"status": "unblocked",
+		"domain": norm,
 	})
 }
 

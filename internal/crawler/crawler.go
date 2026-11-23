@@ -105,6 +105,10 @@ func (c *Crawler) StartJob(req CrawlRequest) (*storage.CrawlJob, error) {
 		return nil, fmt.Errorf("invalid target url (must start with http:// or https://): %s", req.TargetURL)
 	}
 
+	if blocked, _ := c.store.IsDomainBlocked(parsed.Hostname()); blocked {
+		return nil, fmt.Errorf("domain %s is in universal blocklist", parsed.Hostname())
+	}
+
 	if req.MaxDepth <= 0 {
 		req.MaxDepth = 2
 	}
@@ -307,6 +311,11 @@ func (c *Crawler) runJob(ctx context.Context, jobID string, isChildDiscovery boo
 				continue
 			}
 
+			// Check universal blocklist
+			if blocked, _ := c.store.IsDomainBlocked(parsedURL.Hostname()); blocked {
+				continue
+			}
+
 			fetchCtx, fetchCancel := context.WithTimeout(ctx, time.Duration(timeoutSec)*time.Second)
 
 			// Perform Fetch
@@ -388,6 +397,11 @@ func (c *Crawler) runJob(ctx context.Context, jobID string, isChildDiscovery boo
 
 				// Skip noise/social/tracker platforms and current site's own host / subdomains
 				if isIgnoredDiscoveryDomain(outDomain) || strings.EqualFold(outDomain, targetBaseHost) || (job.FollowSubdomains && strings.HasSuffix(strings.ToLower(outDomain), "."+targetBaseHost)) {
+					continue
+				}
+
+				// Skip if blocked in universal blocklist
+				if blocked, _ := c.store.IsDomainBlocked(outDomain); blocked {
 					continue
 				}
 
@@ -604,4 +618,35 @@ func (c *Crawler) StopAllJobs() int {
 		}
 	}
 	return len(cancels)
+}
+
+// StopJobsForDomain cancels any active crawl jobs whose target domain matches domain or its subdomains
+func (c *Crawler) StopJobsForDomain(domain string) int {
+	norm := storage.NormalizeDomain(domain)
+	if norm == "" {
+		return 0
+	}
+
+	c.activeJobsMu.Lock()
+	var toCancel []context.CancelFunc
+	for jobID, cancel := range c.activeJobIDs {
+		job, err := c.store.GetJob(jobID)
+		if err == nil && job != nil {
+			u, err := url.Parse(job.TargetURL)
+			if err == nil {
+				h := storage.NormalizeDomain(u.Hostname())
+				if h == norm || strings.HasSuffix(h, "."+norm) {
+					toCancel = append(toCancel, cancel)
+				}
+			}
+		}
+	}
+	c.activeJobsMu.Unlock()
+
+	for _, cancel := range toCancel {
+		if cancel != nil {
+			cancel()
+		}
+	}
+	return len(toCancel)
 }

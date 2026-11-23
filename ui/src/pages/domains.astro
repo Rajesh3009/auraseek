@@ -1,0 +1,786 @@
+---
+import Layout from '../layouts/Layout.astro';
+---
+
+<Layout title="Discovered Domains & Universal Blocklist">
+  <div class="max-w-6xl mx-auto px-4 sm:px-6 py-8 space-y-6">
+    <!-- Header -->
+    <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 pb-4 border-b border-zinc-200 dark:border-zinc-800">
+      <div>
+        <h1 class="text-2xl sm:text-3xl font-extrabold tracking-tight text-zinc-900 dark:text-zinc-50 flex items-center gap-3">
+          <span>🌐</span> Discovered Domains & Blocklist
+        </h1>
+        <p class="text-sm text-zinc-500 dark:text-zinc-400 mt-1">
+          Catalog of external domains discovered in outbound links, with multi-criteria sorting, bulk actions, and universal blocklist protection.
+        </p>
+      </div>
+
+      <!-- Tab Switcher -->
+      <div class="flex items-center gap-1.5 p-1 rounded-xl bg-zinc-200/80 dark:bg-zinc-800 border border-zinc-300/80 dark:border-zinc-700/80 shrink-0 self-start sm:self-auto">
+        <button
+          type="button"
+          id="tab-btn-discovered"
+          class="px-3.5 py-1.5 rounded-lg text-xs font-semibold transition-all cursor-pointer bg-white dark:bg-zinc-900 text-zinc-900 dark:text-white shadow-xs"
+        >
+          Discovered Domains (<span id="tab-disc-count">0</span>)
+        </button>
+        <button
+          type="button"
+          id="tab-btn-blocklist"
+          class="px-3.5 py-1.5 rounded-lg text-xs font-semibold transition-all cursor-pointer text-zinc-600 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-zinc-100"
+        >
+          Universal Blocklist (<span id="tab-block-count">0</span>)
+        </button>
+      </div>
+    </div>
+
+    <!-- TAB 1: Discovered Domains -->
+    <div id="tab-content-discovered" class="space-y-6">
+      <!-- 5 Metric Cards -->
+      <div class="grid grid-cols-2 sm:grid-cols-5 gap-3">
+        <div class="p-3.5 rounded-2xl bg-white dark:bg-zinc-900/90 border border-zinc-200 dark:border-zinc-800 shadow-xs">
+          <div class="text-[11px] font-semibold text-zinc-500 dark:text-zinc-400 uppercase tracking-wider">Total Discovered</div>
+          <div id="stat-total" class="text-xl sm:text-2xl font-black text-zinc-900 dark:text-zinc-100 mt-1">0</div>
+        </div>
+        <div class="p-3.5 rounded-2xl bg-white dark:bg-zinc-900/90 border border-zinc-200 dark:border-zinc-800 shadow-xs">
+          <div class="text-[11px] font-semibold text-amber-600 dark:text-amber-400 uppercase tracking-wider">Uncrawled</div>
+          <div id="stat-uncrawled" class="text-xl sm:text-2xl font-black text-amber-600 dark:text-amber-400 mt-1">0</div>
+        </div>
+        <div class="p-3.5 rounded-2xl bg-white dark:bg-zinc-900/90 border border-zinc-200 dark:border-zinc-800 shadow-xs">
+          <div class="text-[11px] font-semibold text-blue-600 dark:text-blue-400 uppercase tracking-wider">Queued</div>
+          <div id="stat-queued" class="text-xl sm:text-2xl font-black text-blue-600 dark:text-blue-400 mt-1">0</div>
+        </div>
+        <div class="p-3.5 rounded-2xl bg-white dark:bg-zinc-900/90 border border-zinc-200 dark:border-zinc-800 shadow-xs">
+          <div class="text-[11px] font-semibold text-emerald-600 dark:text-emerald-400 uppercase tracking-wider">Crawled</div>
+          <div id="stat-crawled" class="text-xl sm:text-2xl font-black text-emerald-600 dark:text-emerald-400 mt-1">0</div>
+        </div>
+        <div class="p-3.5 rounded-2xl bg-white dark:bg-zinc-900/90 border border-zinc-200 dark:border-zinc-800 shadow-xs col-span-2 sm:col-span-1">
+          <div class="text-[11px] font-semibold text-rose-600 dark:text-rose-400 uppercase tracking-wider">Blocked</div>
+          <div id="stat-blocked" class="text-xl sm:text-2xl font-black text-rose-600 dark:text-rose-400 mt-1">0</div>
+        </div>
+      </div>
+
+      <!-- Search, Filters, and Sorting Controls -->
+      <div class="p-4 rounded-2xl bg-white dark:bg-zinc-900/90 border border-zinc-200 dark:border-zinc-800 shadow-xs flex flex-col md:flex-row md:items-center justify-between gap-4">
+        <!-- Search & Filter Pills -->
+        <div class="flex flex-col sm:flex-row sm:items-center gap-3 flex-1">
+          <div class="relative flex-1 max-w-sm">
+            <input
+              type="text"
+              id="disc-search-input"
+              placeholder="Search domains or source targets..."
+              class="w-full pl-9 pr-3 py-1.5 rounded-xl text-xs bg-zinc-50 dark:bg-zinc-950/60 border border-zinc-200 dark:border-zinc-700 text-zinc-900 dark:text-white placeholder-zinc-400 focus:outline-hidden focus:ring-2 focus:ring-blue-500"
+            />
+            <svg class="size-4 text-zinc-400 absolute left-3 top-2 pointer-events-none" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="m21 21-5.197-5.197m0 0A7.5 7.5 0 1 0 5.196 5.196a7.5 7.5 0 0 0 10.607 10.607Z" />
+            </svg>
+          </div>
+
+          <!-- Status Filter Pills -->
+          <div id="status-filter-group" class="flex items-center gap-1 overflow-x-auto pb-1 sm:pb-0">
+            <button type="button" data-status="all" class="status-pill px-2.5 py-1 rounded-lg text-xs font-semibold bg-zinc-900 text-white dark:bg-zinc-100 dark:text-zinc-900 cursor-pointer">
+              All (<span id="pill-all-count">0</span>)
+            </button>
+            <button type="button" data-status="uncrawled" class="status-pill px-2.5 py-1 rounded-lg text-xs font-medium text-zinc-600 dark:text-zinc-400 hover:bg-zinc-100 dark:hover:bg-zinc-800 cursor-pointer">
+              Uncrawled (<span id="pill-uncrawled-count">0</span>)
+            </button>
+            <button type="button" data-status="queued" class="status-pill px-2.5 py-1 rounded-lg text-xs font-medium text-zinc-600 dark:text-zinc-400 hover:bg-zinc-100 dark:hover:bg-zinc-800 cursor-pointer">
+              Queued (<span id="pill-queued-count">0</span>)
+            </button>
+            <button type="button" data-status="crawled" class="status-pill px-2.5 py-1 rounded-lg text-xs font-medium text-zinc-600 dark:text-zinc-400 hover:bg-zinc-100 dark:hover:bg-zinc-800 cursor-pointer">
+              Crawled (<span id="pill-crawled-count">0</span>)
+            </button>
+            <button type="button" data-status="blocked" class="status-pill px-2.5 py-1 rounded-lg text-xs font-medium text-zinc-600 dark:text-zinc-400 hover:bg-zinc-100 dark:hover:bg-zinc-800 cursor-pointer">
+              Blocked (<span id="pill-blocked-count">0</span>)
+            </button>
+          </div>
+        </div>
+
+        <!-- Sort Selectors -->
+        <div class="flex items-center gap-2 shrink-0">
+          <label for="disc-sort-select" class="text-xs font-medium text-zinc-500 dark:text-zinc-400">Sort by:</label>
+          <select
+            id="disc-sort-select"
+            class="px-2.5 py-1.5 rounded-xl text-xs bg-zinc-50 dark:bg-zinc-950/60 border border-zinc-200 dark:border-zinc-700 text-zinc-900 dark:text-white focus:outline-hidden focus:ring-2 focus:ring-blue-500 cursor-pointer"
+          >
+            <option value="inbound:desc">Inbound Links (High → Low)</option>
+            <option value="inbound:asc">Inbound Links (Low → High)</option>
+            <option value="domain:asc">Domain Name (A → Z)</option>
+            <option value="domain:desc">Domain Name (Z → A)</option>
+            <option value="last_seen:desc">Last Seen (Newest First)</option>
+            <option value="first_seen:desc">First Discovered (Newest First)</option>
+          </select>
+        </div>
+      </div>
+
+      <!-- Bulk Actions Sticky Floating Bar (hidden by default) -->
+      <div id="bulk-action-bar" class="hidden p-3 rounded-2xl bg-zinc-900 text-white dark:bg-zinc-100 dark:text-zinc-900 shadow-xl flex items-center justify-between gap-4 animate-in fade-in duration-200">
+        <div class="flex items-center gap-2 text-xs font-medium pl-2">
+          <span id="bulk-selected-count" class="font-bold text-blue-400 dark:text-blue-600">0</span> domains selected
+        </div>
+        <div class="flex items-center gap-2">
+          <button
+            type="button"
+            id="bulk-queue-btn"
+            class="px-3 py-1.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold transition-colors cursor-pointer"
+          >
+            ⚡ Queue Selected
+          </button>
+          <button
+            type="button"
+            id="bulk-block-btn"
+            class="px-3 py-1.5 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-semibold transition-colors cursor-pointer"
+          >
+            🚫 Block Selected
+          </button>
+          <button
+            type="button"
+            id="bulk-dismiss-btn"
+            class="px-3 py-1.5 rounded-xl bg-zinc-800 hover:bg-zinc-700 dark:bg-zinc-200 dark:hover:bg-zinc-300 text-zinc-200 dark:text-zinc-800 text-xs font-semibold transition-colors cursor-pointer"
+          >
+            ✕ Dismiss
+          </button>
+          <button
+            type="button"
+            id="bulk-clear-btn"
+            class="px-2 py-1 text-xs text-zinc-400 dark:text-zinc-500 hover:text-white dark:hover:text-zinc-900 transition-colors cursor-pointer"
+          >
+            Deselect
+          </button>
+        </div>
+      </div>
+
+      <!-- Domains Table -->
+      <div class="bg-white dark:bg-zinc-900/90 border border-zinc-200 dark:border-zinc-800 rounded-2xl shadow-xs overflow-hidden">
+        <div class="overflow-x-auto">
+          <table class="w-full text-left border-collapse text-xs">
+            <thead>
+              <tr class="border-b border-zinc-200 dark:border-zinc-800 bg-zinc-50/60 dark:bg-zinc-950/40 text-[11px] font-semibold text-zinc-500 dark:text-zinc-400 uppercase tracking-wider">
+                <th class="py-3 px-3 w-8 text-center">
+                  <input type="checkbox" id="select-all-checkbox" class="size-3.5 rounded text-blue-600 focus:ring-blue-500 cursor-pointer" />
+                </th>
+                <th class="py-3 px-3">Discovered Domain</th>
+                <th class="py-3 px-3 text-center">Inbound Citations</th>
+                <th class="py-3 px-3">Status</th>
+                <th class="py-3 px-3">Discovered From</th>
+                <th class="py-3 px-3">Last Seen</th>
+                <th class="py-3 px-3 text-right">Actions</th>
+              </tr>
+            </thead>
+            <tbody id="discovered-table-body" class="divide-y divide-zinc-100 dark:divide-zinc-800/60">
+              <tr>
+                <td colspan="7" class="py-12 text-center text-zinc-500 dark:text-zinc-400">
+                  <div class="size-6 border-2 border-blue-600 border-t-transparent rounded-full animate-spin mx-auto mb-2"></div>
+                  Loading discovered domains...
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- TAB 2: Universal Blocklist Management -->
+    <div id="tab-content-blocklist" class="hidden space-y-6">
+      <!-- Add Domain to Blocklist Card -->
+      <div class="p-6 rounded-2xl bg-white dark:bg-zinc-900/90 border border-zinc-200 dark:border-zinc-800 shadow-xs space-y-4">
+        <div>
+          <h2 class="text-base font-bold text-zinc-900 dark:text-zinc-100 flex items-center gap-2">
+            <span>🛡️</span> Add Domain Rule to Universal Blocklist
+          </h2>
+          <p class="text-xs text-zinc-500 dark:text-zinc-400 mt-1">
+            Blocked domains are barred across all crawl jobs. All subdomains (e.g., <code class="px-1 py-0.5 rounded bg-zinc-100 dark:bg-zinc-800 font-mono text-[11px]">*.domain.com</code>) are automatically blocked, active crawls are aborted, and existing pages are purged from the search index.
+          </p>
+        </div>
+
+        <form id="add-blocklist-form" class="grid grid-cols-1 sm:grid-cols-12 gap-3 items-end">
+          <div class="sm:col-span-6 space-y-1">
+            <label for="block-domain-input" class="text-xs font-semibold text-zinc-700 dark:text-zinc-300">
+              Domain / Hostname <span class="text-rose-500">*</span>
+            </label>
+            <input
+              type="text"
+              id="block-domain-input"
+              placeholder="e.g. spam-site.com or ads.network.net"
+              required
+              class="w-full px-3 py-2 rounded-xl text-xs bg-zinc-50 dark:bg-zinc-950/60 border border-zinc-200 dark:border-zinc-700 text-zinc-900 dark:text-white placeholder-zinc-400 focus:outline-hidden focus:ring-2 focus:ring-rose-500 font-mono"
+            />
+          </div>
+
+          <div class="sm:col-span-4 space-y-1">
+            <label for="block-reason-input" class="text-xs font-semibold text-zinc-700 dark:text-zinc-300">
+              Reason / Tag (Optional)
+            </label>
+            <input
+              type="text"
+              id="block-reason-input"
+              placeholder="e.g. Spam, Tracker, Adult, Irrelevant"
+              class="w-full px-3 py-2 rounded-xl text-xs bg-zinc-50 dark:bg-zinc-950/60 border border-zinc-200 dark:border-zinc-700 text-zinc-900 dark:text-white placeholder-zinc-400 focus:outline-hidden focus:ring-2 focus:ring-rose-500"
+            />
+          </div>
+
+          <div class="sm:col-span-2">
+            <button
+              type="submit"
+              class="w-full py-2 px-3 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-semibold transition-colors cursor-pointer shadow-xs flex items-center justify-center gap-1.5"
+            >
+              <span>🚫</span> Block Domain
+            </button>
+          </div>
+        </form>
+      </div>
+
+      <!-- Blocklist Registry Table -->
+      <div class="bg-white dark:bg-zinc-900/90 border border-zinc-200 dark:border-zinc-800 rounded-2xl shadow-xs overflow-hidden">
+        <div class="p-4 border-b border-zinc-200 dark:border-zinc-800 flex items-center justify-between">
+          <div class="flex items-center gap-2">
+            <h3 class="font-bold text-sm text-zinc-900 dark:text-zinc-100">Universal Blocklist Registry</h3>
+            <span id="blocklist-registry-count" class="px-2 py-0.5 rounded-full text-[10px] font-mono font-semibold bg-rose-500/10 text-rose-600 dark:text-rose-400 border border-rose-500/20">0</span>
+          </div>
+          <div class="text-[11px] text-zinc-500 dark:text-zinc-400">
+            Rules apply globally across all current and future crawls
+          </div>
+        </div>
+
+        <div class="overflow-x-auto">
+          <table class="w-full text-left border-collapse text-xs">
+            <thead>
+              <tr class="border-b border-zinc-200 dark:border-zinc-800 bg-zinc-50/60 dark:bg-zinc-950/40 text-[11px] font-semibold text-zinc-500 dark:text-zinc-400 uppercase tracking-wider">
+                <th class="py-3 px-4">Blocked Domain Pattern</th>
+                <th class="py-3 px-4">Reason / Category</th>
+                <th class="py-3 px-4">Date Added</th>
+                <th class="py-3 px-4 text-right">Actions</th>
+              </tr>
+            </thead>
+            <tbody id="blocklist-table-body" class="divide-y divide-zinc-100 dark:divide-zinc-800/60">
+              <tr>
+                <td colspan="4" class="py-8 text-center text-zinc-500 dark:text-zinc-400">
+                  No domains in universal blocklist yet.
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </div>
+</Layout>
+
+<script>
+  // Tab Elements
+  const tabBtnDiscovered = document.getElementById('tab-btn-discovered') as HTMLButtonElement;
+  const tabBtnBlocklist = document.getElementById('tab-btn-blocklist') as HTMLButtonElement;
+  const tabContentDiscovered = document.getElementById('tab-content-discovered') as HTMLDivElement;
+  const tabContentBlocklist = document.getElementById('tab-content-blocklist') as HTMLDivElement;
+  const tabDiscCount = document.getElementById('tab-disc-count') as HTMLSpanElement;
+  const tabBlockCount = document.getElementById('tab-block-count') as HTMLSpanElement;
+
+  // Stat Counters
+  const statTotal = document.getElementById('stat-total') as HTMLDivElement;
+  const statUncrawled = document.getElementById('stat-uncrawled') as HTMLDivElement;
+  const statQueued = document.getElementById('stat-queued') as HTMLDivElement;
+  const statCrawled = document.getElementById('stat-crawled') as HTMLDivElement;
+  const statBlocked = document.getElementById('stat-blocked') as HTMLDivElement;
+
+  // Filter Pill Counters
+  const pillAllCount = document.getElementById('pill-all-count') as HTMLSpanElement;
+  const pillUncrawledCount = document.getElementById('pill-uncrawled-count') as HTMLSpanElement;
+  const pillQueuedCount = document.getElementById('pill-queued-count') as HTMLSpanElement;
+  const pillCrawledCount = document.getElementById('pill-crawled-count') as HTMLSpanElement;
+  const pillBlockedCount = document.getElementById('pill-blocked-count') as HTMLSpanElement;
+
+  // Discovered Table Controls
+  const discSearchInput = document.getElementById('disc-search-input') as HTMLInputElement;
+  const discSortSelect = document.getElementById('disc-sort-select') as HTMLSelectElement;
+  const discoveredTableBody = document.getElementById('discovered-table-body') as HTMLTableSectionElement;
+  const selectAllCheckbox = document.getElementById('select-all-checkbox') as HTMLInputElement;
+
+  // Bulk Action Elements
+  const bulkActionBar = document.getElementById('bulk-action-bar') as HTMLDivElement;
+  const bulkSelectedCount = document.getElementById('bulk-selected-count') as HTMLSpanElement;
+  const bulkQueueBtn = document.getElementById('bulk-queue-btn') as HTMLButtonElement;
+  const bulkBlockBtn = document.getElementById('bulk-block-btn') as HTMLButtonElement;
+  const bulkDismissBtn = document.getElementById('bulk-dismiss-btn') as HTMLButtonElement;
+  const bulkClearBtn = document.getElementById('bulk-clear-btn') as HTMLButtonElement;
+
+  // Blocklist Form & Table
+  const addBlocklistForm = document.getElementById('add-blocklist-form') as HTMLFormElement;
+  const blockDomainInput = document.getElementById('block-domain-input') as HTMLInputElement;
+  const blockReasonInput = document.getElementById('block-reason-input') as HTMLInputElement;
+  const blocklistTableBody = document.getElementById('blocklist-table-body') as HTMLTableSectionElement;
+  const blocklistRegistryCount = document.getElementById('blocklist-registry-count') as HTMLSpanElement;
+
+  // State
+  let currentTab: 'discovered' | 'blocklist' = 'discovered';
+  let activeStatusFilter = 'all';
+  let currentDiscovered: any[] = [];
+  let selectedDomains = new Set<string>();
+
+  // Tab switching
+  function setTab(tab: 'discovered' | 'blocklist') {
+    currentTab = tab;
+    if (tab === 'discovered') {
+      tabBtnDiscovered.className = 'px-3.5 py-1.5 rounded-lg text-xs font-semibold transition-all cursor-pointer bg-white dark:bg-zinc-900 text-zinc-900 dark:text-white shadow-xs';
+      tabBtnBlocklist.className = 'px-3.5 py-1.5 rounded-lg text-xs font-semibold transition-all cursor-pointer text-zinc-600 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-zinc-100';
+      tabContentDiscovered.classList.remove('hidden');
+      tabContentBlocklist.classList.add('hidden');
+      loadDiscovered();
+    } else {
+      tabBtnBlocklist.className = 'px-3.5 py-1.5 rounded-lg text-xs font-semibold transition-all cursor-pointer bg-white dark:bg-zinc-900 text-zinc-900 dark:text-white shadow-xs';
+      tabBtnDiscovered.className = 'px-3.5 py-1.5 rounded-lg text-xs font-semibold transition-all cursor-pointer text-zinc-600 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-zinc-100';
+      tabContentBlocklist.classList.remove('hidden');
+      tabContentDiscovered.classList.add('hidden');
+      loadBlocklist();
+    }
+  }
+
+  tabBtnDiscovered?.addEventListener('click', () => setTab('discovered'));
+  tabBtnBlocklist?.addEventListener('click', () => setTab('blocklist'));
+
+  // Load Discovered Domains with Sort & Filter
+  async function loadDiscovered() {
+    const sortVal = discSortSelect.value || 'inbound:desc';
+    const [sortField, order] = sortVal.split(':');
+    const query = discSearchInput.value.trim();
+
+    const params = new URLSearchParams({
+      sort: sortField,
+      order: order,
+      status: activeStatusFilter,
+      q: query
+    });
+
+    try {
+      const res = await fetch(`/api/domains/discovered?${params.toString()}`);
+      if (!res.ok) return;
+      const data = await res.json();
+      currentDiscovered = data.domains || [];
+
+      // Update counters
+      const counts = data.counts || {};
+      statTotal.textContent = (counts.all || 0).toString();
+      statUncrawled.textContent = (counts.uncrawled || 0).toString();
+      statQueued.textContent = (counts.queued || 0).toString();
+      statCrawled.textContent = (counts.crawled || 0).toString();
+      statBlocked.textContent = (counts.blocked || 0).toString();
+
+      pillAllCount.textContent = (counts.all || 0).toString();
+      pillUncrawledCount.textContent = (counts.uncrawled || 0).toString();
+      pillQueuedCount.textContent = (counts.queued || 0).toString();
+      pillCrawledCount.textContent = (counts.crawled || 0).toString();
+      pillBlockedCount.textContent = (counts.blocked || 0).toString();
+
+      tabDiscCount.textContent = (counts.all || 0).toString();
+
+      renderDiscoveredTable(currentDiscovered);
+    } catch (err) {
+      console.error('Failed to load discovered domains:', err);
+    }
+  }
+
+  function renderDiscoveredTable(domains: any[]) {
+    if (domains.length === 0) {
+      discoveredTableBody.innerHTML = `
+        <tr>
+          <td colspan="7" class="py-12 text-center text-zinc-500 dark:text-zinc-400">
+            No discovered domains match the selected criteria.
+          </td>
+        </tr>
+      `;
+      selectAllCheckbox.checked = false;
+      return;
+    }
+
+    discoveredTableBody.innerHTML = domains.map((d: any) => {
+      const isSelected = selectedDomains.has(d.domain);
+      let statusBadge = '';
+      if (d.status === 'crawled') {
+        statusBadge = `<span class="inline-block px-2 py-0.5 rounded-full text-[10px] font-semibold uppercase tracking-wider bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border border-emerald-500/20">Crawled</span>`;
+      } else if (d.status === 'queued') {
+        statusBadge = `<span class="inline-block px-2 py-0.5 rounded-full text-[10px] font-semibold uppercase tracking-wider bg-blue-500/10 text-blue-600 dark:text-blue-400 border border-blue-500/20">Queued</span>`;
+      } else if (d.status === 'blocked') {
+        statusBadge = `<span class="inline-block px-2 py-0.5 rounded-full text-[10px] font-semibold uppercase tracking-wider bg-rose-500/10 text-rose-600 dark:text-rose-400 border border-rose-500/20">Blocked</span>`;
+      } else if (d.status === 'dismissed') {
+        statusBadge = `<span class="inline-block px-2 py-0.5 rounded-full text-[10px] font-semibold uppercase tracking-wider bg-zinc-500/10 text-zinc-500 dark:text-zinc-400 border border-zinc-500/20">Dismissed</span>`;
+      } else {
+        statusBadge = `<span class="inline-block px-2 py-0.5 rounded-full text-[10px] font-semibold uppercase tracking-wider bg-amber-500/10 text-amber-600 dark:text-amber-400 border border-amber-500/20">Uncrawled</span>`;
+      }
+
+      const faviconUrl = `https://www.google.com/s2/favicons?domain=${encodeURIComponent(d.domain)}&sz=32`;
+      const lastSeen = d.last_seen_at ? new Date(d.last_seen_at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', month: 'short', day: 'numeric' }) : 'Recently';
+
+      return `
+        <tr class="hover:bg-zinc-50/80 dark:hover:bg-zinc-800/40 transition-colors ${isSelected ? 'bg-blue-50/40 dark:bg-blue-950/20' : ''}">
+          <td class="py-3 px-3 text-center">
+            <input type="checkbox" class="row-checkbox size-3.5 rounded text-blue-600 focus:ring-blue-500 cursor-pointer" data-domain="${d.domain}" ${isSelected ? 'checked' : ''} />
+          </td>
+          <td class="py-3 px-3">
+            <div class="flex items-center gap-2">
+              <img src="${faviconUrl}" alt="" class="size-4 rounded shrink-0" onerror="this.style.display='none'" />
+              <span class="font-bold text-zinc-900 dark:text-zinc-100">${d.domain}</span>
+              <a href="https://${d.domain}" target="_blank" rel="noopener noreferrer" class="text-zinc-400 hover:text-blue-600 transition-colors" title="Visit in browser">↗</a>
+            </div>
+          </td>
+          <td class="py-3 px-3 text-center">
+            <span class="inline-block font-mono font-bold px-2 py-0.5 rounded-md bg-zinc-100 dark:bg-zinc-800 text-zinc-800 dark:text-zinc-200">
+              ${d.inbound_count || 1}
+            </span>
+          </td>
+          <td class="py-3 px-3">${statusBadge}</td>
+          <td class="py-3 px-3 text-zinc-500 dark:text-zinc-400 font-mono text-[11px] truncate max-w-[160px]">
+            ${d.source_domain || '—'}
+          </td>
+          <td class="py-3 px-3 text-zinc-500 dark:text-zinc-400 text-[11px]">
+            ${lastSeen}
+          </td>
+          <td class="py-3 px-3 text-right">
+            <div class="flex items-center justify-end gap-1.5">
+              ${d.status !== 'crawled' && d.status !== 'blocked' ? `
+                <button
+                  type="button"
+                  class="action-queue-btn px-2 py-1 rounded-lg bg-blue-600 hover:bg-blue-700 text-white font-medium text-[11px] transition-colors cursor-pointer"
+                  data-domain="${d.domain}"
+                  title="Queue for crawling"
+                >
+                  Queue
+                </button>
+              ` : ''}
+              ${d.status !== 'blocked' ? `
+                <button
+                  type="button"
+                  class="action-block-btn px-2 py-1 rounded-lg border border-rose-500/30 bg-rose-500/10 hover:bg-rose-500/20 text-rose-600 dark:text-rose-400 font-medium text-[11px] transition-colors cursor-pointer"
+                  data-domain="${d.domain}"
+                  title="Block this domain globally"
+                >
+                  Block
+                </button>
+              ` : `
+                <button
+                  type="button"
+                  class="action-unblock-btn px-2 py-1 rounded-lg border border-zinc-300 dark:border-zinc-700 hover:bg-zinc-100 dark:hover:bg-zinc-800 text-zinc-700 dark:text-zinc-300 font-medium text-[11px] transition-colors cursor-pointer"
+                  data-domain="${d.domain}"
+                  title="Unblock this domain"
+                >
+                  Unblock
+                </button>
+              `}
+              ${d.status === 'uncrawled' ? `
+                <button
+                  type="button"
+                  class="action-dismiss-btn px-1.5 py-1 rounded-lg text-zinc-400 hover:text-zinc-700 dark:hover:text-zinc-200 transition-colors cursor-pointer"
+                  data-domain="${d.domain}"
+                  title="Dismiss from list"
+                >
+                  ✕
+                </button>
+              ` : ''}
+            </div>
+          </td>
+        </tr>
+      `;
+    }).join('');
+
+    attachRowListeners();
+  }
+
+  function attachRowListeners() {
+    // Checkbox toggles
+    document.querySelectorAll('.row-checkbox').forEach(cb => {
+      cb.addEventListener('change', (e) => {
+        const domain = (e.target as HTMLElement).getAttribute('data-domain');
+        if (!domain) return;
+        if ((e.target as HTMLInputElement).checked) {
+          selectedDomains.add(domain);
+        } else {
+          selectedDomains.delete(domain);
+        }
+        updateBulkBar();
+      });
+    });
+
+    // 1-Click Queue
+    document.querySelectorAll('.action-queue-btn').forEach(btn => {
+      btn.addEventListener('click', async () => {
+        const domain = btn.getAttribute('data-domain');
+        if (!domain) return;
+        await queueDomains([domain]);
+      });
+    });
+
+    // 1-Click Block
+    document.querySelectorAll('.action-block-btn').forEach(btn => {
+      btn.addEventListener('click', async () => {
+        const domain = btn.getAttribute('data-domain');
+        if (!domain) return;
+        await blockDomains([domain], 'Blocked from discovery catalog');
+      });
+    });
+
+    // 1-Click Unblock
+    document.querySelectorAll('.action-unblock-btn').forEach(btn => {
+      btn.addEventListener('click', async () => {
+        const domain = btn.getAttribute('data-domain');
+        if (!domain) return;
+        await unblockDomain(domain);
+      });
+    });
+
+    // 1-Click Dismiss
+    document.querySelectorAll('.action-dismiss-btn').forEach(btn => {
+      btn.addEventListener('click', async () => {
+        const domain = btn.getAttribute('data-domain');
+        if (!domain) return;
+        await dismissDomains([domain]);
+      });
+    });
+  }
+
+  function updateBulkBar() {
+    const count = selectedDomains.size;
+    bulkSelectedCount.textContent = count.toString();
+    if (count > 0) {
+      bulkActionBar.classList.remove('hidden');
+    } else {
+      bulkActionBar.classList.add('hidden');
+    }
+
+    const allChecked = currentDiscovered.length > 0 && currentDiscovered.every(d => selectedDomains.has(d.domain));
+    selectAllCheckbox.checked = allChecked;
+  }
+
+  selectAllCheckbox?.addEventListener('change', () => {
+    if (selectAllCheckbox.checked) {
+      currentDiscovered.forEach(d => selectedDomains.add(d.domain));
+    } else {
+      selectedDomains.clear();
+    }
+    renderDiscoveredTable(currentDiscovered);
+    updateBulkBar();
+  });
+
+  bulkClearBtn?.addEventListener('click', () => {
+    selectedDomains.clear();
+    renderDiscoveredTable(currentDiscovered);
+    updateBulkBar();
+  });
+
+  // Filter Pill Clicks
+  document.querySelectorAll('.status-pill').forEach(pill => {
+    pill.addEventListener('click', () => {
+      const status = pill.getAttribute('data-status') || 'all';
+      activeStatusFilter = status;
+      document.querySelectorAll('.status-pill').forEach(p => {
+        p.className = 'status-pill px-2.5 py-1 rounded-lg text-xs font-medium text-zinc-600 dark:text-zinc-400 hover:bg-zinc-100 dark:hover:bg-zinc-800 cursor-pointer';
+      });
+      pill.className = 'status-pill px-2.5 py-1 rounded-lg text-xs font-semibold bg-zinc-900 text-white dark:bg-zinc-100 dark:text-zinc-900 cursor-pointer';
+      loadDiscovered();
+    });
+  });
+
+  // Search input with debounce
+  let searchTimeout: any;
+  discSearchInput?.addEventListener('input', () => {
+    clearTimeout(searchTimeout);
+    searchTimeout = setTimeout(loadDiscovered, 250);
+  });
+
+  // Sort change
+  discSortSelect?.addEventListener('change', loadDiscovered);
+
+  // API Actions
+  async function queueDomains(domains: string[]) {
+    try {
+      const res = await fetch('/api/domains/queue', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ domains, max_pages: 30, max_depth: 2 })
+      });
+      const data = await res.json();
+      if (res.ok) {
+        if ((window as any).showToast) {
+          (window as any).showToast(`Queued ${data.queued || domains.length} domain(s) for crawling!`, 'success');
+        }
+        selectedDomains.clear();
+        updateBulkBar();
+        loadDiscovered();
+      }
+    } catch (err) {
+      console.error('Queue failed:', err);
+    }
+  }
+
+  async function blockDomains(domains: string[], reason = 'Universal Blocklist') {
+    try {
+      const res = await fetch('/api/blocklist/bulk-add', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ domains, reason })
+      });
+      const data = await res.json();
+      if (res.ok) {
+        if ((window as any).showToast) {
+          (window as any).showToast(`Blocked ${data.count || domains.length} domain(s). Purged ${data.purged_docs || 0} index docs.`, 'success');
+        }
+        selectedDomains.clear();
+        updateBulkBar();
+        loadDiscovered();
+        loadBlocklist();
+      }
+    } catch (err) {
+      console.error('Block failed:', err);
+    }
+  }
+
+  async function dismissDomains(domains: string[]) {
+    try {
+      const res = await fetch('/api/domains/dismiss', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ domains })
+      });
+      if (res.ok) {
+        if ((window as any).showToast) {
+          (window as any).showToast(`Dismissed ${domains.length} domain(s).`, 'info');
+        }
+        selectedDomains.clear();
+        updateBulkBar();
+        loadDiscovered();
+      }
+    } catch (err) {
+      console.error('Dismiss failed:', err);
+    }
+  }
+
+  async function unblockDomain(domain: string) {
+    try {
+      const res = await fetch('/api/blocklist/remove', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ domain })
+      });
+      if (res.ok) {
+        if ((window as any).showToast) {
+          (window as any).showToast(`Unblocked ${domain}. Status reverted to uncrawled.`, 'info');
+        }
+        loadDiscovered();
+        loadBlocklist();
+      }
+    } catch (err) {
+      console.error('Unblock failed:', err);
+    }
+  }
+
+  // Bulk Button Listeners
+  bulkQueueBtn?.addEventListener('click', () => {
+    if (selectedDomains.size === 0) return;
+    queueDomains(Array.from(selectedDomains));
+  });
+
+  bulkBlockBtn?.addEventListener('click', () => {
+    if (selectedDomains.size === 0) return;
+    blockDomains(Array.from(selectedDomains), 'Bulk blocked from discovery table');
+  });
+
+  bulkDismissBtn?.addEventListener('click', () => {
+    if (selectedDomains.size === 0) return;
+    dismissDomains(Array.from(selectedDomains));
+  });
+
+  // Blocklist Form Submit
+  addBlocklistForm?.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const domain = blockDomainInput.value.trim();
+    const reason = blockReasonInput.value.trim() || 'Manual universal rule';
+    if (!domain) return;
+
+    try {
+      const res = await fetch('/api/blocklist/add', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ domain, reason })
+      });
+      const data = await res.json();
+      if (res.ok) {
+        if ((window as any).showToast) {
+          (window as any).showToast(`Added ${domain} to Universal Blocklist. Purged ${data.purged_docs || 0} index pages.`, 'success');
+        }
+        blockDomainInput.value = '';
+        blockReasonInput.value = '';
+        loadBlocklist();
+        loadDiscovered();
+      } else {
+        if ((window as any).showToast) {
+          (window as any).showToast(data.error || 'Failed to add rule', 'error');
+        }
+      }
+    } catch (err) {
+      console.error('Add blocklist failed:', err);
+    }
+  });
+
+  // Load Blocklist Registry
+  async function loadBlocklist() {
+    try {
+      const res = await fetch('/api/blocklist');
+      if (!res.ok) return;
+      const data = await res.json();
+      const list = data.blocklist || [];
+
+      tabBlockCount.textContent = list.length.toString();
+      blocklistRegistryCount.textContent = list.length.toString();
+
+      if (list.length === 0) {
+        blocklistTableBody.innerHTML = `
+          <tr>
+            <td colspan="4" class="py-8 text-center text-zinc-500 dark:text-zinc-400">
+              No domains in universal blocklist yet. Add one above to bar it everywhere.
+            </td>
+          </tr>
+        `;
+        return;
+      }
+
+      blocklistTableBody.innerHTML = list.map((item: any) => {
+        const addedDate = item.added_at ? new Date(item.added_at).toLocaleDateString([], { month: 'short', day: 'numeric', year: 'numeric', hour: '2-digit', minute: '2-digit' }) : 'Recently';
+        return `
+          <tr class="hover:bg-zinc-50/80 dark:hover:bg-zinc-800/40 transition-colors">
+            <td class="py-3 px-4 font-mono font-bold text-rose-600 dark:text-rose-400">
+              ${item.domain}
+            </td>
+            <td class="py-3 px-4">
+              <span class="inline-block px-2 py-0.5 rounded-md text-[10px] font-medium bg-zinc-100 dark:bg-zinc-800 text-zinc-700 dark:text-zinc-300">
+                ${item.reason || 'No reason specified'}
+              </span>
+            </td>
+            <td class="py-3 px-4 text-zinc-500 dark:text-zinc-400 text-[11px]">
+              ${addedDate}
+            </td>
+            <td class="py-3 px-4 text-right">
+              <button
+                type="button"
+                class="remove-block-btn px-2.5 py-1 rounded-lg border border-zinc-200 dark:border-zinc-700 bg-zinc-100 dark:bg-zinc-800 hover:bg-rose-500/10 hover:text-rose-600 dark:hover:text-rose-400 text-zinc-700 dark:text-zinc-300 font-semibold text-[11px] transition-colors cursor-pointer"
+                data-domain="${item.domain}"
+              >
+                Unblock
+              </button>
+            </td>
+          </tr>
+        `;
+      }).join('');
+
+      document.querySelectorAll('.remove-block-btn').forEach(btn => {
+        btn.addEventListener('click', async () => {
+          const domain = btn.getAttribute('data-domain');
+          if (!domain) return;
+          await unblockDomain(domain);
+        });
+      });
+    } catch (err) {
+      console.error('Failed to load blocklist:', err);
+    }
+  }
+
+  // Initial load
+  loadDiscovered();
+  loadBlocklist();
+</script>
