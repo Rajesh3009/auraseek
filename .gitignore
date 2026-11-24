@@ -1,6 +1,7 @@
 # Binaries and local data
 bin/
 data/
+data_*/
 *.exe
 worktrees/
 
