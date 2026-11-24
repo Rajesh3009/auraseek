@@ -222,7 +222,7 @@ import Layout from '../layouts/Layout.astro';
               type="text"
               id="site-url"
               placeholder="https://golang.org or https://news.ycombinator.com"
-              class="w-full px-4 py-2.5 text-sm rounded-xl border border-zinc-300 dark:border-zinc-800 bg-zinc-50 dark:bg-zinc-900/70 text-zinc-900 dark:text-zinc-100 placeholder-zinc-400 focus:outline-none focus:ring-2 focus:ring-blue-500/40 focus:border-blue-500 transition-all"
+              class="w-full px-4 py-2.5 text-sm rounded-xl border border-zinc-300 dark:border-zinc-800 bg-zinc-50 dark:bg-zinc-900/70 text-zinc-900 dark:text-zinc-100 placeholder-zinc-400 focus:outline-hidden focus:ring-2 focus:ring-blue-500/40 focus:border-blue-500 transition-all"
             />
           </div>
 
@@ -232,7 +232,7 @@ import Layout from '../layouts/Layout.astro';
               id="site-urls-batch"
               rows="4"
               placeholder="Paste or type multiple URLs (one per line):&#10;https://golang.org&#10;https://news.ycombinator.com&#10;https://astro.build"
-              class="w-full px-4 py-2.5 text-xs font-mono rounded-xl border border-zinc-300 dark:border-zinc-800 bg-zinc-50 dark:bg-zinc-900/70 text-zinc-900 dark:text-zinc-100 placeholder-zinc-400 focus:outline-none focus:ring-2 focus:ring-blue-500/40 focus:border-blue-500 transition-all"
+              class="w-full px-4 py-2.5 text-xs font-mono rounded-xl border border-zinc-300 dark:border-zinc-800 bg-zinc-50 dark:bg-zinc-900/70 text-zinc-900 dark:text-zinc-100 placeholder-zinc-400 focus:outline-hidden focus:ring-2 focus:ring-blue-500/40 focus:border-blue-500 transition-all"
             ></textarea>
             <p class="text-[11px] text-zinc-400 dark:text-zinc-500">
               Enter one URL per line, comma or space-separated. All URLs will be queued as separate jobs with the options below.
@@ -252,7 +252,7 @@ import Layout from '../layouts/Layout.astro';
               value="2"
               min="1"
               max="10"
-              class="w-full px-3.5 py-2 text-sm rounded-xl border border-zinc-300 dark:border-zinc-800 bg-zinc-50 dark:bg-zinc-900/70 text-zinc-900 dark:text-zinc-100 focus:outline-none focus:ring-2 focus:ring-blue-500/40"
+              class="w-full px-3.5 py-2 text-sm rounded-xl border border-zinc-300 dark:border-zinc-800 bg-zinc-50 dark:bg-zinc-900/70 text-zinc-900 dark:text-zinc-100 focus:outline-hidden focus:ring-2 focus:ring-blue-500/40"
             />
           </div>
 
@@ -273,7 +273,7 @@ import Layout from '../layouts/Layout.astro';
               min="0"
               max="50000"
               placeholder="0 for unlimited"
-              class="w-full px-3.5 py-2 text-sm rounded-xl border border-zinc-300 dark:border-zinc-800 bg-zinc-50 dark:bg-zinc-900/70 text-zinc-900 dark:text-zinc-100 focus:outline-none focus:ring-2 focus:ring-blue-500/40"
+              class="w-full px-3.5 py-2 text-sm rounded-xl border border-zinc-300 dark:border-zinc-800 bg-zinc-50 dark:bg-zinc-900/70 text-zinc-900 dark:text-zinc-100 focus:outline-hidden focus:ring-2 focus:ring-blue-500/40"
             />
           </div>
 
@@ -288,7 +288,7 @@ import Layout from '../layouts/Layout.astro';
               min="50"
               max="5000"
               step="50"
-              class="w-full px-3.5 py-2 text-sm rounded-xl border border-zinc-300 dark:border-zinc-800 bg-zinc-50 dark:bg-zinc-900/70 text-zinc-900 dark:text-zinc-100 focus:outline-none focus:ring-2 focus:ring-blue-500/40"
+              class="w-full px-3.5 py-2 text-sm rounded-xl border border-zinc-300 dark:border-zinc-800 bg-zinc-50 dark:bg-zinc-900/70 text-zinc-900 dark:text-zinc-100 focus:outline-hidden focus:ring-2 focus:ring-blue-500/40"
             />
           </div>
         </div>
@@ -335,7 +335,7 @@ import Layout from '../layouts/Layout.astro';
                   value="1"
                   min="1"
                   max="10"
-                  class="w-full px-3.5 py-2 text-sm rounded-xl border border-zinc-300 dark:border-zinc-700 bg-white dark:bg-zinc-900 text-zinc-900 dark:text-zinc-100 focus:outline-none focus:ring-2 focus:ring-blue-500/40"
+                  class="w-full px-3.5 py-2 text-sm rounded-xl border border-zinc-300 dark:border-zinc-700 bg-white dark:bg-zinc-900 text-zinc-900 dark:text-zinc-100 focus:outline-hidden focus:ring-2 focus:ring-blue-500/40"
                 />
               </div>
 
@@ -349,7 +349,7 @@ import Layout from '../layouts/Layout.astro';
                   value="15"
                   min="3"
                   max="60"
-                  class="w-full px-3.5 py-2 text-sm rounded-xl border border-zinc-300 dark:border-zinc-700 bg-white dark:bg-zinc-900 text-zinc-900 dark:text-zinc-100 focus:outline-none focus:ring-2 focus:ring-blue-500/40"
+                  class="w-full px-3.5 py-2 text-sm rounded-xl border border-zinc-300 dark:border-zinc-700 bg-white dark:bg-zinc-900 text-zinc-900 dark:text-zinc-100 focus:outline-hidden focus:ring-2 focus:ring-blue-500/40"
                 />
               </div>
             </div>
@@ -364,7 +364,7 @@ import Layout from '../layouts/Layout.astro';
                   type="text"
                   id="include-paths"
                   placeholder="/docs/*, /blog/*, /guide/*"
-                  class="w-full px-3.5 py-2 text-sm rounded-xl border border-zinc-300 dark:border-zinc-700 bg-white dark:bg-zinc-900 text-zinc-900 dark:text-zinc-100 placeholder-zinc-400 focus:outline-none focus:ring-2 focus:ring-blue-500/40"
+                  class="w-full px-3.5 py-2 text-sm rounded-xl border border-zinc-300 dark:border-zinc-700 bg-white dark:bg-zinc-900 text-zinc-900 dark:text-zinc-100 placeholder-zinc-400 focus:outline-hidden focus:ring-2 focus:ring-blue-500/40"
                 />
               </div>
 
@@ -376,7 +376,7 @@ import Layout from '../layouts/Layout.astro';
                   type="text"
                   id="exclude-paths"
                   placeholder="/tag/*, *.pdf, /login*, /cdn/*"
-                  class="w-full px-3.5 py-2 text-sm rounded-xl border border-zinc-300 dark:border-zinc-700 bg-white dark:bg-zinc-900 text-zinc-900 dark:text-zinc-100 placeholder-zinc-400 focus:outline-none focus:ring-2 focus:ring-blue-500/40"
+                  class="w-full px-3.5 py-2 text-sm rounded-xl border border-zinc-300 dark:border-zinc-700 bg-white dark:bg-zinc-900 text-zinc-900 dark:text-zinc-100 placeholder-zinc-400 focus:outline-hidden focus:ring-2 focus:ring-blue-500/40"
                 />
               </div>
             </div>
@@ -390,7 +390,7 @@ import Layout from '../layouts/Layout.astro';
                 type="text"
                 id="user-agent"
                 placeholder="GoSearchBot/1.0 (+https://example.com/bot)"
-                class="w-full px-3.5 py-2 text-sm rounded-xl border border-zinc-300 dark:border-zinc-700 bg-white dark:bg-zinc-900 text-zinc-900 dark:text-zinc-100 placeholder-zinc-400 focus:outline-none focus:ring-2 focus:ring-blue-500/40"
+                class="w-full px-3.5 py-2 text-sm rounded-xl border border-zinc-300 dark:border-zinc-700 bg-white dark:bg-zinc-900 text-zinc-900 dark:text-zinc-100 placeholder-zinc-400 focus:outline-hidden focus:ring-2 focus:ring-blue-500/40"
               />
             </div>
 
@@ -420,7 +420,7 @@ import Layout from '../layouts/Layout.astro';
                   <span class="block text-xs font-semibold text-zinc-900 dark:text-zinc-100 flex items-center gap-1.5">
                     <span>🌐</span>
                     <span>Auto-crawl Discovered Domains</span>
-                    <span class="px-1.5 py-0.2 rounded text-[9px] font-mono font-bold bg-blue-500/15 text-blue-600 dark:text-blue-400">new</span>
+                    <span class="px-1.5 py-0.5 rounded text-[9px] font-mono font-bold bg-blue-500/15 text-blue-600 dark:text-blue-400">new</span>
                   </span>
                   <span class="block text-[11px] text-zinc-500 dark:text-zinc-400 mt-0.5">
                     Automatically spawn independent child jobs (depth 1, max 25 pages, non-cascading) for external domains discovered in outbound links.
@@ -437,7 +437,7 @@ import Layout from '../layouts/Layout.astro';
                   value="10"
                   min="1"
                   max="50"
-                  class="w-36 px-2.5 py-1 text-xs rounded-lg border border-zinc-300 dark:border-zinc-700 bg-white dark:bg-zinc-900 text-zinc-900 dark:text-zinc-100 focus:outline-none focus:ring-2 focus:ring-blue-500/40"
+                  class="w-36 px-2.5 py-1 text-xs rounded-lg border border-zinc-300 dark:border-zinc-700 bg-white dark:bg-zinc-900 text-zinc-900 dark:text-zinc-100 focus:outline-hidden focus:ring-2 focus:ring-blue-500/40"
                 />
               </div>
             </div>
@@ -607,7 +607,7 @@ import Layout from '../layouts/Layout.astro';
             type="text"
             id="recrawl-url"
             required
-            class="w-full px-3.5 py-2 text-sm rounded-xl border border-zinc-300 dark:border-zinc-700 bg-zinc-50 dark:bg-zinc-800/80 text-zinc-900 dark:text-zinc-100 focus:outline-none focus:ring-2 focus:ring-blue-500/40"
+            class="w-full px-3.5 py-2 text-sm rounded-xl border border-zinc-300 dark:border-zinc-700 bg-zinc-50 dark:bg-zinc-800/80 text-zinc-900 dark:text-zinc-100 focus:outline-hidden focus:ring-2 focus:ring-blue-500/40"
           />
         </div>
 
@@ -621,7 +621,7 @@ import Layout from '../layouts/Layout.astro';
               id="recrawl-depth"
               min="1"
               max="10"
-              class="w-full px-3 py-2 text-sm rounded-xl border border-zinc-300 dark:border-zinc-700 bg-zinc-50 dark:bg-zinc-800/80 text-zinc-900 dark:text-zinc-100 focus:outline-none focus:ring-2 focus:ring-blue-500/40"
+              class="w-full px-3 py-2 text-sm rounded-xl border border-zinc-300 dark:border-zinc-700 bg-zinc-50 dark:bg-zinc-800/80 text-zinc-900 dark:text-zinc-100 focus:outline-hidden focus:ring-2 focus:ring-blue-500/40"
             />
           </div>
 
@@ -642,7 +642,7 @@ import Layout from '../layouts/Layout.astro';
               min="0"
               max="50000"
               placeholder="0 for unlimited"
-              class="w-full px-3 py-2 text-sm rounded-xl border border-zinc-300 dark:border-zinc-700 bg-zinc-50 dark:bg-zinc-800/80 text-zinc-900 dark:text-zinc-100 focus:outline-none focus:ring-2 focus:ring-blue-500/40"
+              class="w-full px-3 py-2 text-sm rounded-xl border border-zinc-300 dark:border-zinc-700 bg-zinc-50 dark:bg-zinc-800/80 text-zinc-900 dark:text-zinc-100 focus:outline-hidden focus:ring-2 focus:ring-blue-500/40"
             />
           </div>
 
@@ -656,7 +656,7 @@ import Layout from '../layouts/Layout.astro';
               min="50"
               max="5000"
               step="50"
-              class="w-full px-3 py-2 text-sm rounded-xl border border-zinc-300 dark:border-zinc-700 bg-zinc-50 dark:bg-zinc-800/80 text-zinc-900 dark:text-zinc-100 focus:outline-none focus:ring-2 focus:ring-blue-500/40"
+              class="w-full px-3 py-2 text-sm rounded-xl border border-zinc-300 dark:border-zinc-700 bg-zinc-50 dark:bg-zinc-800/80 text-zinc-900 dark:text-zinc-100 focus:outline-hidden focus:ring-2 focus:ring-blue-500/40"
             />
           </div>
         </div>
@@ -680,7 +680,7 @@ import Layout from '../layouts/Layout.astro';
           <button
             type="button"
             id="toggle-recrawl-advanced-btn"
-            class="w-full px-3.5 py-2 flex items-center justify-between text-xs font-semibold text-zinc-700 dark:text-zinc-300 hover:bg-zinc-100 dark:hover:bg-zinc-750 transition-colors cursor-pointer"
+            class="w-full px-3.5 py-2 flex items-center justify-between text-xs font-semibold text-zinc-700 dark:text-zinc-300 hover:bg-zinc-100 dark:hover:bg-zinc-700 transition-colors cursor-pointer"
           >
             <span>⚙️ Advanced Options (Concurrency, Paths, Subdomains)</span>
             <span id="recrawl-advanced-arrow">▼</span>

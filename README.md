@@ -146,6 +146,8 @@ GET /api/stats
 
 ## 📚 Documentation & ADRs
 
+- [DESIGN.md](file:///D:/Projects/Web/search_engine_go/DESIGN.md): UI design system — colors, typography, spacing, components, and elevation.
+- [AGENTS.md](file:///D:/Projects/Web/search_engine_go/AGENTS.md): Contributor/agent guide — build workflow, architecture, OOP conventions, and verification.
 - [GLOSSARY.md](file:///D:/Projects/Web/search_engine_go/GLOSSARY.md): System domain terms and language rules.
 - [0001-bluge-for-embedded-search-index.md](file:///D:/Projects/Web/search_engine_go/docs/adr/0001-bluge-for-embedded-search-index.md)
 - [0002-single-binary-via-embedded-astro.md](file:///D:/Projects/Web/search_engine_go/docs/adr/0002-single-binary-via-embedded-astro.md)
