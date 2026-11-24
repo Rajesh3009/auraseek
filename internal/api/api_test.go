@@ -262,3 +262,54 @@ func TestAllowlistAndFilterModeEndpoints(t *testing.T) {
 		t.Fatalf("expected 200 OK, got %d", recRem.Code)
 	}
 }
+
+func TestPageRankAndIconEndpoints(t *testing.T) {
+	tempDir := t.TempDir()
+	dbPath := filepath.Join(tempDir, "crawler_pagerank.db")
+	indexPath := filepath.Join(tempDir, "index_pagerank")
+
+	store, err := storage.Open(dbPath)
+	if err != nil {
+		t.Fatalf("Open store: %v", err)
+	}
+	defer store.Close()
+
+	idx, err := indexer.Open(indexPath)
+	if err != nil {
+		t.Fatalf("Open indexer: %v", err)
+	}
+	defer idx.Close()
+
+	staticFetcher := crawler.NewStaticFetcher(5*time.Second, "")
+	crw := crawler.New(store, idx, staticFetcher, nil)
+	server := NewServer(idx, crw, store)
+	mux := http.NewServeMux()
+	server.RegisterRoutes(mux)
+
+	// 1. Recompute PageRank endpoint
+	reqPR := httptest.NewRequest(http.MethodPost, "/api/pagerank/recompute", nil)
+	recPR := httptest.NewRecorder()
+	mux.ServeHTTP(recPR, reqPR)
+	if recPR.Code != http.StatusOK {
+		t.Fatalf("expected 200 OK from /api/pagerank/recompute, got %d", recPR.Code)
+	}
+
+	// 2. Query PageRank endpoint
+	reqGetPR := httptest.NewRequest(http.MethodGet, "/api/pagerank", nil)
+	recGetPR := httptest.NewRecorder()
+	mux.ServeHTTP(recGetPR, reqGetPR)
+	if recGetPR.Code != http.StatusOK {
+		t.Fatalf("expected 200 OK from /api/pagerank, got %d", recGetPR.Code)
+	}
+
+	// 3. Fallback SVG Icon endpoint
+	reqIcon := httptest.NewRequest(http.MethodGet, "/api/icon?domain=nonexistent-test-domain.xyz", nil)
+	recIcon := httptest.NewRecorder()
+	mux.ServeHTTP(recIcon, reqIcon)
+	if recIcon.Code != http.StatusOK {
+		t.Fatalf("expected 200 OK from /api/icon, got %d", recIcon.Code)
+	}
+	if recIcon.Header().Get("Content-Type") != "image/svg+xml" {
+		t.Fatalf("expected image/svg+xml fallback icon, got %s", recIcon.Header().Get("Content-Type"))
+	}
+}

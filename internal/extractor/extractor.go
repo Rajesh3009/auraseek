@@ -26,6 +26,8 @@ type PageContent struct {
 	OutboundDomains []string
 	Images          []ExtractedImage
 	LooksLikeSPA    bool
+	Favicon         string
+	OGImage         string
 }
 
 var skippedTags = map[string]bool{
@@ -70,7 +72,7 @@ func Extract(rawHTML string, base *url.URL) (*PageContent, error) {
 				inTitle = true
 			}
 
-			// Extract meta description
+			// Extract meta description and og:image
 			if tag == "meta" {
 				var name, prop, metaContent string
 				for _, attr := range n.Attr {
@@ -85,6 +87,29 @@ func Extract(rawHTML string, base *url.URL) (*PageContent, error) {
 				}
 				if (name == "description" || prop == "og:description") && content.Description == "" {
 					content.Description = strings.TrimSpace(metaContent)
+				}
+				if (name == "og:image" || prop == "og:image" || name == "twitter:image") && content.OGImage == "" {
+					if imgURL := resolveLink(metaContent, base); imgURL != "" {
+						content.OGImage = imgURL
+					}
+				}
+			}
+
+			// Extract favicon from <link rel="icon">
+			if tag == "link" {
+				var rel, href string
+				for _, attr := range n.Attr {
+					switch strings.ToLower(attr.Key) {
+					case "rel":
+						rel = strings.ToLower(attr.Val)
+					case "href":
+						href = attr.Val
+					}
+				}
+				if (rel == "icon" || rel == "shortcut icon" || strings.Contains(rel, "icon")) && content.Favicon == "" {
+					if favURL := resolveLink(href, base); favURL != "" {
+						content.Favicon = favURL
+					}
 				}
 			}
 

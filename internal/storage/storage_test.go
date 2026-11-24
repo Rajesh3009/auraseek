@@ -222,3 +222,63 @@ func TestUniversalAllowlistAndFilterModes(t *testing.T) {
 		t.Fatalf("expected golang.org to no longer be permitted after removal from allowlist")
 	}
 }
+
+func TestPageRankAndFaviconStorage(t *testing.T) {
+	tempDir := t.TempDir()
+	dbPath := filepath.Join(tempDir, "test_pagerank.db")
+
+	store, err := Open(dbPath)
+	if err != nil {
+		t.Fatalf("Open failed: %v", err)
+	}
+	defer store.Close()
+
+	// 1. Record directed edges:
+	// a.com -> b.com (weight 3)
+	// c.com -> b.com (weight 2)
+	// b.com -> c.com (weight 1)
+	_ = store.RecordEdge("a.com", "b.com")
+	_ = store.RecordEdge("a.com", "b.com")
+	_ = store.RecordEdge("a.com", "b.com")
+	_ = store.RecordEdge("c.com", "b.com")
+	_ = store.RecordEdge("c.com", "b.com")
+	_ = store.RecordEdge("b.com", "c.com")
+
+	scores, took, err := store.ComputePageRank()
+	if err != nil {
+		t.Fatalf("ComputePageRank failed: %v", err)
+	}
+	if took < 0 {
+		t.Fatalf("invalid took duration: %v", took)
+	}
+
+	// b.com has incoming links from both a.com and c.com, so it should have the highest PageRank (1.0)
+	if scores["b.com"] < scores["a.com"] {
+		t.Fatalf("expected b.com PageRank (%f) >= a.com (%f)", scores["b.com"], scores["a.com"])
+	}
+	if scores["b.com"] != 1.0 {
+		t.Fatalf("expected maximum PageRank for b.com to be normalized to 1.0, got %f", scores["b.com"])
+	}
+
+	// Test GetPageRank
+	prB := store.GetPageRank("b.com")
+	if prB != 1.0 {
+		t.Fatalf("GetPageRank(b.com) = %f, expected 1.0", prB)
+	}
+	prSub := store.GetPageRank("api.b.com")
+	if prSub != 1.0 {
+		t.Fatalf("GetPageRank(api.b.com) should inherit parent domain rank, got %f", prSub)
+	}
+
+	// 2. Test Favicon storage & retrieval
+	fakeIcon := []byte{0x00, 0x00, 0x01, 0x00}
+	err = store.SaveFavicon("b.com", fakeIcon, "image/x-icon")
+	if err != nil {
+		t.Fatalf("SaveFavicon failed: %v", err)
+	}
+
+	data, cType, found := store.GetFavicon("b.com")
+	if !found || len(data) != len(fakeIcon) || cType != "image/x-icon" {
+		t.Fatalf("GetFavicon failed, found=%v, len=%d, cType=%s", found, len(data), cType)
+	}
+}

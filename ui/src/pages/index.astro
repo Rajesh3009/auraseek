@@ -162,6 +162,31 @@ import Layout from '../layouts/Layout.astro';
       </div>
     </div>
 
+    <!-- HORIZONTAL FILTER BAR (Domain Facets, Time Limiter, Sort) -->
+    <div id="filter-bar" class="hidden border-b border-zinc-200/60 dark:border-zinc-800/60 bg-zinc-50/70 dark:bg-zinc-900/40 backdrop-blur-xs py-2.5">
+      <div class="max-w-4xl mx-auto px-4 sm:px-6 flex flex-wrap items-center justify-between gap-3 text-xs">
+        <!-- Domain Pills List -->
+        <div id="domain-pills-container" class="flex items-center gap-1.5 overflow-x-auto py-0.5 max-w-full sm:max-w-[65%] no-scrollbar">
+          <!-- Populated dynamically via JS -->
+        </div>
+
+        <!-- Controls: Date Range & Sort -->
+        <div class="flex items-center gap-2 shrink-0 ml-auto">
+          <select id="date-filter" class="px-2.5 py-1 rounded-lg border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 text-zinc-700 dark:text-zinc-300 font-medium text-[11px] focus:outline-none cursor-pointer">
+            <option value="">Anytime</option>
+            <option value="24h">Past 24 hours</option>
+            <option value="7d">Past week</option>
+            <option value="30d">Past month</option>
+          </select>
+
+          <select id="sort-filter" class="px-2.5 py-1 rounded-lg border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 text-zinc-700 dark:text-zinc-300 font-medium text-[11px] focus:outline-none cursor-pointer">
+            <option value="relevance">Sort: Relevance</option>
+            <option value="date">Sort: Newest</option>
+          </select>
+        </div>
+      </div>
+    </div>
+
     <!-- MAIN RESULTS VIEWPORT -->
     <div id="results-viewport" class="hidden max-w-4xl mx-auto px-4 sm:px-6 py-6 min-h-[480px]">
       <!-- SKELETON LOADING STATE -->
@@ -285,6 +310,9 @@ import Layout from '../layouts/Layout.astro';
   let currentQuery = '';
   let currentType = 'web'; // 'web' or 'image'
   let currentPage = 1;
+  let currentDomain = '';
+  let currentSince = '';
+  let currentSort = 'relevance';
   const webLimit = 10;
   const imageLimit = 24;
 
@@ -312,6 +340,11 @@ import Layout from '../layouts/Layout.astro';
   const statsBar = document.getElementById('stats-bar') as HTMLDivElement;
   const statsCount = document.getElementById('stats-count') as HTMLSpanElement;
   const statsTime = document.getElementById('stats-time') as HTMLSpanElement;
+
+  const filterBar = document.getElementById('filter-bar') as HTMLDivElement;
+  const domainPillsContainer = document.getElementById('domain-pills-container') as HTMLDivElement;
+  const dateFilter = document.getElementById('date-filter') as HTMLSelectElement;
+  const sortFilter = document.getElementById('sort-filter') as HTMLSelectElement;
 
   const resultsViewport = document.getElementById('results-viewport') as HTMLDivElement;
   const resultsList = document.getElementById('results-list') as HTMLDivElement;
@@ -351,6 +384,7 @@ import Layout from '../layouts/Layout.astro';
       recentSection?.classList.add('hidden');
 
       tabsSection?.classList.remove('hidden');
+      filterBar?.classList.remove('hidden');
       resultsViewport?.classList.remove('hidden');
     } else {
       heroWrapper.className = 'pt-16 pb-10 sm:pt-24 sm:pb-14 transition-all duration-300';
@@ -360,6 +394,7 @@ import Layout from '../layouts/Layout.astro';
       recentSection?.classList.remove('hidden');
 
       tabsSection?.classList.add('hidden');
+      filterBar?.classList.add('hidden');
       resultsViewport?.classList.add('hidden');
     }
   }
@@ -454,7 +489,7 @@ import Layout from '../layouts/Layout.astro';
       } else {
         recentPagesContainer.innerHTML = cachedRecentPages.map((page: any) => {
           let domain = page.domain || '';
-          const faviconUrl = `https://www.google.com/s2/favicons?domain=${encodeURIComponent(domain)}&sz=32`;
+          const faviconUrl = `/api/icon?domain=${encodeURIComponent(domain)}`;
           const timeStr = page.crawled_at ? new Date(page.crawled_at).toLocaleDateString() : '';
 
           return `
@@ -466,7 +501,7 @@ import Layout from '../layouts/Layout.astro';
             >
               <div>
                 <div class="flex items-center gap-2 mb-1.5">
-                  <img src="${faviconUrl}" alt="" class="size-3.5 rounded shrink-0" onerror="this.style.display='none'" />
+                  <img src="${faviconUrl}" alt="" class="size-3.5 rounded shrink-0 object-contain" onerror="this.style.display='none'" />
                   <span class="text-[11px] font-semibold text-zinc-500 dark:text-zinc-400 truncate">${domain}</span>
                   ${timeStr ? `<span class="text-[10px] text-zinc-400 ml-auto">${timeStr}</span>` : ''}
                 </div>
@@ -602,7 +637,17 @@ import Layout from '../layouts/Layout.astro';
     pagination.classList.add('hidden');
 
     try {
-      const res = await fetch(`/api/search?q=${encodeURIComponent(query)}&type=${currentType}&page=${page}&limit=${limit}`);
+      const params = new URLSearchParams({
+        q: query,
+        type: currentType,
+        page: page.toString(),
+        limit: limit.toString()
+      });
+      if (currentDomain) params.set('domain', currentDomain);
+      if (currentSince) params.set('since', currentSince);
+      if (currentSort && currentSort !== 'relevance') params.set('sort', currentSort);
+
+      const res = await fetch(`/api/search?${params.toString()}`);
       const data = await res.json();
       loading.classList.add('hidden');
 
@@ -619,6 +664,9 @@ import Layout from '../layouts/Layout.astro';
       statsTime.textContent = `${data.took_ms} ms`;
       statsBar.classList.remove('hidden');
       statsBar.classList.add('flex');
+
+      // Render Domain Facet Pills
+      renderDomainPills(data.facets?.domains || []);
 
       // 1. Render Images
       if (currentType === 'image') {
@@ -700,13 +748,19 @@ import Layout from '../layouts/Layout.astro';
             domain = item.url;
           }
 
-          const faviconUrl = `https://www.google.com/s2/favicons?domain=${encodeURIComponent(domain)}&sz=32`;
+          const faviconUrl = `/api/icon?domain=${encodeURIComponent(domain)}`;
           const dateStr = item.crawled_at ? new Date(item.crawled_at).toLocaleDateString() : '';
           let snippet = item.snippet || 'No snippet preview available for this document.';
           snippet = snippet.replaceAll('<b>', '<mark class="font-bold text-amber-700 dark:text-amber-300 bg-amber-500/15 dark:bg-amber-400/20 px-1 py-0.5 rounded">')
                            .replaceAll('</b>', '</mark>');
 
           const scoreFormatted = item.score ? item.score.toFixed(2) : '1.0';
+
+          const ogImageHtml = item.og_image ? `
+            <div class="mt-3 rounded-xl overflow-hidden border border-zinc-200/70 dark:border-zinc-800/70 max-w-sm bg-zinc-100 dark:bg-zinc-950">
+              <img src="${item.og_image}" alt="Preview" class="w-full max-h-40 object-cover hover:scale-102 transition-transform duration-200" loading="lazy" onerror="this.parentElement.style.display='none'" />
+            </div>
+          ` : '';
 
           return `
             <article class="p-5 sm:p-6 rounded-2xl border border-zinc-200/80 dark:border-zinc-800/80 bg-white dark:bg-zinc-900/40 hover:border-zinc-300 dark:hover:border-zinc-700 hover:shadow-lg dark:hover:shadow-none transition-all group">
@@ -715,7 +769,7 @@ import Layout from '../layouts/Layout.astro';
                   <img
                     src="${faviconUrl}"
                     alt=""
-                    class="size-4 rounded shrink-0"
+                    class="size-4.5 rounded shrink-0 object-contain"
                     onerror="this.style.display='none'"
                   />
                   <span class="font-semibold text-zinc-800 dark:text-zinc-200 truncate">${domain}</span>
@@ -724,7 +778,7 @@ import Layout from '../layouts/Layout.astro';
                 </div>
 
                 <span class="shrink-0 text-[10px] font-mono font-medium px-2 py-0.5 rounded-full bg-blue-500/10 text-blue-600 dark:bg-blue-500/15 dark:text-blue-400 border border-blue-500/20">
-                  BM25 ${scoreFormatted}
+                  Score ${scoreFormatted}
                 </span>
               </div>
 
@@ -734,7 +788,9 @@ import Layout from '../layouts/Layout.astro';
                 </a>
               </h2>
 
-              <p class="text-xs sm:text-sm leading-relaxed text-zinc-600 dark:text-zinc-300 mb-4">${snippet}</p>
+              <p class="text-xs sm:text-sm leading-relaxed text-zinc-600 dark:text-zinc-300 mb-2">${snippet}</p>
+
+              ${ogImageHtml}
 
               <div class="flex items-center justify-between text-[11px] text-zinc-400 dark:text-zinc-500 pt-3 border-t border-zinc-100 dark:border-zinc-800/60">
                 <div class="flex items-center gap-3">
@@ -817,6 +873,46 @@ import Layout from '../layouts/Layout.astro';
 
   nextBtn.addEventListener('click', () => {
     performSearch(currentQuery, currentPage + 1);
+  });
+
+  // Domain Facets & Filter Handlers
+  function renderDomainPills(domainFacets: any[]) {
+    if (!domainFacets || domainFacets.length === 0) {
+      domainPillsContainer.innerHTML = '';
+      return;
+    }
+    const allActive = !currentDomain
+      ? 'bg-blue-600 text-white shadow-2xs font-bold'
+      : 'bg-zinc-200/70 dark:bg-zinc-800 text-zinc-700 dark:text-zinc-300 hover:bg-zinc-300/80 dark:hover:bg-zinc-700 font-medium';
+    let html = `<button type="button" class="domain-pill shrink-0 px-2.5 py-1 rounded-lg text-xs transition-colors cursor-pointer ${allActive}" data-domain="">🌐 All</button>`;
+    for (const item of domainFacets) {
+      const isActive = currentDomain === item.term
+        ? 'bg-blue-600 text-white shadow-2xs font-bold'
+        : 'bg-zinc-200/70 dark:bg-zinc-800 text-zinc-700 dark:text-zinc-300 hover:bg-zinc-300/80 dark:hover:bg-zinc-700 font-medium';
+      html += `<button type="button" class="domain-pill shrink-0 px-2.5 py-1 rounded-lg text-xs transition-colors cursor-pointer flex items-center gap-1.5 ${isActive}" data-domain="${item.term}">
+        <img src="/api/icon?domain=${encodeURIComponent(item.term)}" class="size-3.5 rounded object-contain shrink-0" onerror="this.style.display='none'" />
+        <span>${item.term}</span>
+        <span class="text-[10px] opacity-75 font-mono">(${item.count})</span>
+      </button>`;
+    }
+    domainPillsContainer.innerHTML = html;
+    domainPillsContainer.querySelectorAll('.domain-pill').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const dom = btn.getAttribute('data-domain') || '';
+        currentDomain = dom;
+        performSearch(currentQuery, 1);
+      });
+    });
+  }
+
+  dateFilter?.addEventListener('change', () => {
+    currentSince = dateFilter.value;
+    performSearch(currentQuery, 1);
+  });
+
+  sortFilter?.addEventListener('change', () => {
+    currentSort = sortFilter.value;
+    performSearch(currentQuery, 1);
   });
 
   // URL query initialization on page load

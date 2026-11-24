@@ -13,6 +13,8 @@ import (
 	"time"
 
 	"github.com/blugelabs/bluge"
+	"github.com/blugelabs/bluge/search"
+	"github.com/blugelabs/bluge/search/aggregations"
 )
 
 type IndexedPage struct {
@@ -21,6 +23,8 @@ type IndexedPage struct {
 	Description string    `json:"description"`
 	Domain      string    `json:"domain"`
 	Body        string    `json:"body"`
+	Favicon     string    `json:"favicon,omitempty"`
+	OGImage     string    `json:"og_image,omitempty"`
 	CrawledAt   time.Time `json:"crawled_at"`
 }
 
@@ -43,6 +47,8 @@ type SearchResultItem struct {
 	Snippet   string    `json:"snippet"`
 	Score     float64   `json:"score"`
 	Domain    string    `json:"domain"`
+	Favicon   string    `json:"favicon,omitempty"`
+	OGImage   string    `json:"og_image,omitempty"`
 	CrawledAt time.Time `json:"crawled_at"`
 }
 
@@ -60,14 +66,30 @@ type ImageSearchResultItem struct {
 	CrawledAt time.Time `json:"crawled_at"`
 }
 
+type FacetItem struct {
+	Term  string `json:"term"`
+	Count int    `json:"count"`
+}
+
+type SearchOptions struct {
+	Query  string
+	Domain string
+	Since  time.Time
+	SortBy string // "relevance" or "date"
+	Page   int
+	Limit  int
+	Ranker func(domain string) float64
+}
+
 type SearchResponse struct {
-	Query   string             `json:"query"`
-	Type    string             `json:"type"`
-	Total   int                `json:"total"`
-	Page    int                `json:"page"`
-	Limit   int                `json:"limit"`
-	TookMs  int64              `json:"took_ms"`
-	Results []SearchResultItem `json:"results,omitempty"`
+	Query   string                  `json:"query"`
+	Type    string                  `json:"type"`
+	Total   int                     `json:"total"`
+	Page    int                     `json:"page"`
+	Limit   int                     `json:"limit"`
+	TookMs  int64                   `json:"took_ms"`
+	Facets  map[string][]FacetItem  `json:"facets,omitempty"`
+	Results []SearchResultItem      `json:"results,omitempty"`
 	Images  []ImageSearchResultItem `json:"images,omitempty"`
 }
 
@@ -141,6 +163,13 @@ func (idx *Indexer) IndexPage(page IndexedPage) error {
 		AddField(bluge.NewKeywordField("domain", domain).StoreValue()).
 		AddField(bluge.NewDateTimeField("crawled_at", crawledAt).StoreValue())
 
+	if page.Favicon != "" {
+		doc.AddField(bluge.NewKeywordField("favicon", page.Favicon).StoreValue())
+	}
+	if page.OGImage != "" {
+		doc.AddField(bluge.NewKeywordField("og_image", page.OGImage).StoreValue())
+	}
+
 	return idx.writer.Update(doc.ID(), doc)
 }
 
@@ -178,14 +207,24 @@ func (idx *Indexer) IndexImage(img IndexedImage) error {
 }
 
 func (idx *Indexer) Search(ctx context.Context, queryString string, page, limit int) (*SearchResponse, error) {
+	return idx.SearchWithOptions(ctx, SearchOptions{
+		Query: queryString,
+		Page:  page,
+		Limit: limit,
+	})
+}
+
+func (idx *Indexer) SearchWithOptions(ctx context.Context, opts SearchOptions) (*SearchResponse, error) {
 	start := time.Now()
 
+	limit := opts.Limit
 	if limit <= 0 {
 		limit = 10
 	}
 	if limit > 100 {
 		limit = 100
 	}
+	page := opts.Page
 	if page <= 0 {
 		page = 1
 	}
@@ -199,9 +238,19 @@ func (idx *Indexer) Search(ctx context.Context, queryString string, page, limit 
 	}
 	defer reader.Close()
 
-	trimmed := strings.TrimSpace(queryString)
+	trimmed := strings.TrimSpace(opts.Query)
 	boolQ := bluge.NewBooleanQuery()
 	boolQ.AddMust(bluge.NewTermQuery("page").SetField("doc_type"))
+
+	// Filter by Domain if specified
+	if opts.Domain != "" {
+		boolQ.AddMust(bluge.NewTermQuery(strings.ToLower(strings.TrimSpace(opts.Domain))).SetField("domain"))
+	}
+
+	// Filter by Since date range if specified
+	if !opts.Since.IsZero() {
+		boolQ.AddMust(bluge.NewDateRangeInclusiveQuery(opts.Since, time.Now(), true, true).SetField("crawled_at"))
+	}
 
 	if trimmed != "" && trimmed != "*" {
 		titleQuery := bluge.NewMatchQuery(trimmed).SetField("title").SetBoost(2.5)
@@ -217,6 +266,8 @@ func (idx *Indexer) Search(ctx context.Context, queryString string, page, limit 
 	}
 
 	req := bluge.NewTopNSearch(offset+limit, boolQ).WithStandardAggregations()
+	req.AddAggregation("domains", aggregations.NewTermsAggregation(search.Field("domain"), 30))
+
 	dmi, err := reader.Search(ctx, req)
 	if err != nil {
 		return nil, fmt.Errorf("search error: %w", err)
@@ -245,6 +296,10 @@ func (idx *Indexer) Search(ctx context.Context, queryString string, page, limit 
 					descText = string(value)
 				case "body":
 					bodyText = string(value)
+				case "favicon":
+					item.Favicon = string(value)
+				case "og_image":
+					item.OGImage = string(value)
 				case "crawled_at":
 					if t, err := bluge.DecodeDateTime(value); err == nil {
 						item.CrawledAt = t
@@ -256,6 +311,12 @@ func (idx *Indexer) Search(ctx context.Context, queryString string, page, limit 
 				return nil, err
 			}
 
+			// Apply PageRank authority weighting
+			if opts.Ranker != nil && item.Domain != "" {
+				pr := opts.Ranker(item.Domain)
+				item.Score = match.Score * (1.0 + 2.0*pr)
+			}
+
 			item.Snippet = generateSnippet(bodyText, descText, trimmed)
 			results = append(results, item)
 		}
@@ -263,31 +324,69 @@ func (idx *Indexer) Search(ctx context.Context, queryString string, page, limit 
 		match, err = dmi.Next()
 	}
 
+	// Sort results according to requested strategy
+	if opts.SortBy == "date" {
+		sort.Slice(results, func(i, j int) bool {
+			return results[i].CrawledAt.After(results[j].CrawledAt)
+		})
+	} else if opts.Ranker != nil {
+		sort.Slice(results, func(i, j int) bool {
+			return results[i].Score > results[j].Score
+		})
+	}
+
 	total := int(dmi.Aggregations().Count())
 	if total == 0 && count > 0 {
 		total = count
 	}
 
+	facetsMap := make(map[string][]FacetItem)
+	if dmi.Aggregations() != nil {
+		var domainFacets []FacetItem
+		for _, b := range dmi.Aggregations().Buckets("domains") {
+			if b.Count() > 0 && b.Name() != "" {
+				domainFacets = append(domainFacets, FacetItem{
+					Term:  b.Name(),
+					Count: int(b.Count()),
+				})
+			}
+		}
+		if len(domainFacets) > 0 {
+			facetsMap["domains"] = domainFacets
+		}
+	}
+
 	return &SearchResponse{
-		Query:   queryString,
+		Query:   opts.Query,
 		Type:    "web",
 		Total:   total,
 		Page:    page,
 		Limit:   limit,
 		TookMs:  time.Since(start).Milliseconds(),
+		Facets:  facetsMap,
 		Results: results,
 	}, nil
 }
 
 func (idx *Indexer) SearchImages(ctx context.Context, queryString string, page, limit int) (*SearchResponse, error) {
+	return idx.SearchImagesWithOptions(ctx, SearchOptions{
+		Query: queryString,
+		Page:  page,
+		Limit: limit,
+	})
+}
+
+func (idx *Indexer) SearchImagesWithOptions(ctx context.Context, opts SearchOptions) (*SearchResponse, error) {
 	start := time.Now()
 
+	limit := opts.Limit
 	if limit <= 0 {
 		limit = 20
 	}
 	if limit > 100 {
 		limit = 100
 	}
+	page := opts.Page
 	if page <= 0 {
 		page = 1
 	}
@@ -301,9 +400,13 @@ func (idx *Indexer) SearchImages(ctx context.Context, queryString string, page, 
 	}
 	defer reader.Close()
 
-	trimmed := strings.TrimSpace(queryString)
+	trimmed := strings.TrimSpace(opts.Query)
 	boolQ := bluge.NewBooleanQuery()
 	boolQ.AddMust(bluge.NewTermQuery("image").SetField("doc_type"))
+
+	if opts.Domain != "" {
+		boolQ.AddMust(bluge.NewTermQuery(strings.ToLower(strings.TrimSpace(opts.Domain))).SetField("domain"))
+	}
 
 	if trimmed != "" && trimmed != "*" {
 		altQ := bluge.NewMatchQuery(trimmed).SetField("alt").SetBoost(3.0)
@@ -321,6 +424,7 @@ func (idx *Indexer) SearchImages(ctx context.Context, queryString string, page, 
 	}
 
 	req := bluge.NewTopNSearch(offset+limit, boolQ).WithStandardAggregations()
+	req.AddAggregation("domains", aggregations.NewTermsAggregation(search.Field("domain"), 30))
 	dmi, err := reader.Search(ctx, req)
 	if err != nil {
 		return nil, fmt.Errorf("image search error: %w", err)
@@ -382,13 +486,30 @@ func (idx *Indexer) SearchImages(ctx context.Context, queryString string, page, 
 		total = count
 	}
 
+	facetsMap := make(map[string][]FacetItem)
+	if dmi.Aggregations() != nil {
+		var domainFacets []FacetItem
+		for _, b := range dmi.Aggregations().Buckets("domains") {
+			if b.Count() > 0 && b.Name() != "" {
+				domainFacets = append(domainFacets, FacetItem{
+					Term:  b.Name(),
+					Count: int(b.Count()),
+				})
+			}
+		}
+		if len(domainFacets) > 0 {
+			facetsMap["domains"] = domainFacets
+		}
+	}
+
 	return &SearchResponse{
-		Query:  queryString,
+		Query:  opts.Query,
 		Type:   "image",
 		Total:  total,
 		Page:   page,
 		Limit:  limit,
 		TookMs: time.Since(start).Milliseconds(),
+		Facets: facetsMap,
 		Images: images,
 	}, nil
 }

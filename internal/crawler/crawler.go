@@ -28,6 +28,7 @@ type CrawlRequest struct {
 	UserAgent            string `json:"user_agent"`
 	TimeoutSeconds       int    `json:"timeout_seconds"`
 	SkipImages           bool   `json:"skip_images"`
+	AutoSitemap          bool   `json:"auto_sitemap"`
 	AutoCrawlDiscovered  bool   `json:"auto_crawl_discovered"`
 	MaxDiscoveredDomains int    `json:"max_discovered_domains"`
 	IsChildDiscovery     bool   `json:"is_child_discovery"`
@@ -185,6 +186,26 @@ func (c *Crawler) StartJob(req CrawlRequest) (*storage.CrawlJob, error) {
 		return nil, fmt.Errorf("enqueue root url: %w", err)
 	}
 
+	// Ingest sitemap URLs if enabled (default true when not explicitly set false)
+	if req.AutoSitemap {
+		go func(targetURL, jID, incPaths, excPaths string) {
+			smCtx, smCancel := context.WithTimeout(context.Background(), 20*time.Second)
+			defer smCancel()
+			smURLs, err := DiscoverSitemapURLs(smCtx, targetURL, 300)
+			if err == nil && len(smURLs) > 0 {
+				for _, u := range smURLs {
+					if isAllowedPath(u, incPaths, excPaths) {
+						_ = c.store.Enqueue(storage.QueueItem{
+							JobID: jID,
+							URL:   u,
+							Depth: 1,
+						})
+					}
+				}
+			}
+		}(req.TargetURL, jobID, job.IncludePaths, job.ExcludePaths)
+	}
+
 	// Launch async background worker for this crawl job
 	jobCtx, cancel := context.WithCancel(context.Background())
 	c.activeJobsMu.Lock()
@@ -201,6 +222,11 @@ func (c *Crawler) runJob(ctx context.Context, jobID string, isChildDiscovery boo
 		c.activeJobsMu.Lock()
 		delete(c.activeJobIDs, jobID)
 		c.activeJobsMu.Unlock()
+
+		// Automatically recalculate PageRank weights when a crawl job finishes
+		go func() {
+			_, _, _ = c.store.ComputePageRank()
+		}()
 	}()
 
 	job, err := c.store.GetJob(jobID)
@@ -367,6 +393,8 @@ func (c *Crawler) runJob(ctx context.Context, jobID string, isChildDiscovery boo
 				Description: content.Description,
 				Domain:      parsedURL.Hostname(),
 				Body:        content.Body,
+				Favicon:     content.Favicon,
+				OGImage:     content.OGImage,
 				CrawledAt:   time.Now(),
 			})
 			if err != nil {

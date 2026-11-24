@@ -24,6 +24,8 @@ var (
 	bucketMetrics    = []byte("system_metrics")
 	bucketBlocklist  = []byte("universal_blocklist")
 	bucketAllowlist  = []byte("universal_allowlist")
+	bucketPageRank   = []byte("pagerank_scores")
+	bucketFavicons   = []byte("cached_favicons")
 )
 
 type BlocklistEntry struct {
@@ -108,7 +110,7 @@ func Open(dbPath string) (*Store, error) {
 	}
 
 	err = db.Update(func(tx *bolt.Tx) error {
-		for _, b := range [][]byte{bucketJobs, bucketVisited, bucketQueue, bucketEdges, bucketDiscovered, bucketMetrics, bucketBlocklist, bucketAllowlist} {
+		for _, b := range [][]byte{bucketJobs, bucketVisited, bucketQueue, bucketEdges, bucketDiscovered, bucketMetrics, bucketBlocklist, bucketAllowlist, bucketPageRank, bucketFavicons} {
 			if _, err := tx.CreateBucketIfNotExists(b); err != nil {
 				return fmt.Errorf("create bucket %s: %w", string(b), err)
 			}

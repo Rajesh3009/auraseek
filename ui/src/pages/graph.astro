@@ -77,6 +77,18 @@ import Layout from '../layouts/Layout.astro';
             </button>
           </div>
 
+          <!-- Recalculate PageRank Button -->
+          <button
+            type="button"
+            id="recompute-pagerank-btn"
+            class="px-3 py-1.5 rounded-xl border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 hover:bg-zinc-100 dark:hover:bg-zinc-800 text-zinc-700 dark:text-zinc-300 text-xs font-semibold flex items-center gap-1.5 transition-all cursor-pointer shadow-2xs"
+            title="Recalculate global PageRank authority scores across the site graph"
+          >
+            <span id="pr-spinner" class="hidden animate-spin">⏳</span>
+            <span id="pr-icon">⚡</span>
+            <span id="pr-text">Recalculate PageRank</span>
+          </button>
+
           <!-- Fullscreen button -->
           <button
             type="button"
@@ -1227,6 +1239,42 @@ import Layout from '../layouts/Layout.astro';
     zoom = newZoom;
     render();
   }, { passive: false });
+
+  // PageRank Recomputation Handler
+  const recomputeBtn = document.getElementById('recompute-pagerank-btn') as HTMLButtonElement;
+  const prSpinner = document.getElementById('pr-spinner') as HTMLSpanElement;
+  const prIcon = document.getElementById('pr-icon') as HTMLSpanElement;
+  const prText = document.getElementById('pr-text') as HTMLSpanElement;
+
+  recomputeBtn?.addEventListener('click', async () => {
+    recomputeBtn.disabled = true;
+    prSpinner?.classList.remove('hidden');
+    prIcon?.classList.add('hidden');
+    prText.textContent = 'Computing...';
+
+    try {
+      const res = await fetch('/api/pagerank/recompute', { method: 'POST' });
+      const data = await res.json();
+      if (res.ok) {
+        if ((window as any).showToast) {
+          (window as any).showToast(`PageRank calculated for ${data.count} domains in ${data.took_ms}ms`, 'success');
+        }
+      } else {
+        if ((window as any).showToast) {
+          (window as any).showToast(data.error || 'Failed to recompute PageRank', 'error');
+        }
+      }
+    } catch (err: any) {
+      if ((window as any).showToast) {
+        (window as any).showToast(err.message, 'error');
+      }
+    } finally {
+      recomputeBtn.disabled = false;
+      prSpinner?.classList.add('hidden');
+      prIcon?.classList.remove('hidden');
+      prText.textContent = 'Recalculate PageRank';
+    }
+  });
 
   // Initial load
   requestAnimationFrame(() => {

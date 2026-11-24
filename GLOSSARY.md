@@ -79,3 +79,23 @@ _Avoid_: Whitelist, safe list, pass list, permit catalog
 **Filter Mode**:
 The global boundary evaluation strategy of the Crawler, operating either as Blocklist Mode (open discovery, deny-by-exception) or Allowlist Mode (strict walled-garden, allow-by-exception).
 _Avoid_: Crawl mode, security state, filter state
+
+**PageRank**:
+A link-analysis algorithm that assigns an authority score to each Page or Domain Node based on directed inbound Link Edges, used to boost relevance rankings in search results.
+_Avoid_: Link weight, popularity index, domain authority score
+
+**Result Card**:
+A visual presentation of an indexed Page on the search results page, displaying its title, URL breadcrumb, favicon, contextual snippet, and optional thumbnail or publication metadata.
+_Avoid_: Search hit, document box, search row
+
+**Faceted Filter**:
+A search query constraint enabling dynamic narrowing of search results by indexed attributes such as target domain, crawled time window, or media content type.
+_Avoid_: Search facet, tag limiter, side filter
+
+**Path Rule**:
+A pattern constraint (prefix, glob, or regex) applied to a Crawl Job to restrict page extraction to matching URL paths or skip excluded path segments.
+_Avoid_: Crawl mask, url filter, path whitelist
+
+**Sitemap Ingestion**:
+The automated discovery, downloading, and XML parsing of a Target Site's `sitemap.xml` or `sitemap_index.xml` to populate the Crawl Job queue directly.
+_Avoid_: Sitemap feed, xml scraper, url bulk import

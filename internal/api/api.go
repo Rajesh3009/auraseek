@@ -3,10 +3,12 @@ package api
 import (
 	"encoding/json"
 	"fmt"
+	"io"
 	"log"
 	"net/http"
 	"strconv"
 	"strings"
+	"time"
 
 	"search_engine_go/internal/crawler"
 	"search_engine_go/internal/indexer"
@@ -49,6 +51,9 @@ func (s *Server) RegisterRoutes(mux *http.ServeMux) {
 	mux.HandleFunc("POST /api/allowlist/bulk-add", s.handleBulkAddAllowlist)
 	mux.HandleFunc("GET /api/filter-mode", s.handleGetFilterMode)
 	mux.HandleFunc("POST /api/filter-mode", s.handleSetFilterMode)
+	mux.HandleFunc("GET /api/icon", s.handleFaviconIcon)
+	mux.HandleFunc("GET /api/pagerank", s.handleGetPageRank)
+	mux.HandleFunc("POST /api/pagerank/recompute", s.handleRecomputePageRank)
 }
 
 func (s *Server) handleSearch(w http.ResponseWriter, r *http.Request) {
@@ -56,14 +61,36 @@ func (s *Server) handleSearch(w http.ResponseWriter, r *http.Request) {
 	searchType := strings.ToLower(r.URL.Query().Get("type"))
 	page, _ := strconv.Atoi(r.URL.Query().Get("page"))
 	limit, _ := strconv.Atoi(r.URL.Query().Get("limit"))
+	domain := r.URL.Query().Get("domain")
+	sortBy := strings.ToLower(r.URL.Query().Get("sort"))
+
+	var sinceTime time.Time
+	switch strings.ToLower(r.URL.Query().Get("since")) {
+	case "24h":
+		sinceTime = time.Now().Add(-24 * time.Hour)
+	case "7d":
+		sinceTime = time.Now().Add(-7 * 24 * time.Hour)
+	case "30d":
+		sinceTime = time.Now().Add(-30 * 24 * time.Hour)
+	}
+
+	searchOpts := indexer.SearchOptions{
+		Query:  q,
+		Domain: domain,
+		Since:  sinceTime,
+		SortBy: sortBy,
+		Page:   page,
+		Limit:  limit,
+		Ranker: s.store.GetPageRank,
+	}
 
 	var resp *indexer.SearchResponse
 	var err error
 
 	if searchType == "image" || searchType == "images" {
-		resp, err = s.indexer.SearchImages(r.Context(), q, page, limit)
+		resp, err = s.indexer.SearchImagesWithOptions(r.Context(), searchOpts)
 	} else {
-		resp, err = s.indexer.Search(r.Context(), q, page, limit)
+		resp, err = s.indexer.SearchWithOptions(r.Context(), searchOpts)
 	}
 
 	if err != nil {
@@ -777,6 +804,92 @@ func (s *Server) handleRemoveAllowlist(w http.ResponseWriter, r *http.Request) {
 	writeJSON(w, http.StatusOK, map[string]any{
 		"status": "removed",
 		"domain": norm,
+	})
+}
+
+const fallbackSVG = `<svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="#71717a" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M12 2a14.5 14.5 0 0 0 0 20 14.5 14.5 0 0 0 0-20"/><path d="M2 12h20"/></svg>`
+
+func (s *Server) handleFaviconIcon(w http.ResponseWriter, r *http.Request) {
+	domain := storage.NormalizeDomain(r.URL.Query().Get("domain"))
+	if domain == "" {
+		w.Header().Set("Content-Type", "image/svg+xml")
+		w.Header().Set("Cache-Control", "public, max-age=86400")
+		_, _ = w.Write([]byte(fallbackSVG))
+		return
+	}
+
+	// 1. Check cached favicon
+	if data, cType, found := s.store.GetFavicon(domain); found && len(data) > 0 {
+		w.Header().Set("Content-Type", cType)
+		w.Header().Set("Cache-Control", "public, max-age=86400")
+		_, _ = w.Write(data)
+		return
+	}
+
+	// 2. Fetch from origin with 2-second timeout
+	client := &http.Client{Timeout: 2 * time.Second}
+	iconURLs := []string{
+		"https://" + domain + "/favicon.ico",
+		"http://" + domain + "/favicon.ico",
+		"https://" + domain + "/favicon.png",
+	}
+
+	for _, u := range iconURLs {
+		req, err := http.NewRequestWithContext(r.Context(), http.MethodGet, u, nil)
+		if err != nil {
+			continue
+		}
+		req.Header.Set("User-Agent", "Mozilla/5.0 (compatible; GoSearch/1.0)")
+		resp, err := client.Do(req)
+		if err == nil && resp.StatusCode == http.StatusOK {
+			body, err := io.ReadAll(io.LimitReader(resp.Body, 128*1024))
+			_ = resp.Body.Close()
+			if err == nil && len(body) > 0 {
+				cType := resp.Header.Get("Content-Type")
+				if cType == "" || strings.Contains(cType, "text") || strings.Contains(cType, "html") {
+					cType = "image/x-icon"
+				}
+				_ = s.store.SaveFavicon(domain, body, cType)
+				w.Header().Set("Content-Type", cType)
+				w.Header().Set("Cache-Control", "public, max-age=86400")
+				_, _ = w.Write(body)
+				return
+			}
+		}
+		if resp != nil && resp.Body != nil {
+			_ = resp.Body.Close()
+		}
+	}
+
+	// 3. Fallback to clean SVG icon
+	w.Header().Set("Content-Type", "image/svg+xml")
+	w.Header().Set("Cache-Control", "public, max-age=3600")
+	_, _ = w.Write([]byte(fallbackSVG))
+}
+
+func (s *Server) handleGetPageRank(w http.ResponseWriter, r *http.Request) {
+	scores, err := s.store.GetAllPageRanks()
+	if err != nil {
+		writeJSON(w, http.StatusInternalServerError, map[string]string{"error": err.Error()})
+		return
+	}
+	writeJSON(w, http.StatusOK, map[string]any{
+		"scores": scores,
+		"count":  len(scores),
+	})
+}
+
+func (s *Server) handleRecomputePageRank(w http.ResponseWriter, r *http.Request) {
+	scores, took, err := s.store.ComputePageRank()
+	if err != nil {
+		writeJSON(w, http.StatusInternalServerError, map[string]string{"error": err.Error()})
+		return
+	}
+	writeJSON(w, http.StatusOK, map[string]any{
+		"message": "PageRank recomputed successfully",
+		"count":   len(scores),
+		"took_ms": took.Milliseconds(),
+		"scores":  scores,
 	})
 }
 

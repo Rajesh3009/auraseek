@@ -405,6 +405,11 @@ import Layout from '../layouts/Layout.astro';
                 <input type="checkbox" id="skip-images" class="size-4 rounded text-blue-600 focus:ring-blue-500" />
                 <span class="text-xs text-zinc-800 dark:text-zinc-200 font-medium">Skip Images (Faster text-only scrape)</span>
               </label>
+
+              <label class="flex items-center gap-2.5 p-2.5 rounded-xl border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900/60 cursor-pointer">
+                <input type="checkbox" id="auto-sitemap" checked class="size-4 rounded text-blue-600 focus:ring-blue-500" />
+                <span class="text-xs text-zinc-800 dark:text-zinc-200 font-medium">Auto-detect Sitemap (Ingest /sitemap.xml if available)</span>
+              </label>
             </div>
 
             <!-- Auto-Crawl Discovered Domains Toggle -->
@@ -832,6 +837,7 @@ import Layout from '../layouts/Layout.astro';
   const userAgentInput = document.getElementById('user-agent') as HTMLInputElement;
   const followSubdomainsInput = document.getElementById('follow-subdomains') as HTMLInputElement;
   const skipImagesInput = document.getElementById('skip-images') as HTMLInputElement;
+  const autoSitemapInput = document.getElementById('auto-sitemap') as HTMLInputElement;
   const autoCrawlDiscoveredInput = document.getElementById('auto-crawl-discovered') as HTMLInputElement;
   const maxDiscoveredDomainsInput = document.getElementById('max-discovered-domains') as HTMLInputElement;
   const maxDiscoveredContainer = document.getElementById('max-discovered-container') as HTMLDivElement;
@@ -1648,6 +1654,7 @@ import Layout from '../layouts/Layout.astro';
       user_agent: userAgentInput.value.trim(),
       timeout_seconds: parseInt(timeoutSecondsInput.value, 10) || 15,
       skip_images: skipImagesInput.checked,
+      auto_sitemap: autoSitemapInput ? autoSitemapInput.checked : true,
       auto_crawl_discovered: autoCrawlDiscoveredInput.checked,
       max_discovered_domains: parseInt(maxDiscoveredDomainsInput.value, 10) || 10
     };
