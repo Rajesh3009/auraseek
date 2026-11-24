@@ -106,6 +106,11 @@ func (c *Crawler) StartJob(req CrawlRequest) (*storage.CrawlJob, error) {
 		return nil, fmt.Errorf("invalid target url (must start with http:// or https://): %s", req.TargetURL)
 	}
 
+	// Auto-add any submitted crawl domain to the universal allowlist (unless blocked)
+	if blocked, _ := c.store.IsDomainBlocked(parsed.Hostname()); !blocked {
+		_ = c.store.AddToAllowlist(parsed.Hostname(), "Auto-added on crawl submission")
+	}
+
 	if permitted, _ := c.store.IsDomainPermitted(parsed.Hostname()); !permitted {
 		mode, _ := c.store.GetFilterMode()
 		return nil, fmt.Errorf("domain %s is not permitted under %s mode", parsed.Hostname(), mode)
