@@ -4,28 +4,32 @@ import Layout from '../layouts/Layout.astro';
 
 <Layout title="Search">
   <div id="search-container" class="w-full transition-all duration-300">
-    <!-- HERO SECTION (Google / DuckDuckGo Minimalist Layout) -->
+    <!-- HERO SECTION (Aurora Glassmorphic Layout) -->
     <div id="hero-wrapper" class="pt-16 pb-10 sm:pt-24 sm:pb-14 transition-all duration-300">
       <div class="max-w-2xl mx-auto px-4 flex flex-col items-center text-center">
-        <!-- Minimalist Logo -->
+        <!-- Aurora Bento Floating Logo -->
         <div id="hero-logo" class="flex flex-col items-center mb-8 select-none">
-          <div class="flex items-center gap-2.5">
-            <span class="text-3xl sm:text-4xl">⚡</span>
-            <span class="text-4xl sm:text-5xl font-black tracking-tight text-zinc-900 dark:text-white">
-              GoSearch
+          <div class="inline-flex items-center gap-2 mb-3 px-3 py-1 rounded-full aurora-gradient-badge text-xs font-semibold tracking-wide">
+            <span class="size-2 rounded-full bg-cyan-400 animate-ping"></span>
+            <span>AURORA COGNITIVE SEARCH</span>
+          </div>
+          <div class="flex items-center gap-3">
+            <span class="text-4xl sm:text-5xl">✨</span>
+            <span class="text-4xl sm:text-5xl font-black tracking-tight bg-gradient-to-r from-slate-900 via-indigo-950 to-purple-900 dark:from-white dark:via-purple-200 dark:to-cyan-200 bg-clip-text text-transparent">
+              LuminaSearch
             </span>
           </div>
-          <span class="text-xs font-medium text-zinc-400 dark:text-zinc-500 mt-1.5 tracking-wider uppercase">
-            Pure Go BM25 Engine
+          <span class="text-xs font-medium text-slate-500 dark:text-purple-300/80 mt-2 tracking-widest uppercase">
+            Pure Go BM25 Engine &bull; Glassmorphic Mesh
           </span>
         </div>
 
-        <!-- Google / DuckDuckGo Pill Search Bar -->
+        <!-- Floating Glass Capsule Search Bar -->
         <form id="search-form" class="w-full relative mb-6">
-          <div class="relative flex items-center shadow-md sm:shadow-lg hover:shadow-xl focus-within:shadow-xl rounded-full bg-white dark:bg-zinc-900/95 border border-zinc-200 dark:border-zinc-800 focus-within:border-blue-500 dark:focus-within:border-blue-500 transition-all duration-200">
+          <div class="relative flex items-center glass-capsule rounded-full transition-all duration-300">
             <!-- Search Icon -->
-            <div class="pl-4.5 pr-2 text-zinc-400 dark:text-zinc-500 pointer-events-none flex items-center">
-              <svg class="size-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <div class="pl-5 pr-2 text-indigo-500 dark:text-purple-300 pointer-events-none flex items-center">
+              <svg class="size-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
                 <circle cx="11" cy="11" r="8"></circle>
                 <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
               </svg>
@@ -36,17 +40,17 @@ import Layout from '../layouts/Layout.astro';
               type="text"
               id="query-input"
               name="q"
-              placeholder="Search crawled web pages or images..."
+              placeholder="Search across indexed documents and visual assets..."
               autocomplete="off"
               autofocus
-              class="w-full py-3.5 pr-14 text-sm sm:text-base bg-transparent text-zinc-900 dark:text-zinc-100 placeholder-zinc-400 dark:placeholder-zinc-500 focus:outline-hidden"
+              class="w-full py-4 pr-14 text-sm sm:text-base bg-transparent text-slate-900 dark:text-white placeholder-slate-400 dark:placeholder-slate-400 focus:outline-hidden"
             />
 
             <!-- Clear Button -->
             <button
               type="button"
               id="clear-btn"
-              class="hidden absolute right-4 p-1.5 rounded-full text-zinc-400 hover:text-zinc-700 dark:hover:text-zinc-200 hover:bg-zinc-100 dark:hover:bg-zinc-800 transition-colors cursor-pointer"
+              class="hidden absolute right-4 p-1.5 rounded-full text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 hover:bg-slate-200/50 dark:hover:bg-white/10 transition-colors cursor-pointer"
               title="Clear input"
             >
               <svg class="size-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
@@ -56,30 +60,30 @@ import Layout from '../layouts/Layout.astro';
             </button>
           </div>
 
-          <!-- Dual Google-style Action Buttons -->
-          <div id="hero-actions" class="flex items-center justify-center gap-3 mt-5">
+          <!-- Aurora Action Buttons -->
+          <div id="hero-actions" class="flex items-center justify-center gap-3.5 mt-5">
             <button
               type="submit"
-              class="px-5 py-2.5 rounded-xl border border-zinc-200 dark:border-zinc-800 bg-zinc-100/70 hover:bg-zinc-200/80 dark:bg-zinc-800/80 dark:hover:bg-zinc-700 text-zinc-800 dark:text-zinc-200 font-medium text-xs sm:text-sm transition-all cursor-pointer shadow-2xs"
+              class="px-6 py-2.5 rounded-full bg-gradient-to-r from-indigo-600 via-purple-600 to-cyan-600 hover:from-indigo-500 hover:to-cyan-500 text-white font-medium text-xs sm:text-sm transition-all cursor-pointer shadow-lg shadow-indigo-500/25 hover:shadow-indigo-500/40 hover:scale-102"
             >
               Search
             </button>
             <button
               type="button"
               id="lucky-btn"
-              class="px-5 py-2.5 rounded-xl border border-zinc-200 dark:border-zinc-800 bg-zinc-100/70 hover:bg-zinc-200/80 dark:bg-zinc-800/80 dark:hover:bg-zinc-700 text-zinc-800 dark:text-zinc-200 font-medium text-xs sm:text-sm transition-all cursor-pointer shadow-2xs flex items-center gap-1.5"
+              class="px-6 py-2.5 rounded-full glass-panel hover:bg-white/50 dark:hover:bg-white/10 text-slate-700 dark:text-slate-200 font-medium text-xs sm:text-sm transition-all cursor-pointer flex items-center gap-1.5 hover:scale-102"
             >
-              <span>🎲</span>
+              <span>✨</span>
               <span>I'm Feeling Lucky</span>
             </button>
           </div>
 
           <!-- Minimalist Keyboard Shortcut Hint -->
-          <div id="keyboard-hint" class="flex items-center justify-center gap-1.5 mt-3 text-[11px] text-zinc-400 dark:text-zinc-500">
+          <div id="keyboard-hint" class="flex items-center justify-center gap-1.5 mt-3.5 text-[11px] text-slate-400 dark:text-slate-500">
             <span>Press</span>
-            <kbd class="px-1.5 py-0.5 font-mono rounded bg-zinc-100 dark:bg-zinc-800 border border-zinc-200 dark:border-zinc-700">/</kbd>
+            <kbd class="px-2 py-0.5 font-mono rounded-lg glass-panel text-[10px] text-slate-600 dark:text-slate-300">/</kbd>
             <span>or</span>
-            <kbd class="px-1.5 py-0.5 font-mono rounded bg-zinc-100 dark:bg-zinc-800 border border-zinc-200 dark:border-zinc-700">⌘K</kbd>
+            <kbd class="px-2 py-0.5 font-mono rounded-lg glass-panel text-[10px] text-slate-600 dark:text-slate-300">⌘K</kbd>
             <span>to focus</span>
           </div>
         </form>
@@ -97,18 +101,18 @@ import Layout from '../layouts/Layout.astro';
         </div>
 
         <!-- Segmented Toggle: Pages vs Images -->
-        <div class="flex items-center p-1 rounded-xl bg-zinc-200/60 dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 text-xs">
+        <div class="flex items-center p-1 rounded-full glass-panel text-xs">
           <button
             type="button"
             id="recent-tab-pages"
-            class="px-3 py-1 rounded-lg font-semibold bg-white dark:bg-zinc-800 text-zinc-900 dark:text-white shadow-2xs transition-all cursor-pointer"
+            class="px-3.5 py-1 rounded-full font-semibold bg-gradient-to-r from-indigo-500 to-purple-600 text-white shadow-sm transition-all cursor-pointer"
           >
             Pages
           </button>
           <button
             type="button"
             id="recent-tab-images"
-            class="px-3 py-1 rounded-lg font-medium text-zinc-500 hover:text-zinc-900 dark:hover:text-zinc-200 transition-all cursor-pointer"
+            class="px-3.5 py-1 rounded-full font-medium text-slate-500 hover:text-slate-900 dark:hover:text-slate-100 transition-all cursor-pointer"
           >
             Images
           </button>
@@ -763,36 +767,36 @@ import Layout from '../layouts/Layout.astro';
           ` : '';
 
           return `
-            <article class="p-5 sm:p-6 rounded-2xl border border-zinc-200/80 dark:border-zinc-800/80 bg-white dark:bg-zinc-900/40 hover:border-zinc-300 dark:hover:border-zinc-700 hover:shadow-lg dark:hover:shadow-none transition-all group">
-              <div class="flex items-center justify-between gap-2 mb-2">
-                <div class="flex items-center gap-2 text-xs text-zinc-500 dark:text-zinc-400 min-w-0">
+            <article class="p-6 rounded-3xl glass-panel hover:shadow-2xl hover:border-purple-500/30 transition-all duration-300 group">
+              <div class="flex items-center justify-between gap-2 mb-2.5">
+                <div class="flex items-center gap-2 text-xs text-slate-500 dark:text-slate-400 min-w-0">
                   <img
                     src="${faviconUrl}"
                     alt=""
-                    class="size-4.5 rounded shrink-0 object-contain"
+                    class="size-4.5 rounded-lg shrink-0 object-contain shadow-xs"
                     onerror="this.style.display='none'"
                   />
-                  <span class="font-semibold text-zinc-800 dark:text-zinc-200 truncate">${domain}</span>
-                  <span class="text-zinc-300 dark:text-zinc-700">&rsaquo;</span>
-                  <span class="truncate text-zinc-400 dark:text-zinc-500 text-[11px]">${item.url}</span>
+                  <span class="font-semibold text-slate-800 dark:text-slate-200 truncate">${domain}</span>
+                  <span class="text-slate-400 dark:text-slate-600">&rsaquo;</span>
+                  <span class="truncate text-slate-400 dark:text-slate-500 text-[11px]">${item.url}</span>
                 </div>
 
-                <span class="shrink-0 text-[10px] font-mono font-medium px-2 py-0.5 rounded-full bg-blue-500/10 text-blue-600 dark:bg-blue-500/15 dark:text-blue-400 border border-blue-500/20">
+                <span class="shrink-0 text-[10px] font-mono font-medium px-2.5 py-0.5 rounded-full aurora-gradient-badge">
                   Score ${scoreFormatted}
                 </span>
               </div>
 
-              <h2 class="text-base sm:text-lg font-bold text-zinc-900 dark:text-zinc-100 group-hover:text-blue-600 dark:group-hover:text-blue-400 transition-colors mb-2">
+              <h2 class="text-base sm:text-lg font-bold text-slate-900 dark:text-white group-hover:text-purple-600 dark:group-hover:text-cyan-300 transition-colors mb-2">
                 <a href="${item.url}" target="_blank" rel="noopener noreferrer" class="hover:underline flex items-center gap-1.5 inline">
                   <span>${item.title || item.url}</span>
                 </a>
               </h2>
 
-              <p class="text-xs sm:text-sm leading-relaxed text-zinc-600 dark:text-zinc-300 mb-2">${snippet}</p>
+              <p class="text-xs sm:text-sm leading-relaxed text-slate-600 dark:text-slate-300 mb-2">${snippet}</p>
 
               ${ogImageHtml}
 
-              <div class="flex items-center justify-between text-[11px] text-zinc-400 dark:text-zinc-500 pt-3 border-t border-zinc-100 dark:border-zinc-800/60">
+              <div class="flex items-center justify-between text-[11px] text-slate-400 dark:text-slate-500 pt-3 border-t border-slate-200/50 dark:border-white/5">
                 <div class="flex items-center gap-3">
                   ${dateStr ? `<span>Indexed: ${dateStr}</span>` : ''}
                 </div>
@@ -800,7 +804,7 @@ import Layout from '../layouts/Layout.astro';
                 <div class="flex items-center gap-2">
                   <button
                     type="button"
-                    class="copy-link-btn px-2.5 py-1 rounded-lg border border-zinc-200 dark:border-zinc-800 bg-zinc-50 dark:bg-zinc-800/60 hover:bg-zinc-100 dark:hover:bg-zinc-700 text-zinc-600 dark:text-zinc-300 transition-colors cursor-pointer flex items-center gap-1 text-[11px]"
+                    class="copy-link-btn px-3 py-1 rounded-xl glass-panel hover:bg-white/60 dark:hover:bg-white/10 text-slate-700 dark:text-slate-300 transition-colors cursor-pointer flex items-center gap-1 text-[11px]"
                     data-url="${item.url}"
                   >
                     <svg class="size-3" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
@@ -814,7 +818,7 @@ import Layout from '../layouts/Layout.astro';
                     href="${item.url}"
                     target="_blank"
                     rel="noopener noreferrer"
-                    class="px-2.5 py-1 rounded-lg bg-zinc-100 dark:bg-zinc-800 hover:bg-zinc-200 dark:hover:bg-zinc-700 text-zinc-700 dark:text-zinc-200 transition-colors flex items-center gap-1 text-[11px]"
+                    class="px-3 py-1 rounded-xl bg-gradient-to-r from-indigo-500 to-purple-600 hover:from-indigo-400 hover:to-purple-500 text-white transition-all shadow-sm flex items-center gap-1 text-[11px] font-medium"
                   >
                     <span>Visit</span>
                     <svg class="size-3" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
