@@ -39,7 +39,7 @@ func (c *CLI) runUninstall(args []string) error {
 	}
 
 	if !*autoConfirm {
-		fmt.Fprintf(c.Out, "This will stop and remove the GoSearch OS service and delete the binary at %s.\n", execPath)
+		fmt.Fprintf(c.Out, "This will stop and remove the AuraSeek OS service and delete the binary at %s.\n", execPath)
 		if *purgeData {
 			fmt.Fprintf(c.Out, "WARNING: --purge-data was specified! The index directory at %s will be PERMANENTLY ERASED.\n", absDataDir)
 		} else {

@@ -1,6 +1,6 @@
 .PHONY: all build build-ui build-server clean test run
 
-BINARY_NAME=search-engine
+BINARY_NAME=auraseek
 
 all: build
 

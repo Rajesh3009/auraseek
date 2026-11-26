@@ -19,7 +19,7 @@ func NewStaticFetcher(timeout time.Duration, userAgent string) *StaticFetcher {
 		timeout = 15 * time.Second
 	}
 	if userAgent == "" {
-		userAgent = "GoSearchEngine/1.0 (+https://github.com/example/search_engine_go)"
+		userAgent = "GoSearchEngine/1.0 (+https://github.com/example/auraseek)"
 	}
 
 	return &StaticFetcher{

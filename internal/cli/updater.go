@@ -40,7 +40,7 @@ func (c *CLI) runUpdate(args []string) error {
 
 	checkOnly := fs.Bool("check", false, "Check for available updates without applying")
 	targetVersion := fs.String("version", "", "Target specific release version tag (e.g. v1.3.0)")
-	repo := fs.String("repo", "rajesh/search_engine_go", "GitHub owner/repo for release downloads")
+	repo := fs.String("repo", "rajesh/auraseek", "GitHub owner/repo for release downloads")
 	force := fs.Bool("force", false, "Force download and apply even if version matches current")
 
 	if err := fs.Parse(args); err != nil {
@@ -63,7 +63,7 @@ func (c *CLI) runUpdate(args []string) error {
 	if err != nil {
 		return fmt.Errorf("failed to create update request: %w", err)
 	}
-	req.Header.Set("User-Agent", "GoSearch-Updater/"+Version)
+	req.Header.Set("User-Agent", "AuraSeek-Updater/"+Version)
 
 	resp, err := client.Do(req)
 	if err != nil {
@@ -87,14 +87,14 @@ func (c *CLI) runUpdate(args []string) error {
 	fmt.Fprintf(c.Out, "Latest release: %s (published %s)\n", release.TagName, release.PublishedAt.Format("2006-01-02"))
 
 	if !isNewer && !*force && *targetVersion == "" {
-		fmt.Fprintf(c.Out, "GoSearch is already up to date (%s).\n", Version)
+		fmt.Fprintf(c.Out, "AuraSeek is already up to date (%s).\n", Version)
 		return nil
 	}
 
 	if *checkOnly {
 		if isNewer {
 			fmt.Fprintf(c.Out, "A newer version is available: %s -> %s\n", Version, release.TagName)
-			fmt.Fprintf(c.Out, "Run 'search-engine update' to download and install.\n")
+			fmt.Fprintf(c.Out, "Run 'auraseek update' to download and install.\n")
 		} else {
 			fmt.Fprintf(c.Out, "You are on the latest version (%s).\n", Version)
 		}
@@ -102,7 +102,7 @@ func (c *CLI) runUpdate(args []string) error {
 	}
 
 	// Match expected artifact name for current OS and architecture
-	expectedName := fmt.Sprintf("search-engine-%s-%s", runtime.GOOS, runtime.GOARCH)
+	expectedName := fmt.Sprintf("auraseek-%s-%s", runtime.GOOS, runtime.GOARCH)
 	if runtime.GOOS == "windows" {
 		expectedName += ".exe"
 	}
@@ -136,7 +136,7 @@ func (c *CLI) runUpdate(args []string) error {
 
 	// Download to temporary file in the same directory as the executable to guarantee same-drive atomic rename
 	execDir := filepath.Dir(execPath)
-	tempFile, err := os.CreateTemp(execDir, "search-engine-update-*.tmp")
+	tempFile, err := os.CreateTemp(execDir, "auraseek-update-*.tmp")
 	if err != nil {
 		return fmt.Errorf("failed to create temporary file for update: %w", err)
 	}
@@ -149,7 +149,7 @@ func (c *CLI) runUpdate(args []string) error {
 	if err != nil {
 		return err
 	}
-	dlReq.Header.Set("User-Agent", "GoSearch-Updater/"+Version)
+	dlReq.Header.Set("User-Agent", "AuraSeek-Updater/"+Version)
 
 	dlResp, err := client.Do(dlReq)
 	if err != nil {
@@ -204,7 +204,7 @@ func (c *CLI) runUpdate(args []string) error {
 
 	_ = os.Remove(oldPath) // Attempt immediate cleanup (on Windows may defer until restart)
 
-	fmt.Fprintf(c.Out, "Successfully updated GoSearch to %s!\n", release.TagName)
+	fmt.Fprintf(c.Out, "Successfully updated AuraSeek to %s!\n", release.TagName)
 
 	// Check if running as an active background service, and trigger restart if so
 	s, err := service.New(&serviceProgram{}, &service.Config{Name: defaultServiceName})

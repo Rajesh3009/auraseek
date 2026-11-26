@@ -11,12 +11,12 @@ import (
 	"syscall"
 	"time"
 
-	"search_engine_go/internal/api"
-	"search_engine_go/internal/cli"
-	"search_engine_go/internal/crawler"
-	"search_engine_go/internal/indexer"
-	"search_engine_go/internal/storage"
-	"search_engine_go/ui"
+	"auraseek/internal/api"
+	"auraseek/internal/cli"
+	"auraseek/internal/crawler"
+	"auraseek/internal/indexer"
+	"auraseek/internal/storage"
+	"auraseek/ui"
 )
 
 func main() {

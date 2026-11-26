@@ -1,8 +1,8 @@
-﻿# GoSearch Engine Build Script for Windows (PowerShell)
+﻿# AuraSeek Engine Build Script for Windows (PowerShell)
 $ErrorActionPreference = "Stop"
 
 Write-Host "==================================================" -ForegroundColor Cyan
-Write-Host "🔨 Building GoSearch Engine Single Binary" -ForegroundColor Cyan
+Write-Host "🔨 Building AuraSeek Engine Single Binary" -ForegroundColor Cyan
 Write-Host "==================================================" -ForegroundColor Cyan
 
 # 1. Build Astro MPA Frontend using pnpm
@@ -20,8 +20,8 @@ if (-not (Test-Path "bin")) {
     New-Item -ItemType Directory -Path "bin" | Out-Null
 }
 
-go build -ldflags="-s -w" -o bin/search-engine.exe ./cmd/server
+go build -ldflags="-s -w" -o bin/auraseek.exe ./cmd/server
 
 Write-Host "`n✅ Build Successful!" -ForegroundColor Green
-Write-Host "Standalone binary created at: bin/search-engine.exe" -ForegroundColor Green
-Write-Host "Run it with: .\bin\search-engine.exe" -ForegroundColor Cyan
+Write-Host "Standalone binary created at: bin/auraseek.exe" -ForegroundColor Green
+Write-Host "Run it with: .\bin\auraseek.exe" -ForegroundColor Cyan

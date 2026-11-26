@@ -1,4 +1,4 @@
-# 🔍 GoSearch Engine
+# 🔍 AuraSeek Web Engine
 
 A fast, lightweight, self-contained search engine written in Go with an embedded Astro Multi-Page Application (MPA) frontend, shipped as a single binary with zero external database dependencies.
 
@@ -19,11 +19,12 @@ A fast, lightweight, self-contained search engine written in Go with an embedded
 ## 🏗️ Architecture
 
 ```
-search_engine_go/
+auraseek/
 ├── cmd/
 │   └── server/          # Entrypoint (CLI flags, server lifecycle)
 ├── internal/
 │   ├── api/             # REST API (/api/search, /api/crawl, /api/stats)
+│   ├── cli/             # Multi-command CLI, service daemon, self-updater
 │   ├── crawler/         # Orchestrator, static fetcher, and chromedp dynamic fetcher
 │   ├── extractor/       # HTML parser, DOM cleaning, and internal link discovery
 │   ├── indexer/         # Bluge index manager, BM25 search, snippet highlighter
@@ -35,7 +36,7 @@ search_engine_go/
 │   │   └── layouts/Layout.astro
 │   ├── embed.go         # //go:embed all:dist
 │   └── astro.config.mjs
-├── docs/adr/            # Architecture Decision Records (0001 - 0007)
+├── docs/adr/            # Architecture Decision Records (0001 - 0015)
 ├── GLOSSARY.md          # Canonical domain model
 ├── build.ps1            # Windows PowerShell build script
 └── Makefile             # Linux/macOS build script
@@ -64,24 +65,24 @@ make build
 
 This will:
 1. Build the Astro static frontend with `pnpm run build` into `ui/dist/`
-2. Compile the Go server embedding `ui/dist/` into `bin/search-engine` (or `bin/search-engine.exe`)
+2. Compile the Go server embedding `ui/dist/` into `bin/auraseek` (or `bin/auraseek.exe`)
 
 ---
 
 ### 2. Run the Engine
 
 ```powershell
-.\bin\search-engine.exe
+.\bin\auraseek.exe
 ```
 
 CLI Commands & Options:
 ```text
 Usage:
-  search-engine [command] [flags]
+  auraseek [command] [flags]
 
 Available Commands:
-  run            Start the GoSearch server in foreground (default)
-  service        Manage GoSearch as an OS background service (install, start, stop, status, uninstall)
+  run            Start the AuraSeek server in foreground (default)
+  service        Manage AuraSeek as an OS background service (install, start, stop, status, uninstall)
   update         Check for releases and perform atomic self-update
   uninstall      Remove the OS service and installed binary
   version        Display version and build information
@@ -93,19 +94,19 @@ Run Flags (or when no command is specified):
   -no-dynamic         Disable headless browser dynamic rendering (chromedp)
 
 Service Management:
-  search-engine service install [-port ...] [-data-dir ...] [-no-dynamic]
-  search-engine service start
-  search-engine service stop
-  search-engine service restart
-  search-engine service status
-  search-engine service uninstall
+  auraseek service install [-port ...] [-data-dir ...] [-no-dynamic]
+  auraseek service start
+  auraseek service stop
+  auraseek service restart
+  auraseek service status
+  auraseek service uninstall
 
 Self-Update:
-  search-engine update --check
-  search-engine update [--version <tag>] [--force]
+  auraseek update --check
+  auraseek update [--version <tag>] [--force]
 
 Uninstallation:
-  search-engine uninstall [-y] [--purge-data]
+  auraseek uninstall [-y] [--purge-data]
 ```
 
 Once started:

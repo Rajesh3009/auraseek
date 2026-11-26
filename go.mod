@@ -1,4 +1,4 @@
-module search_engine_go
+module auraseek
 
 go 1.27.4
 

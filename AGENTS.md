@@ -4,9 +4,9 @@ Guidance for AI agents working in this repository.
 
 ## Project
 
-GoSearch is a self-contained web search engine: a Go backend (Bluge BM25 index + bbolt state + hybrid crawler) with an embedded Astro MPA frontend, shipped as one binary. It crawls Target Sites, extracts clean content, indexes pages and images, and serves a search UI and crawler dashboard.
+AuraSeek is a self-contained web search engine: a Go backend (Bluge BM25 index + bbolt state + hybrid crawler) with an embedded Astro MPA frontend, shipped as one binary. It crawls Target Sites, extracts clean content, indexes pages and images, and serves a search UI and crawler dashboard.
 
-- Module: `search_engine_go` (Go 1.22+)
+- Module: `auraseek` (Go 1.22+)
 - Backend: Go standard library, `net/http` `ServeMux`, no CGO
 - Index: `github.com/blugelabs/bluge`
 - State: `go.etcd.io/bbolt`
@@ -30,16 +30,16 @@ Keep these files consistent with the code. When a change affects two of them, up
 Windows (PowerShell):
 
 ```powershell
-.\build.ps1                          # build UI, then Go binary -> bin/search-engine.exe
+.\build.ps1                          # build UI, then Go binary -> bin/auraseek.exe
 go test ./...
 go vet ./...
-.\bin\search-engine.exe              # default :8080, data in ./data
+.\bin\auraseek.exe                   # default :8080, data in ./data
 ```
 
 Linux / macOS:
 
 ```bash
-make build        # UI + binary -> bin/search-engine
+make build        # UI + binary -> bin/auraseek
 make test         # currently just go test ./...
 make run          # build and run
 ```

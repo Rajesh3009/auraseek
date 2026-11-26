@@ -9,9 +9,9 @@ import (
 	"sync"
 	"time"
 
-	"search_engine_go/internal/extractor"
-	"search_engine_go/internal/indexer"
-	"search_engine_go/internal/storage"
+	"auraseek/internal/extractor"
+	"auraseek/internal/indexer"
+	"auraseek/internal/storage"
 )
 
 type CrawlRequest struct {

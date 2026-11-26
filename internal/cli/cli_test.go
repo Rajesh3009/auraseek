@@ -5,7 +5,7 @@ import (
 	"strings"
 	"testing"
 
-	"search_engine_go/internal/cli"
+	"auraseek/internal/cli"
 )
 
 func TestCLIVersionAndHelp(t *testing.T) {
@@ -21,8 +21,8 @@ func TestCLIVersionAndHelp(t *testing.T) {
 	if err != nil {
 		t.Fatalf("unexpected error on version: %v", err)
 	}
-	if !strings.Contains(out.String(), "GoSearch") {
-		t.Errorf("expected version output to contain 'GoSearch', got %q", out.String())
+	if !strings.Contains(out.String(), "AuraSeek") {
+		t.Errorf("expected version output to contain 'AuraSeek', got %q", out.String())
 	}
 
 	// Test Help

@@ -9,9 +9,9 @@ import (
 	"testing"
 	"time"
 
-	"search_engine_go/internal/crawler"
-	"search_engine_go/internal/indexer"
-	"search_engine_go/internal/storage"
+	"auraseek/internal/crawler"
+	"auraseek/internal/indexer"
+	"auraseek/internal/storage"
 )
 
 func TestStatsEndpointsIncludeDBSizeAndDataUsage(t *testing.T) {

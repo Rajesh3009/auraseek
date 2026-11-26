@@ -62,13 +62,13 @@ func (c *CLI) Execute(args []string) error {
 	case "uninstall":
 		return c.runUninstall(args[1:])
 	case "version", "-v", "--version":
-		fmt.Fprintf(c.Out, "GoSearch %s (commit %s, built %s)\n", Version, Commit, BuildDate)
+		fmt.Fprintf(c.Out, "AuraSeek %s (commit %s, built %s)\n", Version, Commit, BuildDate)
 		return nil
 	case "help", "-h", "--help":
 		c.printHelp()
 		return nil
 	default:
-		return fmt.Errorf("unknown command %q. Run 'search-engine help' for available commands", subcmd)
+		return fmt.Errorf("unknown command %q. Run 'auraseek help' for available commands", subcmd)
 	}
 }
 
@@ -100,14 +100,14 @@ func (c *CLI) runDefault(args []string) error {
 }
 
 func (c *CLI) printHelp() {
-	helpText := `GoSearch - Pure Go Full-Text Search Engine & Web Crawler
+	helpText := `AuraSeek - Pure Go Full-Text Search Engine & Hybrid Web Crawler
 
 Usage:
-  search-engine [command] [flags]
+  auraseek [command] [flags]
 
 Available Commands:
-  run            Start the GoSearch server in foreground (default)
-  service        Manage GoSearch as an OS background service (install, start, stop, status, uninstall)
+  run            Start the AuraSeek server in foreground (default)
+  service        Manage AuraSeek as an OS background service (install, start, stop, status, uninstall)
   update         Check for releases and perform atomic self-update
   uninstall      Remove the OS service and installed binary
   version        Display version and build information
@@ -119,17 +119,17 @@ Run Flags (or when no command is specified):
   -no-dynamic         Disable headless browser dynamic rendering (chromedp)
 
 Service Commands:
-  search-engine service install [-port ...] [-data-dir ...] [-no-dynamic]
-  search-engine service start
-  search-engine service stop
-  search-engine service restart
-  search-engine service status
-  search-engine service uninstall
+  auraseek service install [-port ...] [-data-dir ...] [-no-dynamic]
+  auraseek service start
+  auraseek service stop
+  auraseek service restart
+  auraseek service status
+  auraseek service uninstall
 
 Update Flags:
   --check             Query available updates without downloading or applying
   --version string    Install a specific version tag (e.g. v1.2.0)
-  --repo string       GitHub repository (default: "owner/search_engine_go")
+  --repo string       GitHub repository (default: "owner/auraseek")
   --force             Force re-download and apply even if version matches
 
 Uninstall Flags:

@@ -11,9 +11,9 @@ import (
 )
 
 const (
-	defaultServiceName = "GoSearch"
-	defaultDisplayName = "GoSearch Web Engine"
-	defaultDescription = "Self-contained BM25 Web Search & Crawler Service"
+	defaultServiceName = "AuraSeek"
+	defaultDisplayName = "AuraSeek Web Engine"
+	defaultDescription = "Pure Go Full-Text Search Engine & Hybrid Web Crawler"
 )
 
 // serviceProgram implements service.Interface for kardianos/service

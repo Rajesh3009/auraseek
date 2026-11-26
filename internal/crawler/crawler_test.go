@@ -5,8 +5,8 @@ import (
 	"testing"
 	"time"
 
-	"search_engine_go/internal/indexer"
-	"search_engine_go/internal/storage"
+	"auraseek/internal/indexer"
+	"auraseek/internal/storage"
 )
 
 func TestStartJobAutoAddsToAllowlist(t *testing.T) {
