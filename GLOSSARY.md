@@ -99,3 +99,15 @@ _Avoid_: Crawl mask, url filter, path whitelist
 **Sitemap Ingestion**:
 The automated discovery, downloading, and XML parsing of a Target Site's `sitemap.xml` or `sitemap_index.xml` to populate the Crawl Job queue directly.
 _Avoid_: Sitemap feed, xml scraper, url bulk import
+
+**Service Manager**:
+The system facility and CLI coordinator responsible for registering, configuring, starting, and monitoring GoSearch as a managed background OS daemon (Windows Service, systemd, or launchd).
+_Avoid_: Daemonizer, task runner, process wrapper
+
+**Self-Update**:
+The automated mechanism that checks release feeds, downloads matching binary artifacts, verifies authenticity checksums, and atomically replaces the running executable with automatic rollback on failure.
+_Avoid_: Auto-patcher, binary refresher, hot reload
+
+**Data Purge**:
+The explicit, confirmed deletion of persistent search indices, bbolt state databases, and metadata directories during uninstallation.
+_Avoid_: Clear storage, wipe db, reset state

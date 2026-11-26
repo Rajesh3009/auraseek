@@ -2,7 +2,6 @@ package main
 
 import (
 	"context"
-	"flag"
 	"fmt"
 	"log"
 	"net/http"
@@ -13,6 +12,7 @@ import (
 	"time"
 
 	"search_engine_go/internal/api"
+	"search_engine_go/internal/cli"
 	"search_engine_go/internal/crawler"
 	"search_engine_go/internal/indexer"
 	"search_engine_go/internal/storage"
@@ -20,35 +20,40 @@ import (
 )
 
 func main() {
-	port := flag.Int("port", 8080, "HTTP server listening port")
-	dataDir := flag.String("data-dir", "./data", "Directory to store Bluge index and bbolt crawler state")
-	disableDynamic := flag.Bool("no-dynamic", false, "Disable dynamic headless browser (chromedp)")
-	flag.Parse()
+	c := cli.New()
+	c.StartServerFn = startServer
 
-	if err := os.MkdirAll(*dataDir, 0755); err != nil {
-		log.Fatalf("failed to create data dir %s: %v", *dataDir, err)
+	if err := c.Execute(os.Args[1:]); err != nil {
+		fmt.Fprintf(os.Stderr, "Error: %v\n", err)
+		os.Exit(1)
+	}
+}
+
+func startServer(opts cli.ServerOptions) error {
+	if err := os.MkdirAll(opts.DataDir, 0755); err != nil {
+		return fmt.Errorf("failed to create data dir %s: %w", opts.DataDir, err)
 	}
 
 	// 1. Initialize bbolt storage
-	dbPath := filepath.Join(*dataDir, "crawler.db")
+	dbPath := filepath.Join(opts.DataDir, "crawler.db")
 	store, err := storage.Open(dbPath)
 	if err != nil {
-		log.Fatalf("failed to initialize storage: %v", err)
+		return fmt.Errorf("failed to initialize storage: %w", err)
 	}
 	defer store.Close()
 
 	// 2. Initialize Bluge search index
-	indexPath := filepath.Join(*dataDir, "index")
+	indexPath := filepath.Join(opts.DataDir, "index")
 	idx, err := indexer.Open(indexPath)
 	if err != nil {
-		log.Fatalf("failed to initialize bluge indexer: %v", err)
+		return fmt.Errorf("failed to initialize bluge indexer: %w", err)
 	}
 	defer idx.Close()
 
 	// 3. Initialize Fetchers
 	staticFetcher := crawler.NewStaticFetcher(15*time.Second, "")
 	var dynamicFetcher *crawler.DynamicFetcher
-	if !*disableDynamic {
+	if !opts.DisableDynamic {
 		dynamicFetcher = crawler.NewDynamicFetcher(25*time.Second, "")
 		defer dynamicFetcher.Close()
 	}
@@ -67,7 +72,7 @@ func main() {
 	mux.Handle("/", ui.Handler())
 
 	server := &http.Server{
-		Addr:         fmt.Sprintf(":%d", *port),
+		Addr:         fmt.Sprintf(":%d", opts.Port),
 		Handler:      mux,
 		ReadTimeout:  30 * time.Second,
 		WriteTimeout: 60 * time.Second,
@@ -78,22 +83,27 @@ func main() {
 	stop := make(chan os.Signal, 1)
 	signal.Notify(stop, os.Interrupt, syscall.SIGTERM)
 
+	serverErrCh := make(chan error, 1)
 	go func() {
 		fmt.Println("==================================================")
 		fmt.Printf("🔍 GoSearch Engine is running!\n")
-		fmt.Printf("🌐 Search Interface : http://localhost:%d/\n", *port)
-		fmt.Printf("🛠️  Crawler Admin    : http://localhost:%d/admin/\n", *port)
-		fmt.Printf("📦 Storage Path     : %s\n", *dataDir)
-		fmt.Printf("🤖 Hybrid Rendering : %v\n", !*disableDynamic)
+		fmt.Printf("🌐 Search Interface : http://localhost:%d/\n", opts.Port)
+		fmt.Printf("🛠️  Crawler Admin    : http://localhost:%d/admin/\n", opts.Port)
+		fmt.Printf("📦 Storage Path     : %s\n", opts.DataDir)
+		fmt.Printf("🤖 Hybrid Rendering : %v\n", !opts.DisableDynamic)
 		fmt.Println("==================================================")
 
 		if err := server.ListenAndServe(); err != nil && err != http.ErrServerClosed {
-			log.Fatalf("HTTP server error: %v", err)
+			serverErrCh <- err
 		}
 	}()
 
-	<-stop
-	fmt.Println("\nShutting down GoSearch Engine...")
+	select {
+	case err := <-serverErrCh:
+		return fmt.Errorf("HTTP server error: %w", err)
+	case <-stop:
+		fmt.Println("\nShutting down GoSearch Engine...")
+	}
 
 	// Gracefully stop all active crawler jobs before stopping HTTP and closing DB
 	if stoppedCount := crw.StopAllJobs(); stoppedCount > 0 {
@@ -109,4 +119,5 @@ func main() {
 	}
 
 	fmt.Println("Shutdown complete. Goodbye!")
+	return nil
 }

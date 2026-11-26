@@ -74,14 +74,38 @@ This will:
 .\bin\search-engine.exe
 ```
 
-CLI Options:
-```
-  -port int
-        HTTP server listening port (default 8080)
-  -data-dir string
-        Directory to store Bluge index and bbolt state (default "./data")
-  -no-dynamic
-        Disable dynamic headless browser (chromedp)
+CLI Commands & Options:
+```text
+Usage:
+  search-engine [command] [flags]
+
+Available Commands:
+  run            Start the GoSearch server in foreground (default)
+  service        Manage GoSearch as an OS background service (install, start, stop, status, uninstall)
+  update         Check for releases and perform atomic self-update
+  uninstall      Remove the OS service and installed binary
+  version        Display version and build information
+  help           Show help for commands
+
+Run Flags (or when no command is specified):
+  -port int           HTTP server listening port (default: 8080)
+  -data-dir string    Data directory for Bluge index and bbolt database (default: "./data")
+  -no-dynamic         Disable headless browser dynamic rendering (chromedp)
+
+Service Management:
+  search-engine service install [-port ...] [-data-dir ...] [-no-dynamic]
+  search-engine service start
+  search-engine service stop
+  search-engine service restart
+  search-engine service status
+  search-engine service uninstall
+
+Self-Update:
+  search-engine update --check
+  search-engine update [--version <tag>] [--force]
+
+Uninstallation:
+  search-engine uninstall [-y] [--purge-data]
 ```
 
 Once started:
