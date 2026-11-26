@@ -8,11 +8,11 @@ import (
 	"os"
 )
 
-// Current semantic version and build metadata
+// Current semantic version and build metadata (injected via -ldflags during build)
 var (
-	Version   = "v1.2.0"
-	Commit    = "HEAD"
-	BuildDate = "2026-11-26"
+	Version   = "v1.0.0"
+	Commit    = "dev"
+	BuildDate = "unknown"
 )
 
 // ServerOptions holds parameters required to launch the GoSearch engine
@@ -128,7 +128,7 @@ Service Commands:
 
 Update Flags:
   --check             Query available updates without downloading or applying
-  --version string    Install a specific version tag (e.g. v1.2.0)
+  --version string    Install a specific version tag (e.g. v1.0.0)
   --repo string       GitHub repository (default: "owner/auraseek")
   --force             Force re-download and apply even if version matches
 

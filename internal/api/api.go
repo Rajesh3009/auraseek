@@ -10,6 +10,7 @@ import (
 	"strings"
 	"time"
 
+	"auraseek/internal/cli"
 	"auraseek/internal/crawler"
 	"auraseek/internal/indexer"
 	"auraseek/internal/storage"
@@ -54,6 +55,15 @@ func (s *Server) RegisterRoutes(mux *http.ServeMux) {
 	mux.HandleFunc("GET /api/icon", s.handleFaviconIcon)
 	mux.HandleFunc("GET /api/pagerank", s.handleGetPageRank)
 	mux.HandleFunc("POST /api/pagerank/recompute", s.handleRecomputePageRank)
+	mux.HandleFunc("GET /api/version", s.handleVersion)
+}
+
+func (s *Server) handleVersion(w http.ResponseWriter, r *http.Request) {
+	writeJSON(w, http.StatusOK, map[string]string{
+		"version":    cli.Version,
+		"commit":     cli.Commit,
+		"build_date": cli.BuildDate,
+	})
 }
 
 func (s *Server) handleSearch(w http.ResponseWriter, r *http.Request) {

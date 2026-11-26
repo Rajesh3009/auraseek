@@ -312,4 +312,20 @@ func TestPageRankAndIconEndpoints(t *testing.T) {
 	if recIcon.Header().Get("Content-Type") != "image/svg+xml" {
 		t.Fatalf("expected image/svg+xml fallback icon, got %s", recIcon.Header().Get("Content-Type"))
 	}
+
+	// 4. Version endpoint
+	reqVer := httptest.NewRequest(http.MethodGet, "/api/version", nil)
+	recVer := httptest.NewRecorder()
+	mux.ServeHTTP(recVer, reqVer)
+	if recVer.Code != http.StatusOK {
+		t.Fatalf("expected 200 OK from /api/version, got %d", recVer.Code)
+	}
+
+	var verData map[string]string
+	if err := json.Unmarshal(recVer.Body.Bytes(), &verData); err != nil {
+		t.Fatalf("failed to decode version json: %v", err)
+	}
+	if verData["version"] == "" {
+		t.Errorf("expected version field in /api/version response")
+	}
 }

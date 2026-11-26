@@ -1,0 +1,93 @@
+name: Release & Publish
+
+on:
+  push:
+    tags:
+      - 'v*.*.*'
+
+permissions:
+  contents: write
+
+jobs:
+  build-release:
+    name: Build & Release Multi-Platform Binaries
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Set up Go
+        uses: actions/setup-go@v5
+        with:
+          go-version: '1.24'
+          check-latest: true
+
+      - name: Set up Node.js & pnpm
+        uses: pnpm/action-setup@v4
+        with:
+          version: 9
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+          cache: 'pnpm'
+          cache-dependency-path: 'ui/pnpm-lock.yaml'
+
+      - name: Build Astro UI
+        run: |
+          cd ui
+          pnpm install --frozen-lockfile
+          pnpm run build
+          cd ..
+
+      - name: Extract Release Metadata
+        id: meta
+        run: |
+          TAG=${GITHUB_REF#refs/tags/}
+          COMMIT=$(git rev-parse --short HEAD)
+          BUILD_DATE=$(date -u +%Y-%m-%d)
+          echo "tag=${TAG}" >> $GITHUB_OUTPUT
+          echo "commit=${COMMIT}" >> $GITHUB_OUTPUT
+          echo "build_date=${BUILD_DATE}" >> $GITHUB_OUTPUT
+
+      - name: Compile Cross-Platform Binaries
+        env:
+          TAG: ${{ steps.meta.outputs.tag }}
+          COMMIT: ${{ steps.meta.outputs.commit }}
+          BUILD_DATE: ${{ steps.meta.outputs.build_date }}
+        run: |
+          mkdir -p dist
+          LDFLAGS="-s -w -X auraseek/internal/cli.Version=${TAG} -X auraseek/internal/cli.Commit=${COMMIT} -X auraseek/internal/cli.BuildDate=${BUILD_DATE}"
+
+          # Windows amd64
+          CGO_ENABLED=0 GOOS=windows GOARCH=amd64 go build -ldflags="${LDFLAGS}" -o dist/auraseek-windows-amd64.exe ./cmd/server
+
+          # Linux amd64
+          CGO_ENABLED=0 GOOS=linux GOARCH=amd64 go build -ldflags="${LDFLAGS}" -o dist/auraseek-linux-amd64 ./cmd/server
+
+          # macOS arm64 (Apple Silicon)
+          CGO_ENABLED=0 GOOS=darwin GOARCH=arm64 go build -ldflags="${LDFLAGS}" -o dist/auraseek-darwin-arm64 ./cmd/server
+
+          # macOS amd64 (Intel)
+          CGO_ENABLED=0 GOOS=darwin GOARCH=amd64 go build -ldflags="${LDFLAGS}" -o dist/auraseek-darwin-amd64 ./cmd/server
+
+      - name: Generate Checksums
+        run: |
+          cd dist
+          sha256sum auraseek-* > checksums.txt
+          cat checksums.txt
+          cd ..
+
+      - name: Create GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          name: "AuraSeek ${{ steps.meta.outputs.tag }}"
+          generate_release_notes: true
+          files: |
+            dist/auraseek-windows-amd64.exe
+            dist/auraseek-linux-amd64
+            dist/auraseek-darwin-arm64
+            dist/auraseek-darwin-amd64
+            dist/checksums.txt

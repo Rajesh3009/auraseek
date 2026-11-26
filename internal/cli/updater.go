@@ -253,7 +253,7 @@ func verifyChecksum(client *http.Client, url, filename, expectedHash string) err
 	return errors.New("file not found in checksum manifest")
 }
 
-// Simple semver tag comparison (e.g. v1.2.0 vs v1.3.0)
+// Simple semver tag comparison (e.g. v1.0.0 vs v1.1.0)
 func isVersionNewer(current, latest string) bool {
 	c := strings.TrimPrefix(current, "v")
 	l := strings.TrimPrefix(latest, "v")
