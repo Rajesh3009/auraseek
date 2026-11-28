@@ -47,7 +47,7 @@ func (c *CLI) Execute(args []string) error {
 	}
 
 	subcmd := args[0]
-	// Handle flags passed directly without a subcommand (e.g. search-engine -port 9000)
+	// Handle flags passed directly without a subcommand (e.g. auraseek -port 9000)
 	if len(subcmd) > 0 && subcmd[0] == '-' {
 		return c.runDefault(args)
 	}

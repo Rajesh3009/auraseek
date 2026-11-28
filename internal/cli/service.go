@@ -40,7 +40,7 @@ func (p *serviceProgram) Stop(s service.Service) error {
 
 func (c *CLI) runService(args []string) error {
 	if len(args) == 0 {
-		return fmt.Errorf("missing service action. Usage: search-engine service [install|start|stop|restart|status|uninstall]")
+		return fmt.Errorf("missing service action. Usage: auraseek service [install|start|stop|restart|status|uninstall]")
 	}
 
 	action := args[0]
@@ -115,7 +115,7 @@ func (c *CLI) runService(args []string) error {
 		fmt.Fprintf(c.Out, "Successfully registered service %q.\n", svcConfig.DisplayName)
 		fmt.Fprintf(c.Out, "Binary path: %s\n", execPath)
 		fmt.Fprintf(c.Out, "Port: %d | Data Dir: %s\n", *port, absDataDir)
-		fmt.Fprintf(c.Out, "To start now: search-engine service start\n")
+		fmt.Fprintf(c.Out, "To start now: auraseek service start\n")
 		return nil
 
 	case "uninstall", "remove":
