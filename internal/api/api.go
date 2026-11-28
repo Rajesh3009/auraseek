@@ -53,6 +53,7 @@ func (s *Server) RegisterRoutes(mux *http.ServeMux) {
 	mux.HandleFunc("GET /api/filter-mode", s.handleGetFilterMode)
 	mux.HandleFunc("POST /api/filter-mode", s.handleSetFilterMode)
 	mux.HandleFunc("GET /api/icon", s.handleFaviconIcon)
+	mux.HandleFunc("GET /api/snapshot", s.handleSnapshot)
 	mux.HandleFunc("GET /api/pagerank", s.handleGetPageRank)
 	mux.HandleFunc("POST /api/pagerank/recompute", s.handleRecomputePageRank)
 	mux.HandleFunc("GET /api/version", s.handleVersion)
@@ -589,6 +590,9 @@ func (s *Server) handleAddBlocklist(w http.ResponseWriter, r *http.Request) {
 		log.Printf("[api] warning: purge index for %s failed: %v", norm, err)
 	}
 
+	// 4. Purge cached snapshots from bbolt
+	_, _ = s.store.DeleteSnapshotsByDomain(norm)
+
 	writeJSON(w, http.StatusOK, map[string]any{
 		"status":       "blocked",
 		"domain":       norm,
@@ -627,6 +631,7 @@ func (s *Server) handleBulkAddBlocklist(w http.ResponseWriter, r *http.Request) 
 			totalStopped += stopped
 			purged, _ := s.indexer.DeleteByDomain(r.Context(), norm)
 			totalPurged += purged
+			_, _ = s.store.DeleteSnapshotsByDomain(norm)
 		}
 	}
 
@@ -901,6 +906,28 @@ func (s *Server) handleRecomputePageRank(w http.ResponseWriter, r *http.Request)
 		"took_ms": took.Milliseconds(),
 		"scores":  scores,
 	})
+}
+
+func (s *Server) handleSnapshot(w http.ResponseWriter, r *http.Request) {
+	pageURL := strings.TrimSpace(r.URL.Query().Get("url"))
+	if pageURL == "" {
+		writeJSON(w, http.StatusBadRequest, map[string]string{"error": "url parameter is required"})
+		return
+	}
+
+	htmlContent, err := s.store.GetSnapshot(pageURL)
+	if err != nil {
+		writeJSON(w, http.StatusNotFound, map[string]string{"error": fmt.Sprintf("no snapshot available for %s", pageURL)})
+		return
+	}
+
+	// Security sandbox headers for safe inline rendering
+	w.Header().Set("Content-Type", "text/html; charset=utf-8")
+	w.Header().Set("Content-Security-Policy", "default-src 'none'; style-src 'unsafe-inline' https: http:; img-src data: https: http:; font-src data: https: http:; frame-ancestors 'self'; script-src 'none';")
+	w.Header().Set("X-Content-Type-Options", "nosniff")
+	w.Header().Set("X-Frame-Options", "SAMEORIGIN")
+	w.WriteHeader(http.StatusOK)
+	_, _ = w.Write([]byte(htmlContent))
 }
 
 func writeJSON(w http.ResponseWriter, status int, data any) {

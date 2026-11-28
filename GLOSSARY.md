@@ -111,3 +111,11 @@ _Avoid_: Auto-patcher, binary refresher, hot reload
 **Data Purge**:
 The explicit, confirmed deletion of persistent search indices, bbolt state databases, and metadata directories during uninstallation.
 _Avoid_: Clear storage, wipe db, reset state
+
+**Cached Snapshot**:
+A compressed, sanitized HTML representation of a crawled Page retained in persistent storage, served in a read-only viewer when the live Target Site is unreachable or when historical inspection is requested.
+_Avoid_: Page cache, stored copy, html dump, snapshot archive
+
+**Preview Modal**:
+An interactive dialog on the search interface that overlays a responsive, sandboxed rendering or metadata inspection of a selected Result Card without navigating away from active search results.
+_Avoid_: Quick look popup, page previewer, detail view

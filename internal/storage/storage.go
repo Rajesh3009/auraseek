@@ -2,9 +2,11 @@ package storage
 
 import (
 	"bytes"
+	"compress/gzip"
 	"encoding/binary"
 	"encoding/json"
 	"fmt"
+	"io"
 	"net/url"
 	"os"
 	"sort"
@@ -26,6 +28,7 @@ var (
 	bucketAllowlist  = []byte("universal_allowlist")
 	bucketPageRank   = []byte("pagerank_scores")
 	bucketFavicons   = []byte("cached_favicons")
+	bucketSnapshots  = []byte("cached_snapshots")
 )
 
 type BlocklistEntry struct {
@@ -110,7 +113,7 @@ func Open(dbPath string) (*Store, error) {
 	}
 
 	err = db.Update(func(tx *bolt.Tx) error {
-		for _, b := range [][]byte{bucketJobs, bucketVisited, bucketQueue, bucketEdges, bucketDiscovered, bucketMetrics, bucketBlocklist, bucketAllowlist, bucketPageRank, bucketFavicons} {
+		for _, b := range [][]byte{bucketJobs, bucketVisited, bucketQueue, bucketEdges, bucketDiscovered, bucketMetrics, bucketBlocklist, bucketAllowlist, bucketPageRank, bucketFavicons, bucketSnapshots} {
 			if _, err := tx.CreateBucketIfNotExists(b); err != nil {
 				return fmt.Errorf("create bucket %s: %w", string(b), err)
 			}
@@ -979,6 +982,112 @@ func (s *Store) IsDomainAllowed(domain string) (bool, error) {
 	return allowed, err
 }
 
+// SaveSnapshot saves gzip-compressed raw HTML for a URL, adhering to a 2MB uncompressed cap
+func (s *Store) SaveSnapshot(pageURL string, rawHTML string) error {
+	trimmedURL := strings.TrimSpace(pageURL)
+	if trimmedURL == "" {
+		return fmt.Errorf("empty url for snapshot")
+	}
+
+	// Cap at 2MB uncompressed HTML
+	const maxSnapshotBytes = 2 * 1024 * 1024
+	if len(rawHTML) > maxSnapshotBytes {
+		rawHTML = rawHTML[:maxSnapshotBytes]
+	}
+
+	var buf bytes.Buffer
+	gw := gzip.NewWriter(&buf)
+	if _, err := gw.Write([]byte(rawHTML)); err != nil {
+		_ = gw.Close()
+		return fmt.Errorf("gzip compress snapshot: %w", err)
+	}
+	if err := gw.Close(); err != nil {
+		return fmt.Errorf("gzip close: %w", err)
+	}
+
+	return s.db.Update(func(tx *bolt.Tx) error {
+		b := tx.Bucket(bucketSnapshots)
+		if b == nil {
+			return fmt.Errorf("snapshots bucket missing")
+		}
+		return b.Put([]byte(trimmedURL), buf.Bytes())
+	})
+}
+
+// GetSnapshot retrieves and decompresses the cached HTML snapshot for a given URL
+func (s *Store) GetSnapshot(pageURL string) (string, error) {
+	trimmedURL := strings.TrimSpace(pageURL)
+	if trimmedURL == "" {
+		return "", fmt.Errorf("empty url for snapshot")
+	}
+
+	var gzippedData []byte
+	err := s.db.View(func(tx *bolt.Tx) error {
+		b := tx.Bucket(bucketSnapshots)
+		if b == nil {
+			return nil
+		}
+		val := b.Get([]byte(trimmedURL))
+		if val != nil {
+			gzippedData = make([]byte, len(val))
+			copy(gzippedData, val)
+		}
+		return nil
+	})
+	if err != nil {
+		return "", err
+	}
+	if len(gzippedData) == 0 {
+		return "", fmt.Errorf("snapshot not found for %s", trimmedURL)
+	}
+
+	gr, err := gzip.NewReader(bytes.NewReader(gzippedData))
+	if err != nil {
+		return "", fmt.Errorf("decompress gzip snapshot: %w", err)
+	}
+	defer gr.Close()
+
+	decompressed, err := io.ReadAll(gr)
+	if err != nil {
+		return "", fmt.Errorf("read decompressed snapshot: %w", err)
+	}
+
+	return string(decompressed), nil
+}
+
+// DeleteSnapshotsByDomain deletes all cached snapshots for a specific domain
+func (s *Store) DeleteSnapshotsByDomain(domain string) (int, error) {
+	norm := NormalizeDomain(domain)
+	if norm == "" {
+		return 0, nil
+	}
+
+	deleted := 0
+	err := s.db.Update(func(tx *bolt.Tx) error {
+		b := tx.Bucket(bucketSnapshots)
+		if b == nil {
+			return nil
+		}
+		var keysToDelete [][]byte
+		c := b.Cursor()
+		for k, _ := c.First(); k != nil; k, _ = c.Next() {
+			kStr := string(k)
+			if parsed, err := url.Parse(kStr); err == nil {
+				if strings.EqualFold(parsed.Hostname(), norm) || strings.HasSuffix(strings.ToLower(parsed.Hostname()), "."+norm) {
+					keysToDelete = append(keysToDelete, append([]byte(nil), k...))
+				}
+			}
+		}
+		for _, k := range keysToDelete {
+			if err := b.Delete(k); err == nil {
+				deleted++
+			}
+		}
+		return nil
+	})
+	return deleted, err
+}
+
 // IsDomainPermitted evaluates whether a domain may be crawled based on the active filter mode
 func (s *Store) IsDomainPermitted(domain string) (bool, error) {
 	norm := NormalizeDomain(domain)
@@ -1011,3 +1120,4 @@ func (s *Store) IsDomainPermitted(domain string) (bool, error) {
 	}
 	return true, nil
 }
+

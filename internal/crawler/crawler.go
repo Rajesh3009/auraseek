@@ -391,6 +391,11 @@ func (c *Crawler) runJob(ctx context.Context, jobID string, isChildDiscovery boo
 				continue
 			}
 
+			// Persist Gzipped HTML Snapshot
+			if err := c.store.SaveSnapshot(content.URL, result.BodyHTML); err != nil {
+				log.Printf("[crawler] warning: snapshot save failed for %s: %v", content.URL, err)
+			}
+
 			// Index Page into Bluge
 			err = c.indexer.IndexPage(indexer.IndexedPage{
 				URL:         content.URL,

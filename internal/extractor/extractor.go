@@ -214,6 +214,16 @@ func Extract(rawHTML string, base *url.URL) (*PageContent, error) {
 		content.Title = base.String()
 	}
 
+	// Determine Lead Image (og:image -> twitter:image -> first good content image)
+	if content.OGImage == "" && len(content.Images) > 0 {
+		for _, img := range content.Images {
+			if img.Width >= 100 || img.Height >= 100 || (img.Width == 0 && img.Height == 0) {
+				content.OGImage = img.ImageURL
+				break
+			}
+		}
+	}
+
 	// Heuristic to detect if static fetch returned an empty SPA shell
 	lowerHTML := strings.ToLower(rawHTML)
 	hasSPAShell := strings.Contains(lowerHTML, `id="root"`) ||

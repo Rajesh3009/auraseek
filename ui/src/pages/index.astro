@@ -302,6 +302,98 @@ import Layout from '../layouts/Layout.astro';
       </div>
     </div>
   </div>
+
+  <!-- CACHED SNAPSHOT / READER PREVIEW MODAL -->
+  <div
+    id="preview-modal"
+    class="fixed inset-0 z-50 hidden bg-zinc-950/85 backdrop-blur-md flex items-center justify-center p-3 sm:p-6 transition-opacity duration-200"
+    role="dialog"
+    aria-modal="true"
+  >
+    <div class="relative max-w-4xl w-full bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 rounded-2xl shadow-2xl overflow-hidden flex flex-col max-h-[92vh]">
+      <!-- Header -->
+      <div class="p-3.5 sm:p-4 border-b border-zinc-200 dark:border-zinc-800 flex items-center justify-between bg-zinc-50 dark:bg-zinc-950/60">
+        <div class="flex items-center gap-2 truncate pr-4">
+          <span class="size-2 rounded-full bg-emerald-500 shrink-0"></span>
+          <span class="text-xs sm:text-sm font-bold text-zinc-900 dark:text-zinc-100 truncate" id="preview-modal-title">Cached Snapshot Preview</span>
+        </div>
+        <div class="flex items-center gap-2 shrink-0">
+          <!-- View Mode Toggle -->
+          <div class="inline-flex rounded-xl p-0.5 bg-zinc-200/80 dark:bg-zinc-800 text-[11px] font-medium">
+            <button type="button" id="toggle-reader-btn" class="px-2.5 py-1 rounded-lg bg-white dark:bg-zinc-900 text-zinc-900 dark:text-white font-semibold shadow-2xs transition-all cursor-pointer">
+              Reader Mode
+            </button>
+            <button type="button" id="toggle-snapshot-btn" class="px-2.5 py-1 rounded-lg text-zinc-600 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-white transition-all cursor-pointer">
+              Original HTML
+            </button>
+          </div>
+          <button
+            type="button"
+            id="preview-close-btn"
+            class="p-1.5 rounded-lg text-zinc-500 hover:text-zinc-900 dark:text-zinc-400 dark:hover:text-white hover:bg-zinc-200 dark:hover:bg-zinc-800 transition-colors cursor-pointer"
+            title="Close (Esc)"
+          >
+            <svg class="size-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <line x1="18" y1="6" x2="6" y2="18"></line>
+              <line x1="6" y1="6" x2="18" y2="18"></line>
+            </svg>
+          </button>
+        </div>
+      </div>
+
+      <!-- Content Area -->
+      <div class="flex-1 overflow-y-auto min-h-[350px] relative bg-zinc-50/50 dark:bg-zinc-950/40">
+        <!-- Reader View -->
+        <div id="preview-reader-view" class="p-6 sm:p-8 max-w-3xl mx-auto space-y-4">
+          <div class="flex items-center gap-2 text-xs text-zinc-500 dark:text-zinc-400 pb-2 border-b border-zinc-200 dark:border-zinc-800">
+            <span id="preview-reader-domain" class="font-semibold text-blue-600 dark:text-blue-400"></span>
+            <span>&bull;</span>
+            <span id="preview-reader-url" class="truncate text-[11px] font-mono"></span>
+          </div>
+          <h1 id="preview-reader-h1" class="text-xl sm:text-2xl font-bold text-zinc-900 dark:text-zinc-50 leading-snug"></h1>
+          <div id="preview-reader-img-container" class="hidden rounded-xl overflow-hidden max-h-72 border border-zinc-200 dark:border-zinc-800 bg-black/10">
+            <img id="preview-reader-img" src="" alt="Featured image" class="w-full h-full object-cover" />
+          </div>
+          <div id="preview-reader-body" class="text-sm leading-relaxed text-zinc-700 dark:text-zinc-300 space-y-3 font-serif"></div>
+        </div>
+
+        <!-- Sandboxed Snapshot Iframe -->
+        <div id="preview-snapshot-view" class="hidden w-full h-[65vh]">
+          <iframe
+            id="preview-iframe"
+            src=""
+            class="w-full h-full border-0 bg-white"
+            sandbox="allow-same-origin"
+            loading="lazy"
+          ></iframe>
+        </div>
+      </div>
+
+      <!-- Footer -->
+      <div class="p-3 sm:p-4 border-t border-zinc-200 dark:border-zinc-800 bg-zinc-50 dark:bg-zinc-950/80 flex items-center justify-between text-xs">
+        <span class="text-zinc-500 dark:text-zinc-400 text-[11px] flex items-center gap-1.5">
+          <span class="size-1.5 rounded-full bg-emerald-500"></span>
+          Sandboxed offline archive snapshot
+        </span>
+        <div class="flex items-center gap-2">
+          <a
+            id="preview-external-link"
+            href="#"
+            target="_blank"
+            rel="noopener noreferrer"
+            class="px-3 py-1.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-medium transition-colors flex items-center gap-1.5 text-xs"
+          >
+            <span>Visit Live Site</span>
+            <svg class="size-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"></path>
+              <polyline points="15 3 21 3 21 9"></polyline>
+              <line x1="10" y1="14" x2="21" y2="3"></line>
+            </svg>
+          </a>
+        </div>
+      </div>
+    </div>
+  </div>
 </Layout>
 
 <script>
@@ -370,6 +462,24 @@ import Layout from '../layouts/Layout.astro';
   const modalCopyBtn = document.getElementById('modal-copy-btn') as HTMLButtonElement;
   const modalCloseBtn = document.getElementById('modal-close-btn') as HTMLButtonElement;
   let activeModalImageUrl = '';
+
+  // Cached Snapshot / Preview Modal elements
+  const previewModal = document.getElementById('preview-modal') as HTMLDivElement;
+  const previewModalTitle = document.getElementById('preview-modal-title') as HTMLSpanElement;
+  const toggleReaderBtn = document.getElementById('toggle-reader-btn') as HTMLButtonElement;
+  const toggleSnapshotBtn = document.getElementById('toggle-snapshot-btn') as HTMLButtonElement;
+  const previewCloseBtn = document.getElementById('preview-close-btn') as HTMLButtonElement;
+  const previewReaderView = document.getElementById('preview-reader-view') as HTMLDivElement;
+  const previewSnapshotView = document.getElementById('preview-snapshot-view') as HTMLDivElement;
+  const previewReaderDomain = document.getElementById('preview-reader-domain') as HTMLSpanElement;
+  const previewReaderUrl = document.getElementById('preview-reader-url') as HTMLSpanElement;
+  const previewReaderH1 = document.getElementById('preview-reader-h1') as HTMLHeadingElement;
+  const previewReaderImgContainer = document.getElementById('preview-reader-img-container') as HTMLDivElement;
+  const previewReaderImg = document.getElementById('preview-reader-img') as HTMLImageElement;
+  const previewReaderBody = document.getElementById('preview-reader-body') as HTMLDivElement;
+  const previewIframe = document.getElementById('preview-iframe') as HTMLIFrameElement;
+  const previewExternalLink = document.getElementById('preview-external-link') as HTMLAnchorElement;
+  let activePreviewItem: any = null;
 
   function updateClearBtn() {
     if (input.value.trim()) {
@@ -443,13 +553,80 @@ import Layout from '../layouts/Layout.astro';
     document.body.style.overflow = '';
   }
 
+  // Preview Modal Handlers
+  function openPreviewModal(item: any) {
+    activePreviewItem = item;
+    let domain = item.domain || '';
+    try {
+      if (!domain) domain = new URL(item.url).hostname;
+    } catch (_) {
+      domain = item.url;
+    }
+
+    previewModalTitle.textContent = item.title || item.url;
+    previewReaderDomain.textContent = domain;
+    previewReaderUrl.textContent = item.url;
+    previewReaderH1.textContent = item.title || item.url;
+    previewExternalLink.href = item.url;
+
+    if (item.og_image) {
+      previewReaderImg.src = item.og_image;
+      previewReaderImgContainer.classList.remove('hidden');
+    } else {
+      previewReaderImgContainer.classList.add('hidden');
+    }
+
+    // Set body content (use full snippet or paragraph breakdown)
+    const rawSnippet = item.snippet || item.description || 'No additional text excerpt retained.';
+    previewReaderBody.innerHTML = `<p>${rawSnippet.replace(/<\/?mark[^>]*>/g, '').replace(/<\/?b>/g, '')}</p>`;
+
+    // Prepare snapshot iframe URL
+    previewIframe.src = `/api/snapshot?url=${encodeURIComponent(item.url)}`;
+
+    // Default to reader mode
+    showReaderView();
+
+    previewModal.classList.remove('hidden');
+    document.body.style.overflow = 'hidden';
+  }
+
+  function closePreviewModal() {
+    previewModal.classList.add('hidden');
+    previewIframe.src = '';
+    document.body.style.overflow = '';
+  }
+
+  function showReaderView() {
+    previewReaderView.classList.remove('hidden');
+    previewSnapshotView.classList.add('hidden');
+    toggleReaderBtn.className = 'px-2.5 py-1 rounded-lg bg-white dark:bg-zinc-900 text-zinc-900 dark:text-white font-semibold shadow-2xs transition-all cursor-pointer';
+    toggleSnapshotBtn.className = 'px-2.5 py-1 rounded-lg text-zinc-600 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-white transition-all cursor-pointer';
+  }
+
+  function showSnapshotView() {
+    previewReaderView.classList.add('hidden');
+    previewSnapshotView.classList.remove('hidden');
+    toggleSnapshotBtn.className = 'px-2.5 py-1 rounded-lg bg-white dark:bg-zinc-900 text-zinc-900 dark:text-white font-semibold shadow-2xs transition-all cursor-pointer';
+    toggleReaderBtn.className = 'px-2.5 py-1 rounded-lg text-zinc-600 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-white transition-all cursor-pointer';
+  }
+
+  toggleReaderBtn.addEventListener('click', showReaderView);
+  toggleSnapshotBtn.addEventListener('click', showSnapshotView);
+  previewCloseBtn.addEventListener('click', closePreviewModal);
+  previewModal.addEventListener('click', (e) => {
+    if (e.target === previewModal) closePreviewModal();
+  });
   modalCloseBtn.addEventListener('click', closeLightbox);
   modal.addEventListener('click', (e) => {
     if (e.target === modal) closeLightbox();
   });
   document.addEventListener('keydown', (e) => {
-    if (e.key === 'Escape' && !modal.classList.contains('hidden')) {
-      closeLightbox();
+    if (e.key === 'Escape') {
+      if (!previewModal.classList.contains('hidden')) {
+        closePreviewModal();
+      } else if (!modal.classList.contains('hidden')) {
+        closeLightbox();
+      }
     }
   });
 
@@ -744,7 +921,7 @@ import Layout from '../layouts/Layout.astro';
           return;
         }
 
-        resultsList.innerHTML = results.map((item: any) => {
+        resultsList.innerHTML = results.map((item: any, idx: number) => {
           let domain = item.domain || '';
           try {
             if (!domain) domain = new URL(item.url).hostname;
@@ -760,9 +937,15 @@ import Layout from '../layouts/Layout.astro';
 
           const scoreFormatted = item.score ? item.score.toFixed(2) : '1.0';
 
-          const ogImageHtml = item.og_image ? `
-            <div class="mt-3 rounded-xl overflow-hidden border border-zinc-200/70 dark:border-zinc-800/70 max-w-sm bg-zinc-100 dark:bg-zinc-950">
-              <img src="${item.og_image}" alt="Preview" class="w-full max-h-40 object-cover hover:scale-102 transition-transform duration-200" loading="lazy" onerror="this.parentElement.style.display='none'" />
+          const ogImageThumbnail = item.og_image ? `
+            <div class="shrink-0 ml-4 hidden sm:block">
+              <img
+                src="${item.og_image}"
+                alt="Lead thumbnail"
+                class="size-20 sm:size-24 rounded-2xl object-cover border border-slate-200/60 dark:border-white/10 shadow-sm"
+                loading="lazy"
+                onerror="this.parentElement.style.display='none'"
+              />
             </div>
           ` : '';
 
@@ -786,15 +969,17 @@ import Layout from '../layouts/Layout.astro';
                 </span>
               </div>
 
-              <h2 class="text-base sm:text-lg font-bold text-slate-900 dark:text-white group-hover:text-purple-600 dark:group-hover:text-cyan-300 transition-colors mb-2">
-                <a href="${item.url}" target="_blank" rel="noopener noreferrer" class="hover:underline flex items-center gap-1.5 inline">
-                  <span>${item.title || item.url}</span>
-                </a>
-              </h2>
-
-              <p class="text-xs sm:text-sm leading-relaxed text-slate-600 dark:text-slate-300 mb-2">${snippet}</p>
-
-              ${ogImageHtml}
+              <div class="flex items-start justify-between">
+                <div class="flex-1 min-w-0 pr-2">
+                  <h2 class="text-base sm:text-lg font-bold text-slate-900 dark:text-white group-hover:text-purple-600 dark:group-hover:text-cyan-300 transition-colors mb-2">
+                    <a href="${item.url}" target="_blank" rel="noopener noreferrer" class="hover:underline flex items-center gap-1.5 inline">
+                      <span>${item.title || item.url}</span>
+                    </a>
+                  </h2>
+                  <p class="text-xs sm:text-sm leading-relaxed text-slate-600 dark:text-slate-300 mb-2">${snippet}</p>
+                </div>
+                ${ogImageThumbnail}
+              </div>
 
               <div class="flex items-center justify-between text-[11px] text-slate-400 dark:text-slate-500 pt-3 border-t border-slate-200/50 dark:border-white/5">
                 <div class="flex items-center gap-3">
@@ -802,6 +987,18 @@ import Layout from '../layouts/Layout.astro';
                 </div>
 
                 <div class="flex items-center gap-2">
+                  <button
+                    type="button"
+                    class="preview-btn px-3 py-1 rounded-xl glass-panel hover:bg-white/60 dark:hover:bg-white/10 text-slate-700 dark:text-slate-300 transition-colors cursor-pointer flex items-center gap-1 text-[11px]"
+                    data-preview-idx="${idx}"
+                  >
+                    <svg class="size-3 text-emerald-500" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                      <path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7Z"></path>
+                      <circle cx="12" cy="12" r="3"></circle>
+                    </svg>
+                    <span>Snapshot</span>
+                  </button>
+
                   <button
                     type="button"
                     class="copy-link-btn px-3 py-1 rounded-xl glass-panel hover:bg-white/60 dark:hover:bg-white/10 text-slate-700 dark:text-slate-300 transition-colors cursor-pointer flex items-center gap-1 text-[11px]"
@@ -832,6 +1029,16 @@ import Layout from '../layouts/Layout.astro';
             </article>
           `;
         }).join('');
+
+        document.querySelectorAll('.preview-btn').forEach((btn) => {
+          btn.addEventListener('click', (e) => {
+            e.stopPropagation();
+            const pIdx = parseInt(btn.getAttribute('data-preview-idx') || '0', 10);
+            if (results[pIdx]) {
+              openPreviewModal(results[pIdx]);
+            }
+          });
+        });
 
         document.querySelectorAll('.copy-link-btn').forEach((btn) => {
           btn.addEventListener('click', async (e) => {
