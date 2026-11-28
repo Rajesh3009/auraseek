@@ -15,11 +15,15 @@ import (
 	"auraseek/internal/cli"
 	"auraseek/internal/crawler"
 	"auraseek/internal/indexer"
+	"auraseek/internal/logger"
 	"auraseek/internal/storage"
 	"auraseek/ui"
 )
 
 func main() {
+	// Direct standard log output to logger.Hub ring buffer + stdout
+	log.SetOutput(logger.GetHub())
+
 	c := cli.New()
 	c.StartServerFn = startServer
 

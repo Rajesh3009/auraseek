@@ -13,6 +13,7 @@ import (
 	"auraseek/internal/cli"
 	"auraseek/internal/crawler"
 	"auraseek/internal/indexer"
+	"auraseek/internal/logger"
 	"auraseek/internal/storage"
 )
 
@@ -57,6 +58,11 @@ func (s *Server) RegisterRoutes(mux *http.ServeMux) {
 	mux.HandleFunc("GET /api/pagerank", s.handleGetPageRank)
 	mux.HandleFunc("POST /api/pagerank/recompute", s.handleRecomputePageRank)
 	mux.HandleFunc("GET /api/version", s.handleVersion)
+	mux.HandleFunc("GET /api/logs", s.handleGetLogs)
+	mux.HandleFunc("GET /api/logs/stream", s.handleStreamLogs)
+	mux.HandleFunc("POST /api/logs/clear", s.handleClearLogs)
+	mux.HandleFunc("GET /api/crashes", s.handleGetCrashes)
+	mux.HandleFunc("POST /api/crashes/clear", s.handleClearCrashes)
 }
 
 func (s *Server) handleVersion(w http.ResponseWriter, r *http.Request) {
@@ -928,6 +934,78 @@ func (s *Server) handleSnapshot(w http.ResponseWriter, r *http.Request) {
 	w.Header().Set("X-Frame-Options", "SAMEORIGIN")
 	w.WriteHeader(http.StatusOK)
 	_, _ = w.Write([]byte(htmlContent))
+}
+
+func (s *Server) handleGetLogs(w http.ResponseWriter, r *http.Request) {
+	limitStr := r.URL.Query().Get("limit")
+	limit := 100
+	if l, err := strconv.Atoi(limitStr); err == nil && l > 0 {
+		limit = l
+	}
+
+	entries := logger.GetHub().GetRecentLogs(limit)
+	writeJSON(w, http.StatusOK, map[string]any{
+		"logs":  entries,
+		"count": len(entries),
+	})
+}
+
+func (s *Server) handleStreamLogs(w http.ResponseWriter, r *http.Request) {
+	flusher, ok := w.(http.Flusher)
+	if !ok {
+		http.Error(w, "streaming unsupported", http.StatusInternalServerError)
+		return
+	}
+
+	w.Header().Set("Content-Type", "text/event-stream")
+	w.Header().Set("Cache-Control", "no-cache")
+	w.Header().Set("Connection", "keep-alive")
+	w.Header().Set("Access-Control-Allow-Origin", "*")
+
+	ch, unsubscribe := logger.GetHub().Subscribe()
+	defer unsubscribe()
+
+	// Initial recent logs dump
+	for _, entry := range logger.GetHub().GetRecentLogs(50) {
+		data, _ := json.Marshal(entry)
+		fmt.Fprintf(w, "data: %s\n\n", data)
+	}
+	flusher.Flush()
+
+	notify := r.Context().Done()
+	for {
+		select {
+		case <-notify:
+			return
+		case entry, ok := <-ch:
+			if !ok {
+				return
+			}
+			data, err := json.Marshal(entry)
+			if err == nil {
+				fmt.Fprintf(w, "data: %s\n\n", data)
+				flusher.Flush()
+			}
+		}
+	}
+}
+
+func (s *Server) handleClearLogs(w http.ResponseWriter, r *http.Request) {
+	logger.GetHub().ClearLogs()
+	writeJSON(w, http.StatusOK, map[string]string{"message": "logs cleared"})
+}
+
+func (s *Server) handleGetCrashes(w http.ResponseWriter, r *http.Request) {
+	crashes := logger.GetHub().GetCrashes()
+	writeJSON(w, http.StatusOK, map[string]any{
+		"crashes": crashes,
+		"count":   len(crashes),
+	})
+}
+
+func (s *Server) handleClearCrashes(w http.ResponseWriter, r *http.Request) {
+	logger.GetHub().ClearCrashes()
+	writeJSON(w, http.StatusOK, map[string]string{"message": "crashes cleared"})
 }
 
 func writeJSON(w http.ResponseWriter, status int, data any) {

@@ -288,6 +288,11 @@ func (c *Crawler) runJob(ctx context.Context, jobID string, isChildDiscovery boo
 
 	worker := func(workerID int) {
 		defer wg.Done()
+		defer func() {
+			if r := recover(); r != nil {
+				log.Printf("[crawler] worker %d recovered from panic on job %s: %v", workerID, jobID, r)
+			}
+		}()
 		for {
 			select {
 			case <-ctx.Done():
