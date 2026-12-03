@@ -9,10 +9,6 @@ import Layout from '../layouts/Layout.astro';
       <div class="max-w-2xl mx-auto px-4 flex flex-col items-center text-center">
         <!-- Aurora Bento Floating Logo -->
         <div id="hero-logo" class="flex flex-col items-center mb-8 select-none">
-          <div class="inline-flex items-center gap-2 mb-3 px-3 py-1 rounded-full aurora-gradient-badge text-xs font-semibold tracking-wide">
-            <span class="size-2 rounded-full bg-cyan-400 animate-ping"></span>
-            <span>AURORA COGNITIVE SEARCH</span>
-          </div>
           <div class="flex items-center gap-3">
             <span class="text-4xl sm:text-5xl">✨</span>
             <span class="text-4xl sm:text-5xl font-black tracking-tight bg-gradient-to-r from-slate-900 via-indigo-950 to-purple-900 dark:from-white dark:via-purple-200 dark:to-cyan-200 bg-clip-text text-transparent">
@@ -59,6 +55,12 @@ import Layout from '../layouts/Layout.astro';
               </svg>
             </button>
           </div>
+
+          <!-- Query Suggestions Dropdown -->
+          <div
+            id="suggest-dropdown"
+            class="hidden absolute left-0 right-0 mt-2 z-40 rounded-2xl border border-zinc-200/80 dark:border-zinc-800/80 bg-white/95 dark:bg-zinc-900/95 backdrop-blur-md shadow-xl overflow-hidden text-left"
+          ></div>
 
           <!-- Aurora Action Buttons -->
           <div id="hero-actions" class="flex items-center justify-center gap-3.5 mt-5">
@@ -204,6 +206,12 @@ import Layout from '../layouts/Layout.astro';
           <div class="h-3.5 w-full bg-zinc-200 dark:bg-zinc-800 rounded mb-1.5"></div>
           <div class="h-3.5 w-5/6 bg-zinc-200 dark:bg-zinc-800 rounded"></div>
         </div>
+      </div>
+
+      <!-- FUZZY FALLBACK BANNER -->
+      <div id="fuzzy-banner" class="hidden mb-4 px-4 py-2.5 rounded-xl border border-amber-200/80 dark:border-amber-900/60 bg-amber-50/70 dark:bg-amber-950/30 text-amber-800 dark:text-amber-300 text-xs flex items-center gap-2">
+        <span>✨</span>
+        <span>Showing fuzzy matches for <strong id="fuzzy-query-term" class="font-semibold"></strong> (exact matches were sparse).</span>
       </div>
 
       <!-- RESULTS CONTAINERS -->
@@ -443,6 +451,9 @@ import Layout from '../layouts/Layout.astro';
   const sortFilter = document.getElementById('sort-filter') as HTMLSelectElement;
 
   const resultsViewport = document.getElementById('results-viewport') as HTMLDivElement;
+  const fuzzyBanner = document.getElementById('fuzzy-banner') as HTMLDivElement;
+  const fuzzyQueryTerm = document.getElementById('fuzzy-query-term') as HTMLElement;
+  const suggestDropdown = document.getElementById('suggest-dropdown') as HTMLDivElement;
   const resultsList = document.getElementById('results-list') as HTMLDivElement;
   const imagesGrid = document.getElementById('images-grid') as HTMLDivElement;
   const loading = document.getElementById('loading') as HTMLDivElement;
@@ -777,8 +788,140 @@ import Layout from '../layouts/Layout.astro';
   // Form submission
   form.addEventListener('submit', (e) => {
     e.preventDefault();
+    suggestDropdown.classList.add('hidden');
     const q = input.value.trim();
     if (q) performSearch(q, 1);
+  });
+
+  // Query Suggestions (debounced autocomplete)
+  let suggestTimer: ReturnType<typeof setTimeout> | null = null;
+  let suggestItems: string[] = [];
+  let suggestActiveIdx = -1;
+
+  function renderSuggestions() {
+    if (suggestItems.length === 0) {
+      suggestDropdown.classList.add('hidden');
+      return;
+    }
+    suggestDropdown.innerHTML = suggestItems.map((item, i) => `
+      <button
+        type="button"
+        data-suggest-idx="${i}"
+        class="suggest-item w-full px-4 py-2.5 text-xs sm:text-sm text-left flex items-center gap-2.5 transition-colors cursor-pointer ${i === suggestActiveIdx ? 'bg-blue-50 dark:bg-blue-950/40 text-blue-600 dark:text-blue-400 font-medium' : 'text-zinc-700 dark:text-zinc-300 hover:bg-zinc-100 dark:hover:bg-zinc-800/70'}"
+      >
+        <svg class="size-3.5 text-zinc-400 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <circle cx="11" cy="11" r="8"></circle>
+          <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+        </svg>
+        <span class="truncate">${item}</span>
+      </button>
+    `).join('');
+    suggestDropdown.classList.remove('hidden');
+
+    suggestDropdown.querySelectorAll('.suggest-item').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const idx = parseInt(btn.getAttribute('data-suggest-idx') || '0', 10);
+        if (suggestItems[idx]) {
+          input.value = suggestItems[idx];
+          updateClearBtn();
+          suggestDropdown.classList.add('hidden');
+          performSearch(suggestItems[idx], 1);
+        }
+      });
+    });
+  }
+
+  input.addEventListener('input', () => {
+    const val = input.value.trim();
+    if (suggestTimer) clearTimeout(suggestTimer);
+    if (!val) {
+      suggestItems = [];
+      suggestDropdown.classList.add('hidden');
+      return;
+    }
+    suggestTimer = setTimeout(async () => {
+      try {
+        const res = await fetch(`/api/suggest?q=${encodeURIComponent(val)}`);
+        if (!res.ok) return;
+        const data = await res.json();
+        suggestItems = data.suggestions || [];
+        suggestActiveIdx = -1;
+        renderSuggestions();
+      } catch (_) {}
+    }, 150);
+  });
+
+  input.addEventListener('keydown', (e) => {
+    if (suggestDropdown.classList.contains('hidden') || suggestItems.length === 0) return;
+    if (e.key === 'ArrowDown') {
+      e.preventDefault();
+      suggestActiveIdx = (suggestActiveIdx + 1) % suggestItems.length;
+      renderSuggestions();
+    } else if (e.key === 'ArrowUp') {
+      e.preventDefault();
+      suggestActiveIdx = suggestActiveIdx <= 0 ? suggestItems.length - 1 : suggestActiveIdx - 1;
+      renderSuggestions();
+    } else if (e.key === 'Enter' && suggestActiveIdx >= 0) {
+      e.preventDefault();
+      const chosen = suggestItems[suggestActiveIdx];
+      input.value = chosen;
+      updateClearBtn();
+      suggestDropdown.classList.add('hidden');
+      performSearch(chosen, 1);
+    } else if (e.key === 'Escape') {
+      suggestDropdown.classList.add('hidden');
+    }
+  });
+
+  document.addEventListener('click', (e) => {
+    if (!form.contains(e.target as Node)) {
+      suggestDropdown.classList.add('hidden');
+    }
+  });
+
+  // Keyboard Navigation (/, j, k, Enter, s)
+  let selectedCardIdx = -1;
+  document.addEventListener('keydown', (e) => {
+    const tag = (e.target as HTMLElement)?.tagName?.toLowerCase();
+    const isTyping = tag === 'input' || tag === 'textarea' || tag === 'select';
+    if (isTyping) return;
+
+    if (e.key === '/') {
+      e.preventDefault();
+      input.focus();
+      input.select();
+      return;
+    }
+
+    const cards = Array.from(resultsList.querySelectorAll('article'));
+    if (cards.length === 0 || currentType !== 'web') return;
+
+    if (e.key === 'j') {
+      e.preventDefault();
+      selectedCardIdx = Math.min(selectedCardIdx + 1, cards.length - 1);
+    } else if (e.key === 'k') {
+      e.preventDefault();
+      selectedCardIdx = Math.max(selectedCardIdx - 1, 0);
+    } else if (e.key === 'Enter' && selectedCardIdx >= 0 && cards[selectedCardIdx]) {
+      const link = cards[selectedCardIdx].querySelector('h2 a') as HTMLAnchorElement | null;
+      if (link) window.open(link.href, '_blank', 'noopener,noreferrer');
+      return;
+    } else if (e.key === 's' && selectedCardIdx >= 0 && cards[selectedCardIdx]) {
+      const snapBtn = cards[selectedCardIdx].querySelector('.preview-btn') as HTMLButtonElement | null;
+      if (snapBtn) snapBtn.click();
+      return;
+    } else {
+      return;
+    }
+
+    cards.forEach((c, i) => {
+      if (i === selectedCardIdx) {
+        c.classList.add('ring-2', 'ring-blue-500/70');
+        c.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+      } else {
+        c.classList.remove('ring-2', 'ring-blue-500/70');
+      }
+    });
   });
 
   async function performSearch(query: string, page: number = 1) {
@@ -812,6 +955,8 @@ import Layout from '../layouts/Layout.astro';
 
     setAdaptiveLayout(true);
     loading.classList.remove('hidden');
+    fuzzyBanner.classList.add('hidden');
+    suggestDropdown.classList.add('hidden');
     resultsList.innerHTML = '';
     imagesGrid.innerHTML = '';
     statsBar.classList.add('hidden');
@@ -848,6 +993,13 @@ import Layout from '../layouts/Layout.astro';
 
       // Render Domain Facet Pills
       renderDomainPills(data.facets?.domains || []);
+
+      if (data.fuzzy_fallback) {
+        fuzzyQueryTerm.textContent = `"${query}"`;
+        fuzzyBanner.classList.remove('hidden');
+      } else {
+        fuzzyBanner.classList.add('hidden');
+      }
 
       // 1. Render Images
       if (currentType === 'image') {

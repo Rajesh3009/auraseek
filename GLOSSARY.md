@@ -119,3 +119,7 @@ _Avoid_: Page cache, stored copy, html dump, snapshot archive
 **Preview Modal**:
 An interactive dialog on the search interface that overlays a responsive, sandboxed rendering or metadata inspection of a selected Result Card without navigating away from active search results.
 _Avoid_: Quick look popup, page previewer, detail view
+
+**Query Suggestion**:
+An indexed prefix-matched search term, past query, or Page title offered dynamically as the user types in the search bar.
+_Avoid_: Autocomplete item, search hint, prompt

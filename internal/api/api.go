@@ -33,6 +33,7 @@ func NewServer(idx *indexer.Indexer, crw *crawler.Crawler, st *storage.Store) *S
 
 func (s *Server) RegisterRoutes(mux *http.ServeMux) {
 	mux.HandleFunc("GET /api/search", s.handleSearch)
+	mux.HandleFunc("GET /api/suggest", s.handleSuggest)
 	mux.HandleFunc("POST /api/crawl", s.handleStartCrawl)
 	mux.HandleFunc("POST /api/crawl/batch", s.handleStartCrawlBatch)
 	mux.HandleFunc("POST /api/crawl/stop", s.handleStopCrawl)
@@ -115,7 +116,44 @@ func (s *Server) handleSearch(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
+	if resp.Total > 0 && strings.TrimSpace(q) != "" {
+		_ = s.store.RecordQuery(q)
+	}
+
 	writeJSON(w, http.StatusOK, resp)
+}
+
+func (s *Server) handleSuggest(w http.ResponseWriter, r *http.Request) {
+	q := strings.TrimSpace(r.URL.Query().Get("q"))
+	if q == "" {
+		writeJSON(w, http.StatusOK, map[string]any{"suggestions": []string{}})
+		return
+	}
+
+	history := s.store.SuggestQueries(q, 5)
+	titles, _ := s.indexer.SuggestTitles(r.Context(), q, 5)
+
+	seen := make(map[string]bool)
+	var suggestions []string
+	for _, item := range append(history, titles...) {
+		lower := strings.ToLower(strings.TrimSpace(item))
+		if lower != "" && !seen[lower] {
+			seen[lower] = true
+			suggestions = append(suggestions, item)
+			if len(suggestions) >= 8 {
+				break
+			}
+		}
+	}
+
+	if suggestions == nil {
+		suggestions = []string{}
+	}
+
+	writeJSON(w, http.StatusOK, map[string]any{
+		"query":       q,
+		"suggestions": suggestions,
+	})
 }
 
 func (s *Server) handleStartCrawl(w http.ResponseWriter, r *http.Request) {

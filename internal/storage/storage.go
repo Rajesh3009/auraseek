@@ -26,9 +26,10 @@ var (
 	bucketMetrics    = []byte("system_metrics")
 	bucketBlocklist  = []byte("universal_blocklist")
 	bucketAllowlist  = []byte("universal_allowlist")
-	bucketPageRank   = []byte("pagerank_scores")
-	bucketFavicons   = []byte("cached_favicons")
-	bucketSnapshots  = []byte("cached_snapshots")
+	bucketPageRank     = []byte("pagerank_scores")
+	bucketFavicons     = []byte("cached_favicons")
+	bucketSnapshots    = []byte("cached_snapshots")
+	bucketQueryHistory = []byte("query_history")
 )
 
 type BlocklistEntry struct {
@@ -113,7 +114,7 @@ func Open(dbPath string) (*Store, error) {
 	}
 
 	err = db.Update(func(tx *bolt.Tx) error {
-		for _, b := range [][]byte{bucketJobs, bucketVisited, bucketQueue, bucketEdges, bucketDiscovered, bucketMetrics, bucketBlocklist, bucketAllowlist, bucketPageRank, bucketFavicons, bucketSnapshots} {
+		for _, b := range [][]byte{bucketJobs, bucketVisited, bucketQueue, bucketEdges, bucketDiscovered, bucketMetrics, bucketBlocklist, bucketAllowlist, bucketPageRank, bucketFavicons, bucketSnapshots, bucketQueryHistory} {
 			if _, err := tx.CreateBucketIfNotExists(b); err != nil {
 				return fmt.Errorf("create bucket %s: %w", string(b), err)
 			}
@@ -1119,5 +1120,85 @@ func (s *Store) IsDomainPermitted(domain string) (bool, error) {
 		return false, err
 	}
 	return true, nil
+}
+
+// RecordQuery stores a successful search query in query_history (capped at 500 entries).
+func (s *Store) RecordQuery(q string) error {
+	trimmed := strings.TrimSpace(q)
+	if trimmed == "" || len(trimmed) > 200 {
+		return nil
+	}
+	key := strings.ToLower(trimmed)
+	return s.db.Update(func(tx *bolt.Tx) error {
+		b := tx.Bucket(bucketQueryHistory)
+		if b == nil {
+			return nil
+		}
+		ts := make([]byte, 8)
+		binary.BigEndian.PutUint64(ts, uint64(time.Now().UnixNano()))
+		if err := b.Put([]byte(key), ts); err != nil {
+			return err
+		}
+		// Cap at 500 entries by evicting oldest if needed
+		if b.Stats().KeyN > 500 {
+			var oldestKey []byte
+			var oldestTS uint64 = ^uint64(0)
+			_ = b.ForEach(func(k, v []byte) error {
+				if len(v) == 8 {
+					vts := binary.BigEndian.Uint64(v)
+					if vts < oldestTS {
+						oldestTS = vts
+						oldestKey = append([]byte(nil), k...)
+					}
+				}
+				return nil
+			})
+			if oldestKey != nil {
+				_ = b.Delete(oldestKey)
+			}
+		}
+		return nil
+	})
+}
+
+// SuggestQueries returns recent queries matching the given prefix, ordered by recency.
+func (s *Store) SuggestQueries(prefix string, limit int) []string {
+	if limit <= 0 {
+		limit = 5
+	}
+	lowerPrefix := strings.ToLower(strings.TrimSpace(prefix))
+	type qItem struct {
+		query string
+		ts    uint64
+	}
+	var matches []qItem
+	_ = s.db.View(func(tx *bolt.Tx) error {
+		b := tx.Bucket(bucketQueryHistory)
+		if b == nil {
+			return nil
+		}
+		return b.ForEach(func(k, v []byte) error {
+			ks := string(k)
+			if lowerPrefix == "" || strings.HasPrefix(ks, lowerPrefix) {
+				var ts uint64
+				if len(v) == 8 {
+					ts = binary.BigEndian.Uint64(v)
+				}
+				matches = append(matches, qItem{query: ks, ts: ts})
+			}
+			return nil
+		})
+	})
+	sort.Slice(matches, func(i, j int) bool {
+		return matches[i].ts > matches[j].ts
+	})
+	if len(matches) > limit {
+		matches = matches[:limit]
+	}
+	out := make([]string, len(matches))
+	for i, m := range matches {
+		out[i] = m.query
+	}
+	return out
 }
 

@@ -82,15 +82,16 @@ type SearchOptions struct {
 }
 
 type SearchResponse struct {
-	Query   string                  `json:"query"`
-	Type    string                  `json:"type"`
-	Total   int                     `json:"total"`
-	Page    int                     `json:"page"`
-	Limit   int                     `json:"limit"`
-	TookMs  int64                   `json:"took_ms"`
-	Facets  map[string][]FacetItem  `json:"facets,omitempty"`
-	Results []SearchResultItem      `json:"results,omitempty"`
-	Images  []ImageSearchResultItem `json:"images,omitempty"`
+	Query         string                  `json:"query"`
+	Type          string                  `json:"type"`
+	Total         int                     `json:"total"`
+	Page          int                     `json:"page"`
+	Limit         int                     `json:"limit"`
+	TookMs        int64                   `json:"took_ms"`
+	FuzzyFallback bool                    `json:"fuzzy_fallback,omitempty"`
+	Facets        map[string][]FacetItem  `json:"facets,omitempty"`
+	Results       []SearchResultItem      `json:"results,omitempty"`
+	Images        []ImageSearchResultItem `json:"images,omitempty"`
 }
 
 type Indexer struct {
@@ -273,6 +274,30 @@ func (idx *Indexer) SearchWithOptions(ctx context.Context, opts SearchOptions) (
 		return nil, fmt.Errorf("search error: %w", err)
 	}
 
+	fuzzyFallback := false
+	if trimmed != "" && trimmed != "*" && len(trimmed) >= 4 && dmi.Aggregations().Count() < 3 {
+		fuzzyBoolQ := bluge.NewBooleanQuery()
+		fuzzyBoolQ.AddMust(bluge.NewTermQuery("page").SetField("doc_type"))
+		if opts.Domain != "" {
+			fuzzyBoolQ.AddMust(bluge.NewTermQuery(strings.ToLower(strings.TrimSpace(opts.Domain))).SetField("domain"))
+		}
+		if !opts.Since.IsZero() {
+			fuzzyBoolQ.AddMust(bluge.NewDateRangeInclusiveQuery(opts.Since, time.Now(), true, true).SetField("crawled_at"))
+		}
+		fuzzyMatchQ := bluge.NewBooleanQuery().
+			AddShould(bluge.NewMatchQuery(trimmed).SetField("title").SetFuzziness(1).SetBoost(2.5)).
+			AddShould(bluge.NewMatchQuery(trimmed).SetField("description").SetFuzziness(1).SetBoost(1.5)).
+			AddShould(bluge.NewMatchQuery(trimmed).SetField("body").SetFuzziness(1))
+		fuzzyBoolQ.AddMust(fuzzyMatchQ)
+
+		fuzzyReq := bluge.NewTopNSearch(offset+limit, fuzzyBoolQ).WithStandardAggregations()
+		fuzzyReq.AddAggregation("domains", aggregations.NewTermsAggregation(search.Field("domain"), 30))
+		if fuzzyDmi, fErr := reader.Search(ctx, fuzzyReq); fErr == nil && fuzzyDmi.Aggregations().Count() > dmi.Aggregations().Count() {
+			dmi = fuzzyDmi
+			fuzzyFallback = true
+		}
+	}
+
 	var results []SearchResultItem
 	count := 0
 
@@ -357,15 +382,65 @@ func (idx *Indexer) SearchWithOptions(ctx context.Context, opts SearchOptions) (
 	}
 
 	return &SearchResponse{
-		Query:   opts.Query,
-		Type:    "web",
-		Total:   total,
-		Page:    page,
-		Limit:   limit,
-		TookMs:  time.Since(start).Milliseconds(),
-		Facets:  facetsMap,
-		Results: results,
+		Query:         opts.Query,
+		Type:          "web",
+		Total:         total,
+		Page:          page,
+		Limit:         limit,
+		TookMs:        time.Since(start).Milliseconds(),
+		FuzzyFallback: fuzzyFallback,
+		Facets:        facetsMap,
+		Results:       results,
 	}, nil
+}
+
+// SuggestTitles returns up to `limit` unique indexed page titles matching the given prefix.
+func (idx *Indexer) SuggestTitles(ctx context.Context, prefix string, limit int) ([]string, error) {
+	trimmed := strings.ToLower(strings.TrimSpace(prefix))
+	if trimmed == "" {
+		return nil, nil
+	}
+	if limit <= 0 {
+		limit = 5
+	}
+
+	idx.mu.RLock()
+	reader, err := idx.writer.Reader()
+	idx.mu.RUnlock()
+	if err != nil {
+		return nil, fmt.Errorf("get reader: %w", err)
+	}
+	defer reader.Close()
+
+	q := bluge.NewBooleanQuery().
+		AddMust(bluge.NewTermQuery("page").SetField("doc_type")).
+		AddMust(bluge.NewPrefixQuery(trimmed).SetField("title"))
+
+	req := bluge.NewTopNSearch(limit*3, q)
+	dmi, err := reader.Search(ctx, req)
+	if err != nil {
+		return nil, err
+	}
+
+	seen := make(map[string]bool)
+	var titles []string
+	match, err := dmi.Next()
+	for err == nil && match != nil && len(titles) < limit {
+		var title string
+		_ = match.VisitStoredFields(func(field string, value []byte) bool {
+			if field == "title" {
+				title = string(value)
+				return false
+			}
+			return true
+		})
+		if title != "" && !seen[strings.ToLower(title)] {
+			seen[strings.ToLower(title)] = true
+			titles = append(titles, title)
+		}
+		match, err = dmi.Next()
+	}
+	return titles, nil
 }
 
 func (idx *Indexer) SearchImages(ctx context.Context, queryString string, page, limit int) (*SearchResponse, error) {
