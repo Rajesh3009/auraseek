@@ -37,6 +37,7 @@ func (s *Server) RegisterRoutes(mux *http.ServeMux) {
 	mux.HandleFunc("POST /api/crawl", s.handleStartCrawl)
 	mux.HandleFunc("POST /api/crawl/batch", s.handleStartCrawlBatch)
 	mux.HandleFunc("POST /api/crawl/stop", s.handleStopCrawl)
+	mux.HandleFunc("POST /api/crawl/resume", s.handleResumeCrawl)
 	mux.HandleFunc("GET /api/crawl/status", s.handleCrawlStatus)
 	mux.HandleFunc("GET /api/stats", s.handleStats)
 	mux.HandleFunc("GET /api/graph", s.handleGraph)
@@ -1047,6 +1048,28 @@ func (s *Server) handleGetCrashes(w http.ResponseWriter, r *http.Request) {
 func (s *Server) handleClearCrashes(w http.ResponseWriter, r *http.Request) {
 	logger.GetHub().ClearCrashes()
 	writeJSON(w, http.StatusOK, map[string]string{"message": "crashes cleared"})
+}
+
+func (s *Server) handleResumeCrawl(w http.ResponseWriter, r *http.Request) {
+	var req struct {
+		JobID string `json:"job_id"`
+	}
+	if r.Body != nil {
+		_ = json.NewDecoder(r.Body).Decode(&req)
+	}
+	if req.JobID == "" {
+		req.JobID = r.URL.Query().Get("job_id")
+	}
+	if strings.TrimSpace(req.JobID) == "" {
+		writeJSON(w, http.StatusBadRequest, map[string]string{"error": "job_id is required"})
+		return
+	}
+	job, err := s.crawler.ResumeJob(strings.TrimSpace(req.JobID))
+	if err != nil {
+		writeJSON(w, http.StatusBadRequest, map[string]string{"error": err.Error()})
+		return
+	}
+	writeJSON(w, http.StatusOK, job)
 }
 
 func (s *Server) handleListRecrawlPolicies(w http.ResponseWriter, r *http.Request) {

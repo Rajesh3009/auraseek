@@ -127,3 +127,7 @@ _Avoid_: Autocomplete item, search hint, prompt
 **Recrawl Policy**:
 A recurring schedule and conditional-fetch configuration attached to a Target Site that triggers periodic Crawl Jobs to refresh changed Pages.
 _Avoid_: Cron job, auto-spider, refresh timer
+
+**Content Fingerprint**:
+A cryptographic hash (SHA-256) of a Page's extracted text used to detect unchanged content during recrawls and skip redundant Index writes.
+_Avoid_: Page hash, text checksum, body digest

@@ -2,6 +2,8 @@ package crawler
 
 import (
 	"context"
+	"crypto/sha256"
+	"encoding/hex"
 	"fmt"
 	"log"
 	"net/url"
@@ -285,6 +287,36 @@ func (c *Crawler) StartJob(req CrawlRequest) (*storage.CrawlJob, error) {
 	return job, nil
 }
 
+// ResumeJob resumes an interrupted, cancelled, or failed Crawl Job from its persisted queue and visited state.
+func (c *Crawler) ResumeJob(jobID string) (*storage.CrawlJob, error) {
+	job, err := c.store.GetJob(jobID)
+	if err != nil || job == nil {
+		return nil, fmt.Errorf("job %s not found", jobID)
+	}
+	if job.Status != "interrupted" && job.Status != "cancelled" && job.Status != "failed" {
+		return nil, fmt.Errorf("job %s cannot be resumed (status: %s)", jobID, job.Status)
+	}
+
+	c.activeJobsMu.Lock()
+	if _, active := c.activeJobIDs[jobID]; active {
+		c.activeJobsMu.Unlock()
+		return nil, fmt.Errorf("job %s is already running", jobID)
+	}
+	jobCtx, cancel := context.WithCancel(context.Background())
+	c.activeJobIDs[jobID] = cancel
+	c.activeJobsMu.Unlock()
+
+	job.Status = "running"
+	job.ErrorMessage = ""
+	if err := c.store.SaveJob(job); err != nil {
+		return nil, fmt.Errorf("save resumed job: %w", err)
+	}
+
+	log.Printf("[crawler] resuming crawl job %s for %s (queue=%d, visited=%d)", job.ID, job.TargetURL, c.store.GetQueueSize(job.ID), job.PagesVisited)
+	go c.runJob(jobCtx, jobID, false)
+	return job, nil
+}
+
 func (c *Crawler) runJob(ctx context.Context, jobID string, isChildDiscovery bool) {
 	defer func() {
 		c.activeJobsMu.Lock()
@@ -465,50 +497,61 @@ func (c *Crawler) runJob(ctx context.Context, jobID string, isChildDiscovery boo
 				continue
 			}
 
-			// Save conditional HTTP headers if present
-			if result.ETag != "" || result.LastModified != "" {
+			// Compute Content Fingerprint (SHA-256 of extracted body)
+			sum := sha256.Sum256([]byte(content.Body))
+			contentHash := hex.EncodeToString(sum[:])
+			existingMeta, hasMeta := c.store.GetHTTPMeta(content.URL)
+			contentUnchanged := hasMeta && existingMeta.ContentHash != "" && existingMeta.ContentHash == contentHash
+
+			// Save conditional HTTP headers + content hash
+			if result.ETag != "" || result.LastModified != "" || contentHash != "" {
 				_ = c.store.SaveHTTPMeta(content.URL, storage.HTTPMeta{
 					ETag:         result.ETag,
 					LastModified: result.LastModified,
+					ContentHash:  contentHash,
 				})
 			}
 
-			// Persist Gzipped HTML Snapshot
-			if err := c.store.SaveSnapshot(content.URL, result.BodyHTML); err != nil {
-				log.Printf("[crawler] warning: snapshot save failed for %s: %v", content.URL, err)
-			}
+			if contentUnchanged {
+				log.Printf("[crawler] content fingerprint unchanged (skipping re-index): %s", content.URL)
+			} else {
+				// Persist Gzipped HTML Snapshot
+				if err := c.store.SaveSnapshot(content.URL, result.BodyHTML); err != nil {
+					log.Printf("[crawler] warning: snapshot save failed for %s: %v", content.URL, err)
+				}
 
-			// Index Page into Bluge
-			err = c.indexer.IndexPage(indexer.IndexedPage{
-				URL:         content.URL,
-				Title:       content.Title,
-				Description: content.Description,
-				Domain:      parsedURL.Hostname(),
-				Body:        content.Body,
-				Favicon:     content.Favicon,
-				OGImage:     content.OGImage,
-				CrawledAt:   time.Now(),
-			})
-			if err != nil {
-				log.Printf("[crawler] indexing failed for %s: %v", content.URL, err)
-				continue
-			}
+				// Index Page into Bluge
+				err = c.indexer.IndexPage(indexer.IndexedPage{
+					URL:         content.URL,
+					Title:       content.Title,
+					Description: content.Description,
+					Domain:      parsedURL.Hostname(),
+					Body:        content.Body,
+					Favicon:     content.Favicon,
+					OGImage:     content.OGImage,
+					CrawledAt:   time.Now(),
+				})
+				if err != nil {
+					log.Printf("[crawler] indexing failed for %s: %v", content.URL, err)
+					continue
+				}
 
-			// Index images unless SkipImages is set
-			if !job.SkipImages {
-				for _, img := range content.Images {
-					_ = c.indexer.IndexImage(indexer.IndexedImage{
-						ImageURL:  img.ImageURL,
-						PageURL:   content.URL,
-						PageTitle: content.Title,
-						Domain:    parsedURL.Hostname(),
-						Alt:       img.Alt,
-						Title:     img.Title,
-						Caption:   img.Caption,
-						Width:     img.Width,
-						Height:    img.Height,
-						CrawledAt: time.Now(),
-					})
+				// Index images unless SkipImages is set
+				if !job.SkipImages {
+					for _, img := range content.Images {
+						_ = c.indexer.IndexImage(indexer.IndexedImage{
+							ImageURL:  img.ImageURL,
+							PageURL:   content.URL,
+							PageTitle: content.Title,
+							Domain:    parsedURL.Hostname(),
+							Alt:       img.Alt,
+							Title:     img.Title,
+							Caption:   img.Caption,
+							Width:     img.Width,
+							Height:    img.Height,
+							CrawledAt: time.Now(),
+						})
+					}
 				}
 			}
 

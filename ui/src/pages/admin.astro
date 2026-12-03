@@ -1640,6 +1640,19 @@ import Layout from '../layouts/Layout.astro';
                   </button>
                 ` : ''}
 
+                ${(job.status === 'interrupted' || job.status === 'cancelled' || job.status === 'failed') ? `
+                  <button
+                    type="button"
+                    class="resume-job-btn inline-flex items-center gap-1 px-2.5 py-1 text-[11px] font-semibold rounded-lg border border-emerald-200 dark:border-emerald-900/40 bg-emerald-50 dark:bg-emerald-950/30 text-emerald-700 dark:text-emerald-400 hover:bg-emerald-100 dark:hover:bg-emerald-900/60 hover:border-emerald-400 transition-all cursor-pointer shadow-xs"
+                    data-job-id="${job.id}"
+                    data-domain="${domain}"
+                    title="Resume crawl from persisted queue"
+                  >
+                    <span>▶</span>
+                    <span>Resume</span>
+                  </button>
+                ` : ''}
+
                 <button
                   type="button"
                   class="recrawl-btn inline-flex items-center gap-1.5 px-2.5 py-1 text-[11px] font-medium rounded-lg border border-zinc-200 dark:border-zinc-700 bg-white dark:bg-zinc-800 text-zinc-700 dark:text-zinc-200 hover:bg-zinc-100 dark:hover:bg-zinc-700 hover:border-blue-500 dark:hover:border-blue-500 hover:text-blue-600 dark:hover:text-blue-400 transition-all cursor-pointer shadow-xs"
@@ -1667,6 +1680,35 @@ import Layout from '../layouts/Layout.astro';
           </tr>
         `;
       }).join('');
+
+      // Wire individual Resume Crawl buttons
+      document.querySelectorAll('.resume-job-btn').forEach((btn) => {
+        btn.addEventListener('click', async (e) => {
+          e.stopPropagation();
+          const targetBtn = btn as HTMLButtonElement;
+          const jobId = targetBtn.getAttribute('data-job-id');
+          if (!jobId) return;
+          targetBtn.disabled = true;
+          try {
+            const res = await fetch('/api/crawl/resume', {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({ job_id: jobId })
+            });
+            const data = await res.json();
+            if (res.ok) {
+              if (window.showToast) window.showToast(`Resumed crawl job ${jobId}`, 'success');
+              loadStatus();
+            } else {
+              if (window.showToast) window.showToast(data.error || 'Failed to resume job', 'error');
+              targetBtn.disabled = false;
+            }
+          } catch (err: any) {
+            if (window.showToast) window.showToast(`Network error: ${err.message}`, 'error');
+            targetBtn.disabled = false;
+          }
+        });
+      });
 
       // Wire individual Stop Crawl buttons
       document.querySelectorAll('.stop-job-btn').forEach((btn) => {

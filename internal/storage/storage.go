@@ -1219,6 +1219,7 @@ type RecrawlPolicy struct {
 type HTTPMeta struct {
 	ETag         string `json:"etag,omitempty"`
 	LastModified string `json:"last_modified,omitempty"`
+	ContentHash  string `json:"content_hash,omitempty"`
 }
 
 func (s *Store) SaveRecrawlPolicy(p RecrawlPolicy) error {
@@ -1284,7 +1285,7 @@ func (s *Store) DeleteRecrawlPolicy(targetURL string) error {
 
 func (s *Store) SaveHTTPMeta(pageURL string, meta HTTPMeta) error {
 	trimmed := strings.TrimSpace(pageURL)
-	if trimmed == "" || (meta.ETag == "" && meta.LastModified == "") {
+	if trimmed == "" || (meta.ETag == "" && meta.LastModified == "" && meta.ContentHash == "") {
 		return nil
 	}
 	return s.db.Update(func(tx *bolt.Tx) error {
