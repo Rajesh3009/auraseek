@@ -40,7 +40,7 @@ func (c *CLI) runUpdate(args []string) error {
 
 	checkOnly := fs.Bool("check", false, "Check for available updates without applying")
 	targetVersion := fs.String("version", "", "Target specific release version tag (e.g. v1.3.0)")
-	repo := fs.String("repo", "rajesh/auraseek", "GitHub owner/repo for release downloads")
+	repo := fs.String("repo", "Rajesh3009/auraseek", "GitHub owner/repo for release downloads")
 	force := fs.Bool("force", false, "Force download and apply even if version matches current")
 
 	if err := fs.Parse(args); err != nil {
