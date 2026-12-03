@@ -91,7 +91,70 @@ func New(
 		activeJobIDs:   make(map[string]context.CancelFunc),
 	}
 	c.recoverStaleJobs()
+	go c.runRecrawlScheduler()
 	return c
+}
+
+func (c *Crawler) runRecrawlScheduler() {
+	ticker := time.NewTicker(1 * time.Minute)
+	defer ticker.Stop()
+
+	for range ticker.C {
+		policies, err := c.store.ListRecrawlPolicies()
+		if err != nil {
+			continue
+		}
+		now := time.Now()
+		for _, p := range policies {
+			if !p.Enabled || p.NextRunAt.After(now) {
+				continue
+			}
+
+			// Check if a job for this domain is already active
+			parsed, err := url.Parse(p.TargetURL)
+			if err == nil && parsed.Hostname() != "" && c.hasActiveJobForDomain(parsed.Hostname()) {
+				p.NextRunAt = now.Add(time.Duration(p.IntervalHours) * time.Hour)
+				_ = c.store.SaveRecrawlPolicy(p)
+				continue
+			}
+
+			maxPages := p.MaxPages
+			req := CrawlRequest{
+				TargetURL: p.TargetURL,
+				MaxDepth:  p.MaxDepth,
+				MaxPages:  &maxPages,
+				RenderJS:  p.RenderJS,
+			}
+			if _, err := c.StartJob(req); err != nil {
+				log.Printf("[scheduler] failed to start recrawl for %s: %v", p.TargetURL, err)
+			} else {
+				log.Printf("[scheduler] triggered scheduled recrawl for %s (every %dh)", p.TargetURL, p.IntervalHours)
+			}
+
+			p.LastRunAt = now
+			p.NextRunAt = now.Add(time.Duration(p.IntervalHours) * time.Hour)
+			_ = c.store.SaveRecrawlPolicy(p)
+		}
+	}
+}
+
+func (c *Crawler) hasActiveJobForDomain(domain string) bool {
+	jobs, err := c.store.ListJobs()
+	if err != nil {
+		return false
+	}
+	c.activeJobsMu.Lock()
+	defer c.activeJobsMu.Unlock()
+	for _, j := range jobs {
+		if _, active := c.activeJobIDs[j.ID]; active {
+			if parsed, err := url.Parse(j.TargetURL); err == nil {
+				if strings.EqualFold(parsed.Hostname(), domain) {
+					return true
+				}
+			}
+		}
+	}
+	return false
 }
 
 func (c *Crawler) StartJob(req CrawlRequest) (*storage.CrawlJob, error) {
@@ -362,7 +425,13 @@ func (c *Crawler) runJob(ctx context.Context, jobID string, isChildDiscovery boo
 			if job.RenderJS && c.dynamicFetcher != nil {
 				result, fetchErr = c.dynamicFetcher.Fetch(fetchCtx, item.URL)
 			} else {
-				result, fetchErr = c.staticFetcher.FetchWithUserAgent(fetchCtx, item.URL, job.UserAgent)
+				httpMeta, _ := c.store.GetHTTPMeta(item.URL)
+				result, fetchErr = c.staticFetcher.FetchConditional(fetchCtx, item.URL, job.UserAgent, httpMeta.ETag, httpMeta.LastModified)
+				if fetchErr == nil && result.NotModified {
+					fetchCancel()
+					log.Printf("[crawler] 304 Not Modified (skipping re-index): %s", item.URL)
+					continue
+				}
 				if fetchErr == nil && c.dynamicFetcher != nil {
 					content, err := extractor.Extract(result.BodyHTML, parsedURL)
 					if err == nil && content.LooksLikeSPA {
@@ -394,6 +463,14 @@ func (c *Crawler) runJob(ctx context.Context, jobID string, isChildDiscovery boo
 			if err != nil {
 				log.Printf("[crawler] extraction failed for %s: %v", item.URL, err)
 				continue
+			}
+
+			// Save conditional HTTP headers if present
+			if result.ETag != "" || result.LastModified != "" {
+				_ = c.store.SaveHTTPMeta(content.URL, storage.HTTPMeta{
+					ETag:         result.ETag,
+					LastModified: result.LastModified,
+				})
 			}
 
 			// Persist Gzipped HTML Snapshot

@@ -28,8 +28,10 @@ var (
 	bucketAllowlist  = []byte("universal_allowlist")
 	bucketPageRank     = []byte("pagerank_scores")
 	bucketFavicons     = []byte("cached_favicons")
-	bucketSnapshots    = []byte("cached_snapshots")
-	bucketQueryHistory = []byte("query_history")
+	bucketSnapshots       = []byte("cached_snapshots")
+	bucketQueryHistory    = []byte("query_history")
+	bucketRecrawlPolicies = []byte("recrawl_policies")
+	bucketHTTPMeta        = []byte("page_http_meta")
 )
 
 type BlocklistEntry struct {
@@ -114,7 +116,7 @@ func Open(dbPath string) (*Store, error) {
 	}
 
 	err = db.Update(func(tx *bolt.Tx) error {
-		for _, b := range [][]byte{bucketJobs, bucketVisited, bucketQueue, bucketEdges, bucketDiscovered, bucketMetrics, bucketBlocklist, bucketAllowlist, bucketPageRank, bucketFavicons, bucketSnapshots, bucketQueryHistory} {
+		for _, b := range [][]byte{bucketJobs, bucketVisited, bucketQueue, bucketEdges, bucketDiscovered, bucketMetrics, bucketBlocklist, bucketAllowlist, bucketPageRank, bucketFavicons, bucketSnapshots, bucketQueryHistory, bucketRecrawlPolicies, bucketHTTPMeta} {
 			if _, err := tx.CreateBucketIfNotExists(b); err != nil {
 				return fmt.Errorf("create bucket %s: %w", string(b), err)
 			}
@@ -1200,5 +1202,119 @@ func (s *Store) SuggestQueries(prefix string, limit int) []string {
 		out[i] = m.query
 	}
 	return out
+}
+
+type RecrawlPolicy struct {
+	TargetURL     string    `json:"target_url"`
+	IntervalHours int       `json:"interval_hours"`
+	MaxDepth      int       `json:"max_depth"`
+	MaxPages      int       `json:"max_pages"`
+	RenderJS      bool      `json:"render_js"`
+	Enabled       bool      `json:"enabled"`
+	LastRunAt     time.Time `json:"last_run_at,omitempty"`
+	NextRunAt     time.Time `json:"next_run_at"`
+	CreatedAt     time.Time `json:"created_at"`
+}
+
+type HTTPMeta struct {
+	ETag         string `json:"etag,omitempty"`
+	LastModified string `json:"last_modified,omitempty"`
+}
+
+func (s *Store) SaveRecrawlPolicy(p RecrawlPolicy) error {
+	p.TargetURL = strings.TrimSpace(p.TargetURL)
+	if p.TargetURL == "" {
+		return fmt.Errorf("target_url is required")
+	}
+	if p.IntervalHours <= 0 {
+		p.IntervalHours = 24
+	}
+	if p.CreatedAt.IsZero() {
+		p.CreatedAt = time.Now()
+	}
+	if p.NextRunAt.IsZero() {
+		p.NextRunAt = time.Now().Add(time.Duration(p.IntervalHours) * time.Hour)
+	}
+	return s.db.Update(func(tx *bolt.Tx) error {
+		b := tx.Bucket(bucketRecrawlPolicies)
+		if b == nil {
+			return fmt.Errorf("recrawl_policies bucket missing")
+		}
+		data, err := json.Marshal(p)
+		if err != nil {
+			return err
+		}
+		return b.Put([]byte(p.TargetURL), data)
+	})
+}
+
+func (s *Store) ListRecrawlPolicies() ([]RecrawlPolicy, error) {
+	var list []RecrawlPolicy
+	err := s.db.View(func(tx *bolt.Tx) error {
+		b := tx.Bucket(bucketRecrawlPolicies)
+		if b == nil {
+			return nil
+		}
+		return b.ForEach(func(k, v []byte) error {
+			var p RecrawlPolicy
+			if err := json.Unmarshal(v, &p); err == nil {
+				list = append(list, p)
+			}
+			return nil
+		})
+	})
+	if err != nil {
+		return nil, err
+	}
+	sort.Slice(list, func(i, j int) bool {
+		return list[i].NextRunAt.Before(list[j].NextRunAt)
+	})
+	return list, nil
+}
+
+func (s *Store) DeleteRecrawlPolicy(targetURL string) error {
+	return s.db.Update(func(tx *bolt.Tx) error {
+		b := tx.Bucket(bucketRecrawlPolicies)
+		if b == nil {
+			return nil
+		}
+		return b.Delete([]byte(strings.TrimSpace(targetURL)))
+	})
+}
+
+func (s *Store) SaveHTTPMeta(pageURL string, meta HTTPMeta) error {
+	trimmed := strings.TrimSpace(pageURL)
+	if trimmed == "" || (meta.ETag == "" && meta.LastModified == "") {
+		return nil
+	}
+	return s.db.Update(func(tx *bolt.Tx) error {
+		b := tx.Bucket(bucketHTTPMeta)
+		if b == nil {
+			return nil
+		}
+		data, err := json.Marshal(meta)
+		if err != nil {
+			return err
+		}
+		return b.Put([]byte(trimmed), data)
+	})
+}
+
+func (s *Store) GetHTTPMeta(pageURL string) (HTTPMeta, bool) {
+	var meta HTTPMeta
+	var found bool
+	_ = s.db.View(func(tx *bolt.Tx) error {
+		b := tx.Bucket(bucketHTTPMeta)
+		if b == nil {
+			return nil
+		}
+		if v := b.Get([]byte(strings.TrimSpace(pageURL))); v != nil {
+			if err := json.Unmarshal(v, &meta); err == nil {
+				found = true
+			}
+		}
+		return nil
+	})
+	return meta, found
 }
 

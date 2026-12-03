@@ -64,6 +64,9 @@ func (s *Server) RegisterRoutes(mux *http.ServeMux) {
 	mux.HandleFunc("POST /api/logs/clear", s.handleClearLogs)
 	mux.HandleFunc("GET /api/crashes", s.handleGetCrashes)
 	mux.HandleFunc("POST /api/crashes/clear", s.handleClearCrashes)
+	mux.HandleFunc("GET /api/recrawl-policies", s.handleListRecrawlPolicies)
+	mux.HandleFunc("POST /api/recrawl-policies", s.handleSaveRecrawlPolicy)
+	mux.HandleFunc("DELETE /api/recrawl-policies", s.handleDeleteRecrawlPolicy)
 }
 
 func (s *Server) handleVersion(w http.ResponseWriter, r *http.Request) {
@@ -1044,6 +1047,57 @@ func (s *Server) handleGetCrashes(w http.ResponseWriter, r *http.Request) {
 func (s *Server) handleClearCrashes(w http.ResponseWriter, r *http.Request) {
 	logger.GetHub().ClearCrashes()
 	writeJSON(w, http.StatusOK, map[string]string{"message": "crashes cleared"})
+}
+
+func (s *Server) handleListRecrawlPolicies(w http.ResponseWriter, r *http.Request) {
+	policies, err := s.store.ListRecrawlPolicies()
+	if err != nil {
+		writeJSON(w, http.StatusInternalServerError, map[string]string{"error": err.Error()})
+		return
+	}
+	if policies == nil {
+		policies = []storage.RecrawlPolicy{}
+	}
+	writeJSON(w, http.StatusOK, map[string]any{
+		"policies": policies,
+		"count":    len(policies),
+	})
+}
+
+func (s *Server) handleSaveRecrawlPolicy(w http.ResponseWriter, r *http.Request) {
+	var p storage.RecrawlPolicy
+	if err := json.NewDecoder(r.Body).Decode(&p); err != nil {
+		writeJSON(w, http.StatusBadRequest, map[string]string{"error": "invalid request body"})
+		return
+	}
+	if strings.TrimSpace(p.TargetURL) == "" {
+		writeJSON(w, http.StatusBadRequest, map[string]string{"error": "target_url is required"})
+		return
+	}
+	if p.MaxDepth <= 0 {
+		p.MaxDepth = 2
+	}
+	if p.MaxPages <= 0 {
+		p.MaxPages = 50
+	}
+	if err := s.store.SaveRecrawlPolicy(p); err != nil {
+		writeJSON(w, http.StatusInternalServerError, map[string]string{"error": err.Error()})
+		return
+	}
+	writeJSON(w, http.StatusOK, map[string]string{"status": "saved"})
+}
+
+func (s *Server) handleDeleteRecrawlPolicy(w http.ResponseWriter, r *http.Request) {
+	targetURL := strings.TrimSpace(r.URL.Query().Get("target_url"))
+	if targetURL == "" {
+		writeJSON(w, http.StatusBadRequest, map[string]string{"error": "target_url query parameter is required"})
+		return
+	}
+	if err := s.store.DeleteRecrawlPolicy(targetURL); err != nil {
+		writeJSON(w, http.StatusInternalServerError, map[string]string{"error": err.Error()})
+		return
+	}
+	writeJSON(w, http.StatusOK, map[string]string{"status": "deleted"})
 }
 
 func writeJSON(w http.ResponseWriter, status int, data any) {

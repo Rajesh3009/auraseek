@@ -123,3 +123,7 @@ _Avoid_: Quick look popup, page previewer, detail view
 **Query Suggestion**:
 An indexed prefix-matched search term, past query, or Page title offered dynamically as the user types in the search bar.
 _Avoid_: Autocomplete item, search hint, prompt
+
+**Recrawl Policy**:
+A recurring schedule and conditional-fetch configuration attached to a Target Site that triggers periodic Crawl Jobs to refresh changed Pages.
+_Avoid_: Cron job, auto-spider, refresh timer

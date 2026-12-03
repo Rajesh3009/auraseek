@@ -565,7 +565,61 @@ import Layout from '../layouts/Layout.astro';
       </div>
     </section>
 
-    <!-- 5. System Logs & Crash Diagnostics Section -->
+    <!-- 5. Recrawl Policies Section -->
+    <section class="p-6 rounded-2xl border border-zinc-200/80 dark:border-zinc-800/80 bg-white dark:bg-zinc-900/40 shadow-sm">
+      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-4">
+        <div>
+          <h2 class="text-base font-bold text-zinc-900 dark:text-zinc-100 flex items-center gap-2">
+            <span>⏱️</span> Recrawl Policies &amp; Scheduled Refresh
+          </h2>
+          <p class="text-xs text-zinc-500 dark:text-zinc-400 mt-0.5">
+            Automatically re-crawl Target Sites on a schedule with conditional ETag / Last-Modified polling.
+          </p>
+        </div>
+      </div>
+
+      <form id="recrawl-policy-form" class="flex flex-wrap items-end gap-3 mb-5 p-4 rounded-xl border border-zinc-200/70 dark:border-zinc-800/70 bg-zinc-50/50 dark:bg-zinc-950/30">
+        <div class="flex-1 min-w-[200px]">
+          <label class="block text-[11px] font-semibold text-zinc-600 dark:text-zinc-400 mb-1">Target Site URL</label>
+          <div class="relative">
+            <input
+              type="url"
+              id="policy-url"
+              autocomplete="off"
+              required
+              placeholder="https://docs.example.com"
+              class="w-full px-3 py-1.5 text-xs rounded-xl border border-zinc-300 dark:border-zinc-700 bg-white dark:bg-zinc-900 text-zinc-900 dark:text-zinc-100 focus:outline-hidden focus:ring-2 focus:ring-blue-500/40"
+            />
+            <div
+              id="policy-url-dropdown"
+              class="hidden absolute left-0 right-0 mt-1 z-40 max-h-48 overflow-y-auto rounded-xl border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 shadow-lg text-xs"
+            ></div>
+          </div>
+        </div>
+        <div>
+          <label class="block text-[11px] font-semibold text-zinc-600 dark:text-zinc-400 mb-1">Interval</label>
+          <select id="policy-interval" class="px-3 py-1.5 text-xs rounded-xl border border-zinc-300 dark:border-zinc-700 bg-white dark:bg-zinc-900 text-zinc-900 dark:text-zinc-100 focus:outline-hidden focus:ring-2 focus:ring-blue-500/40">
+            <option value="6">Every 6 hours</option>
+            <option value="12">Every 12 hours</option>
+            <option value="24" selected>Every 24 hours</option>
+            <option value="168">Every 7 days</option>
+            <option value="720">Every 30 days</option>
+          </select>
+        </div>
+        <button
+          type="submit"
+          class="px-4 py-1.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold transition-colors cursor-pointer"
+        >
+          Add Policy
+        </button>
+      </form>
+
+      <div id="recrawl-policies-list" class="space-y-2 text-xs">
+        <div class="text-zinc-400 dark:text-zinc-500 text-center py-4">No recrawl policies configured.</div>
+      </div>
+    </section>
+
+    <!-- 6. System Logs & Crash Diagnostics Section -->
     <section class="p-6 rounded-2xl border border-zinc-200/80 dark:border-zinc-800/80 bg-white dark:bg-zinc-900/40 shadow-sm">
       <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-4">
         <div>
@@ -2180,6 +2234,129 @@ import Layout from '../layouts/Layout.astro';
 
   initLogStream();
   loadCrashes();
+
+  // --- RECRAWL POLICIES ---
+  const policyForm = document.getElementById('recrawl-policy-form') as HTMLFormElement;
+  const policyUrlInput = document.getElementById('policy-url') as HTMLInputElement;
+  const policyUrlDropdown = document.getElementById('policy-url-dropdown') as HTMLDivElement;
+  const policyIntervalSelect = document.getElementById('policy-interval') as HTMLSelectElement;
+  const policiesListEl = document.getElementById('recrawl-policies-list') as HTMLDivElement;
+  let knownPolicyUrls: string[] = [];
+
+  async function populatePolicyUrlSuggestions() {
+    try {
+      const [statusRes, discRes] = await Promise.all([
+        fetch('/api/crawl/status'),
+        fetch('/api/domains/discovered')
+      ]);
+      const urls = new Set<string>();
+      if (statusRes.ok) {
+        const sData = await statusRes.json();
+        for (const j of (sData.jobs || [])) {
+          if (j.target_url) urls.add(j.target_url);
+        }
+      }
+      if (discRes.ok) {
+        const dData = await discRes.json();
+        for (const d of (dData.domains || [])) {
+          if (d.domain) urls.add(`https://${d.domain}`);
+        }
+      }
+      knownPolicyUrls = Array.from(urls);
+    } catch (_) {}
+  }
+
+  function renderPolicyUrlDropdown() {
+    const q = policyUrlInput.value.trim().toLowerCase();
+    const matches = knownPolicyUrls.filter((u) => !q || u.toLowerCase().includes(q)).slice(0, 8);
+    if (matches.length === 0) {
+      policyUrlDropdown.classList.add('hidden');
+      return;
+    }
+    policyUrlDropdown.innerHTML = matches
+      .map((u) => `<button type="button" class="policy-url-opt w-full px-3 py-2 text-left text-zinc-700 dark:text-zinc-300 hover:bg-blue-50 dark:hover:bg-blue-950/40 hover:text-blue-600 dark:hover:text-blue-400 truncate cursor-pointer block" data-url="${escapeHtml(u)}">${escapeHtml(u)}</button>`)
+      .join('');
+    policyUrlDropdown.classList.remove('hidden');
+
+    policyUrlDropdown.querySelectorAll('.policy-url-opt').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        policyUrlInput.value = btn.getAttribute('data-url') || '';
+        policyUrlDropdown.classList.add('hidden');
+      });
+    });
+  }
+
+  policyUrlInput?.addEventListener('focus', renderPolicyUrlDropdown);
+  policyUrlInput?.addEventListener('input', renderPolicyUrlDropdown);
+  document.addEventListener('click', (e) => {
+    if (policyForm && !policyForm.contains(e.target as Node)) {
+      policyUrlDropdown?.classList.add('hidden');
+    }
+  });
+
+  async function loadRecrawlPolicies() {
+    try {
+      const res = await fetch('/api/recrawl-policies');
+      if (!res.ok) return;
+      const data = await res.json();
+      const policies = data.policies || [];
+      if (policies.length === 0) {
+        policiesListEl.innerHTML = '<div class="text-zinc-400 dark:text-zinc-500 text-center py-4">No recrawl policies configured.</div>';
+        return;
+      }
+      policiesListEl.innerHTML = policies.map((p: any) => `
+        <div class="flex flex-wrap items-center justify-between gap-3 p-3 rounded-xl border border-zinc-200/70 dark:border-zinc-800/70 bg-zinc-50/40 dark:bg-zinc-950/30">
+          <div class="min-w-0">
+            <div class="font-semibold text-zinc-900 dark:text-zinc-100 truncate">${escapeHtml(p.target_url)}</div>
+            <div class="text-[11px] text-zinc-500 dark:text-zinc-400">
+              Every ${p.interval_hours}h &bull; Next run: ${new Date(p.next_run_at).toLocaleString()}
+            </div>
+          </div>
+          <button
+            type="button"
+            class="delete-policy-btn px-2.5 py-1 rounded-lg border border-rose-200 dark:border-rose-900/60 text-rose-600 dark:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/40 text-[11px] font-medium cursor-pointer"
+            data-target-url="${escapeHtml(p.target_url)}"
+          >
+            Delete
+          </button>
+        </div>
+      `).join('');
+
+      policiesListEl.querySelectorAll('.delete-policy-btn').forEach((btn) => {
+        btn.addEventListener('click', async () => {
+          const url = btn.getAttribute('data-target-url') || '';
+          if (!url) return;
+          const res = await fetch(`/api/recrawl-policies?target_url=${encodeURIComponent(url)}`, { method: 'DELETE' });
+          if (res.ok) {
+            if (window.showToast) window.showToast('Recrawl policy removed', 'info');
+            loadRecrawlPolicies();
+  populatePolicyUrlSuggestions();
+          }
+        });
+      });
+    } catch (_) {}
+  }
+
+  policyForm?.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const target_url = policyUrlInput.value.trim();
+    const interval_hours = parseInt(policyIntervalSelect.value, 10) || 24;
+    if (!target_url) return;
+    const res = await fetch('/api/recrawl-policies', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ target_url, interval_hours, enabled: true, max_depth: 2, max_pages: 50 })
+    });
+    if (res.ok) {
+      policyUrlInput.value = '';
+      if (window.showToast) window.showToast('Recrawl policy saved!', 'success');
+      loadRecrawlPolicies();
+  populatePolicyUrlSuggestions();
+    }
+  });
+
+  loadRecrawlPolicies();
+  populatePolicyUrlSuggestions();
 
   // Initial load: saved options, status & periodic poll
   loadSavedOptions();

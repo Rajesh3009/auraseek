@@ -35,6 +35,10 @@ func (f *StaticFetcher) Fetch(ctx context.Context, targetURL string) (*FetchResu
 }
 
 func (f *StaticFetcher) FetchWithUserAgent(ctx context.Context, targetURL, customUA string) (*FetchResult, error) {
+	return f.FetchConditional(ctx, targetURL, customUA, "", "")
+}
+
+func (f *StaticFetcher) FetchConditional(ctx context.Context, targetURL, customUA, etag, lastModified string) (*FetchResult, error) {
 	req, err := http.NewRequestWithContext(ctx, http.MethodGet, targetURL, nil)
 	if err != nil {
 		return nil, fmt.Errorf("create request: %w", err)
@@ -46,12 +50,26 @@ func (f *StaticFetcher) FetchWithUserAgent(ctx context.Context, targetURL, custo
 	}
 	req.Header.Set("User-Agent", ua)
 	req.Header.Set("Accept", "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8")
+	if etag != "" {
+		req.Header.Set("If-None-Match", etag)
+	}
+	if lastModified != "" {
+		req.Header.Set("If-Modified-Since", lastModified)
+	}
 
 	resp, err := f.client.Do(req)
 	if err != nil {
 		return nil, fmt.Errorf("http get: %w", err)
 	}
 	defer resp.Body.Close()
+
+	if resp.StatusCode == http.StatusNotModified {
+		return &FetchResult{
+			URL:         resp.Request.URL.String(),
+			StatusCode:  http.StatusNotModified,
+			NotModified: true,
+		}, nil
+	}
 
 	contentType := resp.Header.Get("Content-Type")
 	// Verify content type is HTML-like
@@ -86,5 +104,7 @@ func (f *StaticFetcher) FetchWithUserAgent(ctx context.Context, targetURL, custo
 		ContentType:     contentType,
 		IsDynamic:       false,
 		BytesDownloaded: bytesRead,
+		ETag:            resp.Header.Get("ETag"),
+		LastModified:    resp.Header.Get("Last-Modified"),
 	}, nil
 }

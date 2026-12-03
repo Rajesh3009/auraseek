@@ -11,6 +11,9 @@ type FetchResult struct {
 	ContentType     string
 	IsDynamic       bool
 	BytesDownloaded int64
+	NotModified     bool
+	ETag            string
+	LastModified    string
 }
 
 type Fetcher interface {
