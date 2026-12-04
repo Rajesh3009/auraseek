@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"runtime"
 	"strconv"
 
 	"github.com/kardianos/service"
@@ -93,6 +94,11 @@ func (c *CLI) runService(args []string) error {
 		Description: defaultDescription,
 		Arguments:   svcArgs,
 		Executable:  execPath,
+	}
+	if runtime.GOOS == "linux" && os.Geteuid() != 0 {
+		svcConfig.Option = service.KeyValue{
+			"UserService": true,
+		}
 	}
 
 	prog := &serviceProgram{
