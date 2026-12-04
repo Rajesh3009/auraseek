@@ -57,6 +57,11 @@ func (c *CLI) runService(args []string) error {
 		return err
 	}
 
+	flagsExplicitlySet := false
+	fs.Visit(func(f *flag.Flag) {
+		flagsExplicitlySet = true
+	})
+
 	// Resolve absolute path for data-dir so service running under system account finds it reliably
 	absDataDir, err := filepath.Abs(*dataDir)
 	if err != nil {
@@ -127,6 +132,15 @@ func (c *CLI) runService(args []string) error {
 		return nil
 
 	case "start":
+		if flagsExplicitlySet {
+			_ = s.Stop()
+			_ = s.Uninstall()
+			_ = os.MkdirAll(absDataDir, 0755)
+			if err := s.Install(); err != nil {
+				return fmt.Errorf("failed to update service %s with new flags: %w", svcConfig.Name, err)
+			}
+			fmt.Fprintf(c.Out, "Updated service %q configuration (Port: %d | Data Dir: %s).\n", svcConfig.Name, *port, absDataDir)
+		}
 		if err := s.Start(); err != nil {
 			return fmt.Errorf("failed to start service: %w", err)
 		}
@@ -141,8 +155,21 @@ func (c *CLI) runService(args []string) error {
 		return nil
 
 	case "restart":
-		if err := s.Restart(); err != nil {
-			return fmt.Errorf("failed to restart service: %w", err)
+		if flagsExplicitlySet {
+			_ = s.Stop()
+			_ = s.Uninstall()
+			_ = os.MkdirAll(absDataDir, 0755)
+			if err := s.Install(); err != nil {
+				return fmt.Errorf("failed to update service %s with new flags: %w", svcConfig.Name, err)
+			}
+			fmt.Fprintf(c.Out, "Updated service %q configuration (Port: %d | Data Dir: %s).\n", svcConfig.Name, *port, absDataDir)
+			if err := s.Start(); err != nil {
+				return fmt.Errorf("failed to start service: %w", err)
+			}
+		} else {
+			if err := s.Restart(); err != nil {
+				return fmt.Errorf("failed to restart service: %w", err)
+			}
 		}
 		fmt.Fprintf(c.Out, "Service %q restarted successfully.\n", svcConfig.Name)
 		return nil
