@@ -10,7 +10,7 @@ import (
 
 // Current semantic version and build metadata (injected via -ldflags during build)
 var (
-	Version   = "v1.1.0"
+	Version   = "v1.1.1"
 	Commit    = "dev"
 	BuildDate = "unknown"
 )

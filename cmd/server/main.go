@@ -90,7 +90,7 @@ func startServer(opts cli.ServerOptions) error {
 	serverErrCh := make(chan error, 1)
 	go func() {
 		fmt.Println("==================================================")
-		fmt.Printf("🔍 GoSearch Engine is running!\n")
+		fmt.Printf("🔍 AuraSeek Web Engine (%s) is running!\n", cli.Version)
 		fmt.Printf("🌐 Search Interface : http://localhost:%d/\n", opts.Port)
 		fmt.Printf("🛠️  Crawler Admin    : http://localhost:%d/admin/\n", opts.Port)
 		fmt.Printf("📦 Storage Path     : %s\n", opts.DataDir)

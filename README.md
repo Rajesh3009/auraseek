@@ -1,5 +1,7 @@
 # 🔍 AuraSeek Web Engine
 
+**Current Version:** `v1.1.1`
+
 A fast, lightweight, self-contained search engine written in Go with an embedded Astro Multi-Page Application (MPA) frontend, shipped as a single binary with zero external database dependencies.
 
 ## ✨ Features
