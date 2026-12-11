@@ -108,11 +108,12 @@ const isDomains = pathname.startsWith('/domains');
                 <line x1="8.5" y1="7.5" x2="15.5" y2="16.5"></line>
                 <line x1="9" y1="6" x2="15" y2="6"></line>
               </svg>
-              <span>Graph</span>
+              <span><span class="hidden sm:inline">Graph</span></span>
             </a>
             <a
               href="/domains"
-              class={`px-3.5 py-1.5 rounded-xl transition-all flex items-center gap-1.5 ${
+              title="Domains"
+              class={`px-2.5 sm:px-3.5 py-1.5 rounded-xl transition-all flex items-center gap-1.5 ${
                 isDomains
                   ? 'bg-gradient-to-r from-indigo-500/15 to-purple-500/15 text-indigo-600 dark:text-purple-300 font-bold border border-indigo-500/30'
                   : 'text-slate-600 hover:text-slate-900 dark:text-slate-300 dark:hover:text-white hover:bg-white/40 dark:hover:bg-white/5'
@@ -123,7 +124,7 @@ const isDomains = pathname.startsWith('/domains');
                 <line x1="2" y1="12" x2="22" y2="12"></line>
                 <path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"></path>
               </svg>
-              <span>Domains</span>
+              <span class="hidden sm:inline">Domains</span>
               <span id="nav-domains-badge" class="hidden text-[10px] font-mono px-1.5 py-0.5 rounded-full bg-purple-500/20 text-purple-600 dark:text-purple-300">0</span>
             </a>
           </nav>
