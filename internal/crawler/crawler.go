@@ -491,6 +491,11 @@ func (c *Crawler) runJob(ctx context.Context, jobID string, isChildDiscovery boo
 			mu.Unlock()
 			_, _ = c.store.RecordDataUsage(bytesDown)
 
+			if result.StatusCode >= 400 {
+				log.Printf("[crawler] skipping HTTP %d response for %s", result.StatusCode, item.URL)
+				continue
+			}
+
 			content, err := extractor.Extract(result.BodyHTML, parsedURL)
 			if err != nil {
 				log.Printf("[crawler] extraction failed for %s: %v", item.URL, err)
