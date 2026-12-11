@@ -101,3 +101,68 @@ func TestDeleteByDomain(t *testing.T) {
 		t.Fatalf("expected 1 total page remaining, got %d", totalAfter)
 	}
 }
+
+func TestCamelCaseAndIdentifierSearch(t *testing.T) {
+	idx, err := Open(t.TempDir())
+	if err != nil {
+		t.Fatalf("open indexer: %v", err)
+	}
+	defer idx.Close()
+
+	ctx := context.Background()
+
+	if err := idx.IndexPage(IndexedPage{
+		URL:    "https://example.com/1",
+		Title:  "Test Search Guide",
+		Domain: "example.com",
+		Body:   "Learn how Test Search works.",
+	}); err != nil {
+		t.Fatalf("index page 1: %v", err)
+	}
+
+	if err := idx.IndexPage(IndexedPage{
+		URL:    "https://example.com/2",
+		Title:  "HTTPServer_v2Config",
+		Domain: "example.com",
+		Body:   "Configure HTTPServer_v2Config in production.",
+	}); err != nil {
+		t.Fatalf("index page 2: %v", err)
+	}
+
+	if err := idx.IndexImage(IndexedImage{
+		ImageURL:  "https://example.com/img.png",
+		PageURL:   "https://example.com/1",
+		PageTitle: "Test Search Guide",
+		Alt:       "Test Search Diagram",
+		Domain:    "example.com",
+	}); err != nil {
+		t.Fatalf("index image: %v", err)
+	}
+
+	// Searching "TestSearch" should match "Test Search Guide"
+	res, err := idx.Search(ctx, "TestSearch", 1, 10)
+	if err != nil {
+		t.Fatalf("search TestSearch: %v", err)
+	}
+	if res.Total == 0 {
+		t.Fatalf("expected hits for 'TestSearch', got 0")
+	}
+
+	// Searching "HTTP Server" should match "HTTPServer_v2Config"
+	res2, err := idx.Search(ctx, "HTTP Server", 1, 10)
+	if err != nil {
+		t.Fatalf("search HTTP Server: %v", err)
+	}
+	if res2.Total == 0 {
+		t.Fatalf("expected hits for 'HTTP Server', got 0")
+	}
+
+	// Image search "TestSearch" should match "Test Search Diagram"
+	imgRes, err := idx.SearchImages(ctx, "TestSearch", 1, 10)
+	if err != nil {
+		t.Fatalf("image search TestSearch: %v", err)
+	}
+	if imgRes.Total == 0 {
+		t.Fatalf("expected image hits for 'TestSearch', got 0")
+	}
+}

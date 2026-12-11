@@ -11,6 +11,7 @@ import (
 	"strings"
 	"sync"
 	"time"
+	"unicode"
 
 	"github.com/blugelabs/bluge"
 	"github.com/blugelabs/bluge/search"
@@ -171,6 +172,10 @@ func (idx *Indexer) IndexPage(page IndexedPage) error {
 		doc.AddField(bluge.NewKeywordField("og_image", page.OGImage).StoreValue())
 	}
 
+	if splitText := splitIdentifiers(page.Title + " " + page.Description + " " + page.Body); splitText != "" {
+		doc.AddField(bluge.NewTextField("split_text", splitText))
+	}
+
 	return idx.writer.Update(doc.ID(), doc)
 }
 
@@ -203,6 +208,10 @@ func (idx *Indexer) IndexImage(img IndexedImage) error {
 		AddField(bluge.NewNumericField("width", float64(img.Width)).StoreValue()).
 		AddField(bluge.NewNumericField("height", float64(img.Height)).StoreValue()).
 		AddField(bluge.NewDateTimeField("crawled_at", crawledAt).StoreValue())
+
+	if splitText := splitIdentifiers(img.Alt + " " + img.Title + " " + img.Caption + " " + img.PageTitle); splitText != "" {
+		doc.AddField(bluge.NewTextField("split_text", splitText))
+	}
 
 	return idx.writer.Update(doc.ID(), doc)
 }
@@ -254,15 +263,7 @@ func (idx *Indexer) SearchWithOptions(ctx context.Context, opts SearchOptions) (
 	}
 
 	if trimmed != "" && trimmed != "*" {
-		titleQuery := bluge.NewMatchQuery(trimmed).SetField("title").SetBoost(2.5)
-		bodyQuery := bluge.NewMatchQuery(trimmed).SetField("body")
-		descQuery := bluge.NewMatchQuery(trimmed).SetField("description").SetBoost(1.5)
-
-		matchQ := bluge.NewBooleanQuery().
-			AddShould(titleQuery).
-			AddShould(descQuery).
-			AddShould(bodyQuery)
-
+		matchQ := buildPageMatchQuery(trimmed)
 		boolQ.AddMust(matchQ)
 	}
 
@@ -484,17 +485,7 @@ func (idx *Indexer) SearchImagesWithOptions(ctx context.Context, opts SearchOpti
 	}
 
 	if trimmed != "" && trimmed != "*" {
-		altQ := bluge.NewMatchQuery(trimmed).SetField("alt").SetBoost(3.0)
-		titleQ := bluge.NewMatchQuery(trimmed).SetField("title").SetBoost(2.0)
-		captionQ := bluge.NewMatchQuery(trimmed).SetField("caption").SetBoost(1.5)
-		pageTitleQ := bluge.NewMatchQuery(trimmed).SetField("page_title").SetBoost(1.0)
-
-		matchQ := bluge.NewBooleanQuery().
-			AddShould(altQ).
-			AddShould(titleQ).
-			AddShould(captionQ).
-			AddShould(pageTitleQ)
-
+		matchQ := buildImageMatchQuery(trimmed)
 		boolQ.AddMust(matchQ)
 	}
 
@@ -874,4 +865,69 @@ func (idx *Indexer) DeleteByDomain(ctx context.Context, domain string) (int, err
 	}
 
 	return len(toDelete), nil
+}
+
+func buildPageMatchQuery(q string) *bluge.BooleanQuery {
+	matchQ := bluge.NewBooleanQuery().
+		AddShould(bluge.NewMatchQuery(q).SetField("title").SetBoost(2.5)).
+		AddShould(bluge.NewMatchQuery(q).SetField("description").SetBoost(1.5)).
+		AddShould(bluge.NewMatchQuery(q).SetField("body")).
+		AddShould(bluge.NewMatchQuery(q).SetField("split_text").SetBoost(0.8))
+
+	if splitQ := splitIdentifiers(q); splitQ != "" && splitQ != q {
+		matchQ.
+			AddShould(bluge.NewMatchQuery(splitQ).SetField("title").SetBoost(1.8)).
+			AddShould(bluge.NewMatchQuery(splitQ).SetField("description").SetBoost(1.1)).
+			AddShould(bluge.NewMatchQuery(splitQ).SetField("body").SetBoost(0.7)).
+			AddShould(bluge.NewMatchQuery(splitQ).SetField("split_text").SetBoost(0.6))
+	}
+	return matchQ
+}
+
+func buildImageMatchQuery(q string) *bluge.BooleanQuery {
+	matchQ := bluge.NewBooleanQuery().
+		AddShould(bluge.NewMatchQuery(q).SetField("alt").SetBoost(3.0)).
+		AddShould(bluge.NewMatchQuery(q).SetField("title").SetBoost(2.0)).
+		AddShould(bluge.NewMatchQuery(q).SetField("caption").SetBoost(1.5)).
+		AddShould(bluge.NewMatchQuery(q).SetField("page_title").SetBoost(1.0)).
+		AddShould(bluge.NewMatchQuery(q).SetField("split_text").SetBoost(0.8))
+
+	if splitQ := splitIdentifiers(q); splitQ != "" && splitQ != q {
+		matchQ.
+			AddShould(bluge.NewMatchQuery(splitQ).SetField("alt").SetBoost(2.0)).
+			AddShould(bluge.NewMatchQuery(splitQ).SetField("title").SetBoost(1.4)).
+			AddShould(bluge.NewMatchQuery(splitQ).SetField("caption").SetBoost(1.0)).
+			AddShould(bluge.NewMatchQuery(splitQ).SetField("page_title").SetBoost(0.7)).
+			AddShould(bluge.NewMatchQuery(splitQ).SetField("split_text").SetBoost(0.6))
+	}
+	return matchQ
+}
+
+// splitIdentifiers splits CamelCase, PascalCase, acronym, digit, snake_case, and kebab-case boundaries into space-separated tokens.
+func splitIdentifiers(s string) string {
+	runes := []rune(s)
+	if len(runes) == 0 {
+		return ""
+	}
+	var b strings.Builder
+	b.Grow(len(s) + 8)
+	for i, r := range runes {
+		if r == '_' || r == '-' {
+			b.WriteByte(' ')
+			continue
+		}
+		if i > 0 {
+			prev := runes[i-1]
+			if prev != '_' && prev != '-' && !unicode.IsSpace(prev) {
+				if (unicode.IsLower(prev) && unicode.IsUpper(r)) ||
+					(unicode.IsDigit(prev) && unicode.IsLetter(r)) ||
+					(unicode.IsLetter(prev) && unicode.IsDigit(r)) ||
+					(unicode.IsUpper(prev) && unicode.IsUpper(r) && i+1 < len(runes) && unicode.IsLower(runes[i+1])) {
+					b.WriteByte(' ')
+				}
+			}
+		}
+		b.WriteRune(r)
+	}
+	return strings.Join(strings.Fields(b.String()), " ")
 }
