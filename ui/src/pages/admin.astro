@@ -383,16 +383,42 @@ import Layout from '../layouts/Layout.astro';
 
             <!-- User Agent -->
             <div>
-              <label for="user-agent" class="block text-xs font-semibold text-zinc-700 dark:text-zinc-300 mb-1">
-                Custom User-Agent Identity <span class="text-zinc-400 font-normal">(Leave empty for default bot string)</span>
+              <label for="user-agent-preset" class="block text-xs font-semibold text-zinc-700 dark:text-zinc-300 mb-1">
+                User-Agent Identity
               </label>
+              <select
+                id="user-agent-preset"
+                class="w-full px-3.5 py-2 text-sm rounded-xl border border-zinc-300 dark:border-zinc-700 bg-white dark:bg-zinc-900 text-zinc-900 dark:text-zinc-100 focus:outline-hidden focus:ring-2 focus:ring-blue-500/40"
+              >
+                <option value="">Default (AuraSeekBot/1.0)</option>
+                <option value="Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36">Chrome (Desktop)</option>
+                <option value="Mozilla/5.0 (Windows NT 10.0; Win64; x64; rv:133.0) Gecko/20100101 Firefox/133.0">Firefox (Desktop)</option>
+                <option value="custom">Custom...</option>
+              </select>
               <input
                 type="text"
                 id="user-agent"
                 placeholder="AuraSeekBot/1.0 (+https://example.com/bot)"
-                class="w-full px-3.5 py-2 text-sm rounded-xl border border-zinc-300 dark:border-zinc-700 bg-white dark:bg-zinc-900 text-zinc-900 dark:text-zinc-100 placeholder-zinc-400 focus:outline-hidden focus:ring-2 focus:ring-blue-500/40"
+                class="hidden mt-2 w-full px-3.5 py-2 text-sm rounded-xl border border-zinc-300 dark:border-zinc-700 bg-white dark:bg-zinc-900 text-zinc-900 dark:text-zinc-100 placeholder-zinc-400 focus:outline-hidden focus:ring-2 focus:ring-blue-500/40"
               />
             </div>
+            <script is:inline>
+              (function () {
+                const preset = document.getElementById('user-agent-preset');
+                const input = document.getElementById('user-agent');
+                if (!preset || !input) return;
+                preset.addEventListener('change', () => {
+                  if (preset.value === 'custom') {
+                    input.classList.remove('hidden');
+                    input.value = '';
+                    input.focus();
+                  } else {
+                    input.classList.add('hidden');
+                    input.value = preset.value;
+                  }
+                });
+              })();
+            </script>
 
             <!-- Subdomains & Skip Images Checkboxes -->
             <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
